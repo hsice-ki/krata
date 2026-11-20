@@ -66,11 +66,17 @@ Per-token cost of the new buffers: 3 x 2048 x 4 B = 24 KiB. At the engine's cont
 - Working buffers for a whole prompt, all layers' activations at once: no need. The layer-major order keeps only the
   inter-layer state for the whole prompt (24 KiB per token), and it runs the layer on one 512-token chunk at a time. So
   there is no per-layer whole-prompt activation buffer, and the chunk-sized buffers stay as they are.
-- The whole-prompt inter-layer state fits: 96 MiB at 4,096 tokens. The engine reported 1.27 GiB free after its
-  buffers (`strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free`). The
-  allocation is attempted per request and falls back to the chunked path if it fails.
-- Largest prompt: the engine's context, 4,096 tokens. The arithmetic says it fits; 4,096 was not run on the
-  layer-major path (the largest run was 2,859 tokens), so that is untested.
+- The whole-prompt inter-layer state is 24 KiB per token, so 96 MiB at 4,096 tokens. The engine's start-up line
+  (`context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free`) is printed before the
+  expert staging buffers (1.10 GiB) and warm-up. The VRAM that is free when a prompt arrives is smaller.
+- Measured (section 3, part 2): 2,859 tokens fit (about 70 MiB of buffers). 3,749 tokens did not: the first two
+  buffers (61 MiB) were allocated and the third failed with 28 MiB free, so about 86 MiB was free before the
+  buffers. The request then ran on the chunked path (`strata-q36: layer-major buffers of 30711808 bytes do not fit
+  (28 MiB free): the chunked path runs`). By arithmetic the limit on this card is about 3,700 tokens (86 MiB / 24 KiB).
+  The engine's context limit of 4,096 tokens is above that, so prompts between about 3,700 and 4,096 tokens fall back
+  to the chunked path. 4,096 was not run.
+- The fallback is correct but gives no speed-up. Log line: see the message above; the buffer failure is the only
+  reason a prompt takes the chunked path when the switch is set and the serve gate is met.
 - Chunks inside a layer: not needed for the copy. Only if the 96 MiB ever fails would the inter-layer state need to
   shrink, by keeping it on the host and copying each chunk in and out. That was not built.
 
@@ -101,8 +107,27 @@ The decode path is not changed by the switch; the difference is inside the drift
 
 Greedy check (`strata/layer-major/run/greedy_prefill.py`, same text on both servers, 64 tokens, temperature 0):
 prompt 2,847 tokens. Chunked and layer-major give the same completion, md5 `1d47f215…`. The layer-major log line
-`strata-q36: layer-major prompt: 2847 tokens in 6 chunks of 512` shows the path ran. Only one greedy text was compared
-(2,847 tokens, with MTP on). The 256 and 1,024 prompts were not compared on greedy text.
+`strata-q36: layer-major prompt: 2847 tokens in 6 chunks of 512` shows the path ran.
+
+Part 2 (new checks, branch `layer-major-checks`, same code path, 64 tokens, temperature 0):
+
+| Prompt | MTP | Prompt tokens (server) | Chunked A | Layer-major B | Same text |
+| --- | --- | ---: | --- | --- | --- |
+| 256 request | on | 351 | md5 `7ff06099…` | md5 `7ff06099…` | yes |
+| 1,024 request | on | 1,235 | md5 `7ff06099…` | md5 `7ff06099…` | yes |
+| 1,024 request | off (`--mtp 0`) | 1,235 | md5 `7ff06099…` | md5 `7ff06099…` | yes |
+
+md5 is of the completion text (stderr of `greedy_prefill.py`). All six runs gave the same text.
+
+The 256, 1,024 and MTP-off completions are the same sentence: the prompt repeats one paragraph, so the summary is the
+same for any length. The check shows A and B agree; it does not test long-range attention much. Files:
+`strata/layer-major/evidence/part2/g256-*.txt`, `g1024-*.txt`, `nomtp-*.txt`.
+
+Part 2 paired run near the context limit (`--prefill-only --prefill-tokens 3150`, the server reports 3,749 prompt
+tokens, prompt chunk 512, context 4,096): chunked 142.80 / 142.60 tok/s, B 142.60, drift 0.14%, B vs mean(A) -0.07%,
+reliable. But B ran the chunked path: the buffers did not fit (section 2 above), so this row is chunked against
+chunked. The engine started at 4,096 context and read the 3,749-token prompt; the VRAM the engine reports free at
+start is 1.27 GiB, and 28 MiB was free when the layer-major buffers were requested. Files: `evidence/part2/`.
 
 Load: the protocol asks for a 1-minute load under 2. The 2,397 pair was run without a load check before it. The 1,024
 and 256 pairs ended at a 1-minute load of 4.36 (other workers on the host). Their drifts (0.31% and 0.62%) are inside
@@ -122,7 +147,10 @@ For 1,024 tokens, layer-major is 1,024 / 357 = 2.9 s, so the expert copy is not 
 - `process()`'s chunk-by-chunk path still runs unchanged when the switch is off, and for every request that does not
   meet the gate above.
 - Measured PCIe bytes: not counted with nsys (section 2 is derived).
-- Prompts of 4,096 tokens and the 8,000-token prompt from the profile: not run on this path.
+- Layer-major speed at prompts above about 2,900 tokens: not measured (the 3,749-token run fell back). A lower
+  buffer footprint would be needed: for example keep `X` and `Hx` on the host (pinned) and copy each chunk, or
+  drop `HM` by recomputing the MTP seeds from the chunk's own rows. Neither is built.
+- The 8,000-token prompt from the profile: not run (the engine cannot start a context that large on this card).
 - The MTP block still streams its own experts once per chunk pass in the MTP loop (a one-layer copy per chunk). It is
   not moved to a single pass. Its share is one layer of 40 copies per chunk, about 0.5 GB per chunk, not measured.
 - Overlap of copy and compute across layers (double buffer already kicks the next layer): kept as it was; not measured

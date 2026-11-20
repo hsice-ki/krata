@@ -101,6 +101,8 @@ directly comparable; see the note on each.
 | 2026-11-20 | paired B 256 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 256 prompt (node 0) |  | 111.5 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; one chunk, same work as A; -0.49% inside drift |
 | 2026-11-20 | paired A decode 256 tokens (issue #84 check) | 58ee322+cpu-path+fast-load+layer-major | chunked decode 256 (node 0) | 32.36 |  | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 32.38, A2 32.33, drift 0.15% |
 | 2026-11-20 | paired B decode 256 tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84 check) | 58ee322+cpu-path+fast-load+layer-major | layer-major decode 256 (node 0) | 32.49 |  | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; decode path unchanged, +0.42% inside drift |
+| 2026-11-20 | paired A 3,750 prompt tokens, context 4096 (issue #84 near-limit check) | 58ee322+cpu-path+fast-load+layer-major | chunked 3750 prompt (node 0) |  | 142.8 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1; A1 142.80, A2 142.60, drift 0.14%; B ran the chunked path (layer-major buffers did not fit) |
+| 2026-11-20 | paired B 3,750 prompt tokens: layer-major requested, FELL BACK to chunked (buffers did not fit, 28 MiB free) (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 3750 prompt (node 0) |  | 142.6 | fallback, not a layer-major result: chunked vs chunked; drift of A 0.14% |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
