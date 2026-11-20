@@ -1,0 +1,62 @@
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+ready: http://127.0.0.1:8120/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 4096 tokens)
+       open http://127.0.0.1:8120/ in a browser to chat; close this window to stop the model
+[strata] answering: 8 of max 256 tokens, 32.0 tok/s, 1 s
+[strata] answering: 44 of max 256 tokens, 35.2 tok/s, 2 s
+[strata] answering: 84 of max 256 tokens, 36.7 tok/s, 3 s
+[strata] answering: 117 of max 256 tokens, 35.5 tok/s, 4 s
+[strata] answering: 154 of max 256 tokens, 35.5 tok/s, 5 s
+[strata] answering: 187 of max 256 tokens, 34.9 tok/s, 6 s
+[strata] answering: 217 of max 256 tokens, 33.9 tok/s, 7 s
+[strata] answering: 249 of max 256 tokens, 33.5 tok/s, 8 s
+[strata] done: 256 tokens in 8 s (33.5 tok/s) (length, cancel=False)
+[strata] answering: 12 of max 256 tokens, 39.0 tok/s, 1 s
+[strata] answering: 48 of max 256 tokens, 35.8 tok/s, 2 s
+[strata] answering: 88 of max 256 tokens, 37.0 tok/s, 3 s
+[strata] answering: 121 of max 256 tokens, 35.8 tok/s, 4 s
+[strata] answering: 158 of max 256 tokens, 35.7 tok/s, 5 s
+[strata] answering: 190 of max 256 tokens, 35.0 tok/s, 6 s
+[strata] answering: 219 of max 256 tokens, 34.0 tok/s, 7 s
+[strata] answering: 251 of max 256 tokens, 33.6 tok/s, 8 s
+[strata] done: 256 tokens in 8 s (33.6 tok/s) (length, cancel=False)
+[strata] answering: 12 of max 256 tokens, 38.9 tok/s, 1 s
+[strata] answering: 48 of max 256 tokens, 35.8 tok/s, 2 s
+[strata] answering: 88 of max 256 tokens, 37.0 tok/s, 3 s
+[strata] answering: 122 of max 256 tokens, 35.5 tok/s, 4 s
+[strata] answering: 160 of max 256 tokens, 35.7 tok/s, 5 s
+[strata] answering: 192 of max 256 tokens, 35.0 tok/s, 6 s
+[strata] answering: 222 of max 256 tokens, 34.0 tok/s, 7 s
+[strata] answering: 253 of max 256 tokens, 33.5 tok/s, 8 s
+[strata] done: 256 tokens in 8 s (33.6 tok/s) (length, cancel=False)
+[strata] answering: 12 of max 256 tokens, 39.0 tok/s, 1 s
+[strata] answering: 48 of max 256 tokens, 35.9 tok/s, 2 s
+[strata] answering: 88 of max 256 tokens, 37.1 tok/s, 3 s
+[strata] answering: 122 of max 256 tokens, 35.6 tok/s, 4 s
+[strata] answering: 160 of max 256 tokens, 35.8 tok/s, 5 s
+[strata] answering: 192 of max 256 tokens, 35.1 tok/s, 6 s
+[strata] answering: 222 of max 256 tokens, 34.1 tok/s, 7 s
+[strata] answering: 253 of max 256 tokens, 33.5 tok/s, 8 s
+[strata] done: 256 tokens in 8 s (33.6 tok/s) (length, cancel=False)
+[strata] answering: 12 of max 256 tokens, 38.8 tok/s, 1 s
+[strata] answering: 48 of max 256 tokens, 35.8 tok/s, 2 s
+[strata] answering: 88 of max 256 tokens, 37.0 tok/s, 3 s
+[strata] answering: 122 of max 256 tokens, 35.6 tok/s, 4 s
+[strata] answering: 160 of max 256 tokens, 35.7 tok/s, 5 s
+[strata] answering: 192 of max 256 tokens, 35.0 tok/s, 6 s
+[strata] answering: 222 of max 256 tokens, 34.0 tok/s, 7 s
+[strata] answering: 253 of max 256 tokens, 33.4 tok/s, 8 s
+[strata] done: 256 tokens in 8 s (33.6 tok/s) (length, cancel=False)
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped
+Exception ignored on threading shutdown:
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1559, in _shutdown
+    def _shutdown():
+  File "~/krata-work/vram-audit/Strata/terminal/serve/lifeline.py", line 326, in handler
+    request_stop(reason)
+  File "~/krata-work/vram-audit/Strata/terminal/serve/server.py", line 8196, in request_stop
+    raise KeyboardInterrupt
+KeyboardInterrupt: 

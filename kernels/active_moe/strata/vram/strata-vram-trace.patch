@@ -1,0 +1,55 @@
+--- a/engine/src/qwen35/q36_engine.cu
++++ b/engine/src/qwen35/q36_engine.cu
+@@ -974,6 +974,15 @@
+     return d;
+ }
+ 
++/// STRATA_VRAM_TRACE=1: device memory in use (every process) at a checkpoint, one stderr line (measurement only).
++void vram_trace(const char* tag) {
++    static const bool on = std::getenv("STRATA_VRAM_TRACE") != nullptr;
++    if (!on) return;
++    size_t fr = 0, tot = 0;
++    CK(cudaMemGetInfo(&fr, &tot));
++    std::fprintf(stderr, "strata-q36 vram: %-18s used %8.1f MiB of %.0f MiB\n", tag, (tot - fr) / 1048576.0, tot / 1048576.0);
++}
++
+ bool load(const std::string& path, Model& m, std::string& err, bool want_mtp) {
+     const auto t0 = Clock::now();
+     m.file = std::make_shared<strata::GgufModel>(strata::GgufModel::open(path));
+@@ -4139,6 +4148,7 @@
+     }
+     if (mtp_d < 0 || mtp_d > 7) { std::fprintf(stderr, "strata-q36: --mtp takes 0 .. 7 drafts\n"); return 2; }
+     if (chunk < 0 || chunk > 4096 || ctx < 256) { std::fprintf(stderr, "strata-q36: bad --chunk / --max-context\n"); return 2; }
++    vram_trace("start");
+     Model m;
+     std::string err;
+     try {
+@@ -4147,6 +4157,7 @@
+         std::fprintf(stderr, "strata-q36: %s\n", e.what());
+         return 1;
+     }
++    vram_trace("weights loaded");
+     Engine E;
+     E.use_graph = graph;
+     if (chunk == 0) {
+@@ -4194,10 +4205,12 @@
+                          fr / 1073741824.0, fr_raw / 1073741824.0, packed / 1073741824.0, experts / 1073741824.0, chunk);
+     }
+     E.init(m, ctx, chunk, batch, vision);
++    vram_trace("engine init");
+     if (!place_experts(m, E, expert_vram, cpu_threads, hybrid_rows, expert_slots, err)) {
+         std::fprintf(stderr, "strata-q36: %s\n", err.c_str());
+         return 1;
+     }
++    vram_trace("experts placed");
+     E.expert_info = strata::qwen35::expert_info(m.layers, m.g.n_expert);   // #5012: what the placement left in VRAM
+     struct Report {
+         Engine& E;
+@@ -4228,6 +4241,7 @@
+     E.bmtp = (batch_mtp || (std::getenv("STRATA_BATCH_MTP") != nullptr && std::string(std::getenv("STRATA_BATCH_MTP")) != "0")) && E.n_sess > 1 && E.mtp_d > 0;
+     if (batch_mtp && !E.bmtp) std::fprintf(stderr, "strata-q36: --batch-mtp needs --batch N (2 or more) and --mtp N: ignored\n");
+     if (warm) E.warmup();
++    vram_trace("warmed up");
+     if (serve_mode) return serve(E);
+     if (bench_pp > 0 || bench_tg > 0) {
+         // llama-bench's shapes: a prompt of bench_pp tokens from a fresh state, then bench_tg tokens one at a time
