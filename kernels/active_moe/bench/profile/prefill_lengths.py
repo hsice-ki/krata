@@ -19,7 +19,6 @@ import json
 import os
 import statistics
 import sys
-import time
 import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
