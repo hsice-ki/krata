@@ -1,0 +1,7 @@
+<|im_start|>user
+Implement a Python function that parses a simple arithmetic expression with +, -, *, /, parentheses and unary minus, using recursive descent. Include error messages with positions and five asserted test cases.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

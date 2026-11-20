@@ -1,0 +1,7 @@
+<|im_start|>user
+Write a C function that reads a CSV file line by line, handles quoted fields with embedded commas and doubled quotes, and returns the number of rows. Add comments and a short usage example.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
