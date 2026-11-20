@@ -1,0 +1,7 @@
+<|im_start|>user
+A shop sells pencils in packs of 7 and boxes of 12. Maya buys some packs and boxes and gets exactly 100 pencils, using the fewest total packs and boxes possible. How many of each? Reason step by step and verify.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
