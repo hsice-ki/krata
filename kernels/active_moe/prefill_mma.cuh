@@ -7,16 +7,18 @@
 // then 16 groups of 16 values are multiplied. Quantized weights are unpacked from the same bytes as the per-token
 // dp4a path.
 //
-// Activations are int8 in two terms per value, x ~= xq * xd + xr * xd2 per 32-value block, as in the per-token
-// kernel, so each group takes two mma (xq and xr). A group weight is ws * q - wm, with ws = d * scale and
-// wm = dmin * min (Q4_K, Q5_K), wm = 32 * ws (Q6_K, whose values are q - 32), wm = 0 (Q8_0). For one row and token:
-//   sum_k w x = ws * (xd * D1 + xd2 * D2) - wm * cmin,   cmin = xd * S1 + xd2 * S2,
-// where D1, D2 are the int32 dots with xq, xr over the group and S1, S2 the sums of xq, xr over the group. cmin
-// is computed once per (token, group) when the activations are quantized.
+// Activations are int8 in two terms per value: x ~= X * (RATIO * xq + xr) per 32-value block, X = amax / (127 * RATIO),
+// xq the value rounded to int8 and xr the rounding residual in units of X (|xr| <= 127). Each 16-value group takes two
+// mma (xq and xr). A group weight is ws * q - wm, with ws = d * scale and wm = dmin * min (Q4_K, Q5_K), wm = 32 * ws
+// (Q6_K, whose values are q - 32), wm = 0 (Q8_0). For one row and token:
+//   sum_k w x = ws * X * (RATIO * D1 + D2) - wm * cmin,   cmin = X * (RATIO * S1 + S2),
+// where D1, D2 are the int32 dots with xq, xr over the group and S1, S2 the sums of xq, xr over the group. X and cmin
+// are computed once per (token, group) when the activations are quantized.
 //
-// Q4_K, Q5_K and Q8_0 use 32-value scale blocks, so their two groups of 16 share ws, wm and xd, xd2: the two
-// groups' mma results accumulate into one (D1, D2) and the scale is applied once per 32 values. Q6_K has a scale
-// per 16 values and applies it per group.
+// Q4_K, Q5_K and Q8_0 use 32-value scale blocks, so their two groups of 16 share ws, wm and X: the two groups' mma
+// results accumulate into one (D1, D2) and the scale is applied once per 32 values. Q6_K has a scale per 16 values
+// and applies it per group. Activations are staged in halves of a super-block and weights per super-block, with the
+// shared memory sized per launch by weight format so 3 to 4 blocks fit per SM.
 #pragma once
 #include <cuda_runtime.h>
 #include <cuda_fp16.h>
