@@ -1,9 +1,12 @@
 """Summarize managed start runs: start seconds, greedy md5, decode tok/s, disk MB read, load before. usage: summarize_runs.py DIR..."""
-import glob, hashlib, json, os, re, sys
+import hashlib
+import os
+import re
+import sys
 
 rows = []
 for d in sys.argv[1:]:
-    def rd(name):
+    def rd(name, d=d):
         p = os.path.join(d, name)
         return open(p).read() if os.path.exists(p) else ""
     tl = {}

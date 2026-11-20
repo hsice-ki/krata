@@ -1,6 +1,8 @@
 """Per-thread CPU of the engine process during a start: one line per 0.5 s. usage: cpu_sampler.py OUT [SECONDS]
 Columns: unix time, busy cores (all threads), threads above 0.5 core, busiest thread (tid, cores)."""
-import os, sys, time
+import os
+import sys
+import time
 
 out = sys.argv[1]
 limit = float(sys.argv[2]) if len(sys.argv) > 2 else 600.0
