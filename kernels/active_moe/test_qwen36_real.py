@@ -89,13 +89,19 @@ def main():
     worst = 0.0
     for layer in LAYERS:
         w = {k: v.to(dev).contiguous() for k, v in fetch_layer(layer).items()}
-        sh_gu = torch.cat([w["shared_expert.gate_proj.weight"], w["shared_expert.up_proj.weight"]]).contiguous()
+        # Banks are built once per layer: (gate, up, down) for routed and shared experts.
+        E2I, H = w["experts.gate_up_proj"].shape[1], w["experts.gate_up_proj"].shape[2]
+        I = E2I // 2
+        routed = (*ext.Bank(w["experts.gate_up_proj"], ext.BF16, E2I, H).split_rows(I),
+                  ext.Bank(w["experts.down_proj"], ext.BF16, H, I))
+        shared = (ext.Bank(w["shared_expert.gate_proj.weight"], ext.BF16, I, H),
+                  ext.Bank(w["shared_expert.up_proj.weight"], ext.BF16, I, H),
+                  ext.Bank(w["shared_expert.down_proj.weight"], ext.BF16, H, I))
         e_fp32, e_bf16 = 0.0, 0.0
         for _ in range(TOKENS):
             x = torch.randn(2048, device=dev).bfloat16()
             ids, wts = route(x, w)
-            y = ext.active_moe_forward(x, w["experts.gate_up_proj"], w["experts.down_proj"],
-                                       sh_gu, w["shared_expert.down_proj.weight"], ids, wts)
+            y = ext.forward(x.float(), routed, shared, ids, wts)
             ref32 = hf_block(x, w, fp32=True)
             ref16 = hf_block(x, w, fp32=False).float()
             scale = ref32.abs().max().item()
@@ -103,15 +109,15 @@ def main():
             e_bf16 = max(e_bf16, (ref16 - ref32).abs().max().item() / scale)
         worst = max(worst, e_fp32)
         x = torch.randn(2048, device=dev).bfloat16()
+        xf = x.float()
         # router included so both timings cover the whole MoE block
-        fused = lambda: ext.active_moe_forward(x, w["experts.gate_up_proj"], w["experts.down_proj"],
-                                               sh_gu, w["shared_expert.down_proj.weight"], *route(x, w))
+        fused = lambda: ext.forward(xf, routed, shared, *route(x, w))
         tf = bench(fused)
         th = bench(lambda: hf_block(x, w, fp32=False))
         gb = 9 * 3 * 512 * 2048 * 2 / 1e9
         print(f"layer {layer:2d}: fused vs fp32 ref {e_fp32:.2e} (HF bf16 path vs fp32 ref {e_bf16:.2e}) | "
               f"fused {tf:.3f} ms ({gb / tf * 1e3:.0f} GB/s) vs HF bf16 block {th:.3f} ms ({th / tf:.1f}x)")
-        del w, sh_gu
+        del w, routed, shared
         torch.cuda.empty_cache()
     assert worst < 1e-3, f"fused kernel mismatch on real weights: {worst:.2e}"
     print("PASS")
