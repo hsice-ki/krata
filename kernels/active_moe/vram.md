@@ -16,8 +16,8 @@ Own tree `~/krata-work/vram-audit/Strata` (58ee322 copy of the shared tree; the 
 3. `strata/vram/strata-vram-trace.patch`: env-gated checkpoints (`STRATA_VRAM_TRACE=1` prints `cudaMemGetInfo` used MiB at
    start, weights loaded, engine init, experts placed, warmed up). No output change without the variable.
 
-Binary `strata-audit` = 1 + 2 + 3. The baseline is the same binary with `STRATA_Q36_GPU_EXPERT_LAYERS` unset. The split code
-runs only when that variable is set, and the baseline greedy text (md5 `23bd6edb`, both greedy runs of every baseline) is the
+Binary `strata-audit` = 1 + 2 + 3. The baseline is the same binary with `STRATA_Q36_GPU_EXPERT_LAYERS` unset (every run
+here also had `STRATA_VRAM_TRACE=1`, which only prints). The split code runs only when that variable is set, and the baseline greedy text (md5 `23bd6edb`, both greedy runs of every baseline) is the
 same as the earlier NUMA-patched rows, so the extra patch is inert for this config. A build from step 1 alone was not made.
 
 Node-0 wrapper: `numactl --cpunodebind=0 --membind=0 env STRATA_NUMA_POOL=0 strata-audit ...`
