@@ -45,6 +45,7 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | #57 fixed-ratio second term, float2 scales, aligned smem loads | 4fdbfb2 | kernel-moe |  |  | 1570.9 (+11.3%) |  |  | batched MoE only, 2,397 tokens, 40 layers, 7 runs; 1,526 ms per pass; fixed-ratio alone measured 1,580.6 tok/s before the aligned loads (no gain from them) |
 | 2026-11-20 | #57 unroll group loops by 2 | 839bced | kernel-moe |  |  | 1601 (+1.9%) |  |  | 1,497 ms per pass, 7 runs; measured before the smem change below; double buffering skipped: no-load timing build 1,594 vs 1,683 ms, so loads cost at most 5% |
 | 2026-11-20 | #57 weight smem sized per launch (3 blocks per SM), shared expert own launch | 839bced | kernel-moe |  |  | 1792.8 (+12.0%) |  |  | 1,337 ms per pass, 7 runs; 1 block per SM measured 2,296 ms vs 1,504 ms at 2, so occupancy is the lever |
+| 2026-11-20 | #57 skip empty n-tiles of partial tiles | f64a843 | kernel-moe |  |  | 1952.2 (+8.9%) |  |  | 1,228 ms per pass, 7 runs; tiles are 84% full on average (31,945 tiles for 21,573 pairs x 40 layers / 32) |
 <!-- progress:end -->
 
 ## Setup
