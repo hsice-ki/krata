@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/megakernels/prototype/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/krata-work/batched-prefill/active_moe
+configfile: pytest.ini
+testpaths: .
+collecting ... collected 36 items
+
+test_active_moe.py::test_fused_matches_fp32_reference PASSED             [  2%]
+test_active_moe.py::test_router_in_kernel_matches_torch_route PASSED     [  5%]
+test_active_moe.py::test_router_ties_go_to_lower_index PASSED            [  8%]
+test_cpu.py::test_route_top_k_is_renormalized_and_in_range PASSED        [ 11%]
+test_cpu.py::test_route_accepts_1d_shared_gate PASSED                    [ 13%]
+test_cpu.py::test_ref_moe_zero_weights_give_zero PASSED                  [ 16%]
+test_cpu.py::test_ref_moe_single_slot_matches_formula PASSED             [ 19%]
+test_cpu.py::test_ref_moe_bf16_close_to_fp32 PASSED                      [ 22%]
+test_cpu.py::test_unit_rms_rows_have_rms_one PASSED                      [ 25%]
+test_cpu.py::test_time_ms_returns_one_value_per_run_wall_clock PASSED    [ 27%]
+test_cpu.py::test_spread_median_min_max PASSED                           [ 30%]
+test_cpu.py::test_expert_bytes_counts_k_routed_and_whole_shared PASSED   [ 33%]
+test_cpu.py::test_model_shape_comes_from_gguf_metadata PASSED            [ 36%]
+test_cpu.py::test_correctness_layers_cover_first_middle_last_and_type_changes PASSED [ 38%]
+test_edge_cases.py::test_k1_matches_reference PASSED                     [ 41%]
+test_edge_cases.py::test_duplicate_ids_match_reference PASSED            [ 44%]
+test_edge_cases.py::test_all_ids_equal_matches_reference PASSED          [ 47%]
+test_prefill_mma.py::test_prefill_matches_per_token_on_gguf_layers PASSED [ 50%]
+test_prefill_mma.py::test_prefill_small_batches PASSED                   [ 52%]
+test_prefill_mma.py::test_prefill_bf16_fallback_matches_reference PASSED [ 55%]
+test_qwen36_gguf.py::test_quantized_matches_gguf_dequant PASSED          [ 58%]
+test_qwen36_gguf.py::test_id_flag PASSED                                 [ 61%]
+test_qwen36_gguf.py::test_router_in_kernel_matches_torch PASSED          [ 63%]
+test_qwen36_gguf.py::test_graph_decode_matches_eager PASSED              [ 66%]
+test_qwen36_real.py::test_real_layer_matches_fp32_hf_block[0] PASSED     [ 69%]
+test_qwen36_real.py::test_real_layer_matches_fp32_hf_block[20] PASSED    [ 72%]
+test_qwen36_real.py::test_real_layer_matches_fp32_hf_block[39] PASSED    [ 75%]
+test_rejects.py::test_bad_input_rejected[0] PASSED                       [ 77%]
+test_rejects.py::test_bad_input_rejected[1] PASSED                       [ 80%]
+test_rejects.py::test_bad_input_rejected[2] PASSED                       [ 83%]
+test_rejects.py::test_bad_input_rejected[3] PASSED                       [ 86%]
+test_rejects.py::test_bad_input_rejected[4] PASSED                       [ 88%]
+test_rejects.py::test_router_bad_input_rejected[0] PASSED                [ 91%]
+test_rejects.py::test_router_bad_input_rejected[1] PASSED                [ 94%]
+test_rejects.py::test_router_bad_input_rejected[2] PASSED                [ 97%]
+test_rejects.py::test_out_of_range_id_sets_device_flag PASSED            [100%]
+
+=============================== warnings summary ===============================
+test_prefill_mma.py::test_prefill_matches_per_token_on_gguf_layers
+  /home/runner/krata-work/batched-prefill/active_moe/test_prefill_mma.py:26: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+    return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 36 passed, 1 warning in 145.46s (0:02:25) ===================
+EXIT 0
