@@ -1,6 +1,33 @@
 --- a/engine/src/qwen35/q36_engine.cu
 +++ b/engine/src/qwen35/q36_engine.cu
-@@ -974,6 +974,15 @@
+@@ -949,6 +949,20 @@
+ }
+ 
+ /// A tensor as f32 on the device (F32 as it is, BF16 / F16 widened).
++/// STRATA_VRAM_TRACE=1: cudaMalloc for load(), logged with its size, the device memory the call added (cudaMemGetInfo
++/// before and after: the 2 MiB rounding is in it), its call site and a label. Measurement only; without the variable it is a cudaMalloc.
++void vram_malloc(void** p, size_t bytes, const char* label, const char* file, int line) {
++    static const bool on = std::getenv("STRATA_VRAM_TRACE") != nullptr;
++    size_t fr = 0, tot = 0;
++    if (on) CK(cudaMemGetInfo(&fr, &tot));
++    CK(cudaMalloc(p, bytes));
++    if (on) {
++        size_t fr2 = 0;
++        CK(cudaMemGetInfo(&fr2, &tot));
++        std::fprintf(stderr, "strata-q36 alloc: req %zu added %zu at %s:%d label %s\n", bytes, fr - fr2, file, line, label);
++    }
++}
++
+ float* upload_f32(const strata::TensorInfo& t, const uint8_t* src) {
+     std::vector<float> h((size_t) t.elements());
+     if (t.type == 0) std::memcpy(h.data(), src, h.size() * 4);
+@@ -969,11 +983,20 @@
+         std::exit(1);
+     }
+     float* d = nullptr;
+-    CK(cudaMalloc(&d, h.size() * 4));
++    vram_malloc((void**) &d, h.size() * 4, t.name.c_str(), __FILE__, __LINE__);
+     CK(cudaMemcpy(d, h.data(), h.size() * 4, cudaMemcpyHostToDevice));
      return d;
  }
  
@@ -16,7 +43,43 @@
  bool load(const std::string& path, Model& m, std::string& err, bool want_mtp) {
      const auto t0 = Clock::now();
      m.file = std::make_shared<strata::GgufModel>(strata::GgufModel::open(path));
-@@ -4139,6 +4148,7 @@
+@@ -1022,7 +1045,7 @@
+         }
+         const uint64_t nb = strata::tensor_payload_bytes(*t);
+         uint8_t* d = nullptr;
+-        CK(cudaMalloc(&d, nb));
++        vram_malloc((void**) &d, nb, name.c_str(), __FILE__, __LINE__);
+         CK(cudaMemcpy(d, gm.shard(s).tensor_data(*t), nb, cudaMemcpyHostToDevice));
+         bytes += nb;
+         w.d = d;
+@@ -1032,7 +1055,7 @@
+             std::vector<uint8_t> packed(nb);
+             K::native_q8_0_pack_host(gm.shard(s).tensor_data(*t), packed.data(), w.n_in, w.n_out);
+             uint8_t* pd = nullptr;
+-            CK(cudaMalloc(&pd, nb));
++            vram_malloc((void**) &pd, nb, ("packed copy of " + name).c_str(), __FILE__, __LINE__);
+             CK(cudaMemcpy(pd, packed.data(), nb, cudaMemcpyHostToDevice));
+             K::native_q8_0_packed_register(d, pd, w.n_in, w.n_out);
+             m.packed.emplace_back(d, pd, (size_t) nb);
+@@ -1075,7 +1098,7 @@
+         y.sh_up = mat(L(l, "ffn_up_shexp.weight"));
+         y.sh_down = mat(L(l, "ffn_down_shexp.weight"));
+         y.sh_gate_inp = f32(L(l, "ffn_gate_inp_shexp.weight"));
+-        CK(cudaMalloc(&y.router_ext, (size_t) (g.n_expert + 1) * g.n_embd * 4));
++        vram_malloc((void**) &y.router_ext, (size_t) (g.n_expert + 1) * g.n_embd * 4, (L(l, "ffn_gate_inp.weight") + " + ffn_gate_inp_shexp (router_ext)").c_str(), __FILE__, __LINE__);
+         CK(cudaMemcpy(y.router_ext, y.router, (size_t) g.n_expert * g.n_embd * 4, cudaMemcpyDeviceToDevice));
+         CK(cudaMemcpy(y.router_ext + (size_t) g.n_expert * g.n_embd, y.sh_gate_inp, (size_t) g.n_embd * 4,
+                       cudaMemcpyDeviceToDevice));
+@@ -1121,7 +1144,7 @@
+         m.embd_row = row_bytes(m.embd_type, (int64_t) t->shape[0]);
+         const uint64_t nb = strata::tensor_payload_bytes(*t);
+         uint8_t* d = nullptr;
+-        CK(cudaMalloc(&d, nb));
++        vram_malloc((void**) &d, nb, "token_embd.weight", __FILE__, __LINE__);
+         CK(cudaMemcpy(d, gm.shard(s).tensor_data(*t), nb, cudaMemcpyHostToDevice));
+         m.embd = d;
+         bytes += nb;
+@@ -4172,6 +4195,7 @@
      }
      if (mtp_d < 0 || mtp_d > 7) { std::fprintf(stderr, "strata-q36: --mtp takes 0 .. 7 drafts\n"); return 2; }
      if (chunk < 0 || chunk > 4096 || ctx < 256) { std::fprintf(stderr, "strata-q36: bad --chunk / --max-context\n"); return 2; }
@@ -24,7 +87,7 @@
      Model m;
      std::string err;
      try {
-@@ -4147,6 +4157,7 @@
+@@ -4180,6 +4204,7 @@
          std::fprintf(stderr, "strata-q36: %s\n", e.what());
          return 1;
      }
@@ -32,7 +95,7 @@
      Engine E;
      E.use_graph = graph;
      if (chunk == 0) {
-@@ -4194,10 +4205,12 @@
+@@ -4227,10 +4252,12 @@
                           fr / 1073741824.0, fr_raw / 1073741824.0, packed / 1073741824.0, experts / 1073741824.0, chunk);
      }
      E.init(m, ctx, chunk, batch, vision);
@@ -45,7 +108,7 @@
      E.expert_info = strata::qwen35::expert_info(m.layers, m.g.n_expert);   // #5012: what the placement left in VRAM
      struct Report {
          Engine& E;
-@@ -4228,6 +4241,7 @@
+@@ -4261,6 +4288,7 @@
      E.bmtp = (batch_mtp || (std::getenv("STRATA_BATCH_MTP") != nullptr && std::string(std::getenv("STRATA_BATCH_MTP")) != "0")) && E.n_sess > 1 && E.mtp_d > 0;
      if (batch_mtp && !E.bmtp) std::fprintf(stderr, "strata-q36: --batch-mtp needs --batch N (2 or more) and --mtp N: ignored\n");
      if (warm) E.warmup();
