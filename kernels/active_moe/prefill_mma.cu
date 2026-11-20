@@ -84,16 +84,16 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> prefill_forward(
     // Quantized activations of the tokens (rows of x) and of the sorted act rows.
     auto xq = torch::empty({T, H}, x.options().dtype(torch::kInt8));
     auto xr = torch::empty({T, H}, x.options().dtype(torch::kInt8));
-    auto xsc = torch::empty({T, H / 16 * 4}, f32);
+    auto xsc = torch::empty({T, H / 16 * 2}, f32);
     auto act = torch::empty({P, I}, f32);
     auto aq = torch::empty({P, I}, x.options().dtype(torch::kInt8));
     auto ar = torch::empty({P, I}, x.options().dtype(torch::kInt8));
-    auto asc = torch::empty({P, I / 16 * 4}, f32);
+    auto asc = torch::empty({P, I / 16 * 2}, f32);
     auto out = torch::empty({P, H}, f32);
 
     auto stream = at::cuda::getCurrentCUDAStream();
     pm::quant_rows<<<T, pm::NTHREADS, 0, stream>>>(x.data_ptr<float>(), (int)H, xq.data_ptr<int8_t>(),
-                                                   xr.data_ptr<int8_t>(), reinterpret_cast<float4*>(xsc.data_ptr<float>()));
+                                                   xr.data_ptr<int8_t>(), reinterpret_cast<float2*>(xsc.data_ptr<float>()));
     C10_CUDA_KERNEL_LAUNCH_CHECK();
 
     pm::Args a{};
@@ -112,7 +112,7 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> prefill_forward(
     // Gate and up: act[p][i] = silu(gate_i . x) * (up_i . x) for the tokens of sorted row p.
     a.q1 = xq.data_ptr<int8_t>();
     a.q2 = xr.data_ptr<int8_t>();
-    a.qs = reinterpret_cast<const float4*>(xsc.data_ptr<float>());
+    a.qs = reinterpret_cast<const float2*>(xsc.data_ptr<float>());
     a.rowlen = (int)H;
     a.outw = (int)I;
     a.gather = 1;
@@ -123,13 +123,13 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> prefill_forward(
     C10_CUDA_KERNEL_LAUNCH_CHECK();
 
     pm::quant_rows<<<P, pm::NTHREADS, 0, stream>>>(act.data_ptr<float>(), (int)I, aq.data_ptr<int8_t>(),
-                                                   ar.data_ptr<int8_t>(), reinterpret_cast<float4*>(asc.data_ptr<float>()));
+                                                   ar.data_ptr<int8_t>(), reinterpret_cast<float2*>(asc.data_ptr<float>()));
     C10_CUDA_KERNEL_LAUNCH_CHECK();
 
     // Down: out[orig(p)][j] = w_p * (down_j . act_p). Every original pair is written exactly once.
     a.q1 = aq.data_ptr<int8_t>();
     a.q2 = ar.data_ptr<int8_t>();
-    a.qs = reinterpret_cast<const float4*>(asc.data_ptr<float>());
+    a.qs = reinterpret_cast<const float2*>(asc.data_ptr<float>());
     a.rowlen = (int)I;
     a.outw = (int)H;
     a.gather = 0;
