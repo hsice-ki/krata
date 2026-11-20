@@ -1,0 +1,5 @@
+A mixture-of-experts layer processes tokens by using a router to select and weight the outputs of the top-scoring feed-forward networks before summing them.
+
+**Three facts from the text:**
+1. The layer contains many feed-forward networks, referred to as experts.
+2. A small router scores every expert
