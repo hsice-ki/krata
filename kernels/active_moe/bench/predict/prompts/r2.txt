@@ -1,0 +1,7 @@
+<|im_start|>user
+Write an essay of about 400 words arguing whether cities should invest in public libraries or in bike lanes. Give a clear position and address one strong objection.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

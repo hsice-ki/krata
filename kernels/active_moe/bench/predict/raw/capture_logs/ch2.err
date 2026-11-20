@@ -1,0 +1,206 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.737.163 W model has unused tensor blk.40.attn_norm.weight (size = 8192 bytes) -- ignoring
+0.00.737.185 W model has unused tensor blk.40.post_attention_norm.weight (size = 8192 bytes) -- ignoring
+0.00.737.210 W model has unused tensor blk.40.attn_q.weight (size = 17825792 bytes) -- ignoring
+0.00.737.215 W model has unused tensor blk.40.attn_k.weight (size = 1114112 bytes) -- ignoring
+0.00.737.219 W model has unused tensor blk.40.attn_v.weight (size = 1114112 bytes) -- ignoring
+0.00.737.235 W model has unused tensor blk.40.attn_output.weight (size = 8912896 bytes) -- ignoring
+0.00.737.240 W model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+0.00.737.244 W model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+0.00.737.249 W model has unused tensor blk.40.ffn_gate_inp.weight (size = 1048576 bytes) -- ignoring
+0.00.737.254 W model has unused tensor blk.40.ffn_down_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.737.263 W model has unused tensor blk.40.ffn_gate_exps.weight (size = 150994944 bytes) -- ignoring
+0.00.737.269 W model has unused tensor blk.40.ffn_up_exps.weight (size = 150994944 bytes) -- ignoring
+0.00.737.274 W model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 4096 bytes) -- ignoring
+0.00.737.279 W model has unused tensor blk.40.ffn_gate_shexp.weight (size = 1114112 bytes) -- ignoring
+0.00.737.284 W model has unused tensor blk.40.ffn_up_shexp.weight (size = 1114112 bytes) -- ignoring
+0.00.737.289 W model has unused tensor blk.40.ffn_down_shexp.weight (size = 1114112 bytes) -- ignoring
+0.00.737.294 W model has unused tensor blk.40.nextn.eh_proj.weight (size = 8912896 bytes) -- ignoring
+0.00.737.300 W model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+0.00.737.305 W model has unused tensor blk.40.nextn.hnorm.weight (size = 8192 bytes) -- ignoring
+0.00.737.320 W model has unused tensor blk.40.nextn.shared_head_norm.weight (size = 8192 bytes) -- ignoring
+0.14.738.874 I cmn          init: llama threadpool init, n_threads = 12
+missing staged tensors for layer 0 at gen 0
+missing staged tensors for layer 0 at gen 1
+missing staged tensors for layer 0 at gen 2
+missing staged tensors for layer 0 at gen 3
+missing staged tensors for layer 0 at gen 4
+missing staged tensors for layer 0 at gen 5
+missing staged tensors for layer 0 at gen 6
+missing staged tensors for layer 0 at gen 7
+missing staged tensors for layer 0 at gen 8
+missing staged tensors for layer 0 at gen 9
+missing staged tensors for layer 0 at gen 10
+missing staged tensors for layer 0 at gen 11
+missing staged tensors for layer 0 at gen 12
+missing staged tensors for layer 0 at gen 13
+missing staged tensors for layer 0 at gen 14
+missing staged tensors for layer 0 at gen 15
+missing staged tensors for layer 0 at gen 16
+missing staged tensors for layer 0 at gen 17
+missing staged tensors for layer 0 at gen 18
+missing staged tensors for layer 0 at gen 19
+missing staged tensors for layer 0 at gen 20
+missing staged tensors for layer 0 at gen 21
+missing staged tensors for layer 0 at gen 22
+missing staged tensors for layer 0 at gen 23
+missing staged tensors for layer 0 at gen 24
+missing staged tensors for layer 0 at gen 25
+missing staged tensors for layer 0 at gen 26
+missing staged tensors for layer 0 at gen 27
+missing staged tensors for layer 0 at gen 28
+missing staged tensors for layer 0 at gen 29
+missing staged tensors for layer 0 at gen 30
+missing staged tensors for layer 0 at gen 31
+missing staged tensors for layer 0 at gen 32
+missing staged tensors for layer 0 at gen 33
+missing staged tensors for layer 0 at gen 34
+missing staged tensors for layer 0 at gen 35
+missing staged tensors for layer 0 at gen 36
+missing staged tensors for layer 0 at gen 37
+missing staged tensors for layer 0 at gen 38
+missing staged tensors for layer 0 at gen 39
+missing staged tensors for layer 0 at gen 40
+missing staged tensors for layer 0 at gen 41
+missing staged tensors for layer 0 at gen 42
+missing staged tensors for layer 0 at gen 43
+missing staged tensors for layer 0 at gen 44
+missing staged tensors for layer 0 at gen 45
+missing staged tensors for layer 0 at gen 46
+missing staged tensors for layer 0 at gen 47
+missing staged tensors for layer 0 at gen 48
+missing staged tensors for layer 0 at gen 49
+missing staged tensors for layer 0 at gen 50
+missing staged tensors for layer 0 at gen 51
+missing staged tensors for layer 0 at gen 52
+missing staged tensors for layer 0 at gen 53
+missing staged tensors for layer 0 at gen 54
+missing staged tensors for layer 0 at gen 55
+missing staged tensors for layer 0 at gen 56
+missing staged tensors for layer 0 at gen 57
+missing staged tensors for layer 0 at gen 58
+missing staged tensors for layer 0 at gen 59
+missing staged tensors for layer 0 at gen 60
+missing staged tensors for layer 0 at gen 61
+missing staged tensors for layer 0 at gen 62
+missing staged tensors for layer 0 at gen 63
+missing staged tensors for layer 0 at gen 64
+missing staged tensors for layer 0 at gen 65
+missing staged tensors for layer 0 at gen 66
+missing staged tensors for layer 0 at gen 67
+missing staged tensors for layer 0 at gen 68
+missing staged tensors for layer 0 at gen 69
+missing staged tensors for layer 0 at gen 70
+missing staged tensors for layer 0 at gen 71
+missing staged tensors for layer 0 at gen 72
+missing staged tensors for layer 0 at gen 73
+missing staged tensors for layer 0 at gen 74
+missing staged tensors for layer 0 at gen 75
+missing staged tensors for layer 0 at gen 76
+missing staged tensors for layer 0 at gen 77
+missing staged tensors for layer 0 at gen 78
+missing staged tensors for layer 0 at gen 79
+missing staged tensors for layer 0 at gen 80
+missing staged tensors for layer 0 at gen 81
+missing staged tensors for layer 0 at gen 82
+missing staged tensors for layer 0 at gen 83
+missing staged tensors for layer 0 at gen 84
+missing staged tensors for layer 0 at gen 85
+missing staged tensors for layer 0 at gen 86
+missing staged tensors for layer 0 at gen 87
+missing staged tensors for layer 0 at gen 88
+missing staged tensors for layer 0 at gen 89
+missing staged tensors for layer 0 at gen 90
+missing staged tensors for layer 0 at gen 91
+missing staged tensors for layer 0 at gen 92
+missing staged tensors for layer 0 at gen 93
+missing staged tensors for layer 0 at gen 94
+missing staged tensors for layer 0 at gen 95
+missing staged tensors for layer 0 at gen 96
+missing staged tensors for layer 0 at gen 97
+missing staged tensors for layer 0 at gen 98
+missing staged tensors for layer 0 at gen 99
+missing staged tensors for layer 0 at gen 100
+missing staged tensors for layer 0 at gen 101
+missing staged tensors for layer 0 at gen 102
+missing staged tensors for layer 0 at gen 103
+missing staged tensors for layer 0 at gen 104
+missing staged tensors for layer 0 at gen 105
+missing staged tensors for layer 0 at gen 106
+missing staged tensors for layer 0 at gen 107
+missing staged tensors for layer 0 at gen 108
+missing staged tensors for layer 0 at gen 109
+missing staged tensors for layer 0 at gen 110
+missing staged tensors for layer 0 at gen 111
+missing staged tensors for layer 0 at gen 112
+missing staged tensors for layer 0 at gen 113
+missing staged tensors for layer 0 at gen 114
+missing staged tensors for layer 0 at gen 115
+missing staged tensors for layer 0 at gen 116
+missing staged tensors for layer 0 at gen 117
+missing staged tensors for layer 0 at gen 118
+missing staged tensors for layer 0 at gen 119
+missing staged tensors for layer 0 at gen 120
+missing staged tensors for layer 0 at gen 121
+missing staged tensors for layer 0 at gen 122
+missing staged tensors for layer 0 at gen 123
+missing staged tensors for layer 0 at gen 124
+missing staged tensors for layer 0 at gen 125
+missing staged tensors for layer 0 at gen 126
+missing staged tensors for layer 0 at gen 127
+missing staged tensors for layer 0 at gen 128
+missing staged tensors for layer 0 at gen 129
+missing staged tensors for layer 0 at gen 130
+missing staged tensors for layer 0 at gen 131
+missing staged tensors for layer 0 at gen 132
+missing staged tensors for layer 0 at gen 133
+missing staged tensors for layer 0 at gen 134
+missing staged tensors for layer 0 at gen 135
+missing staged tensors for layer 0 at gen 136
+missing staged tensors for layer 0 at gen 137
+missing staged tensors for layer 0 at gen 138
+missing staged tensors for layer 0 at gen 139
+missing staged tensors for layer 0 at gen 140
+missing staged tensors for layer 0 at gen 141
+missing staged tensors for layer 0 at gen 142
+missing staged tensors for layer 0 at gen 143
+missing staged tensors for layer 0 at gen 144
+missing staged tensors for layer 0 at gen 145
+missing staged tensors for layer 0 at gen 146
+missing staged tensors for layer 0 at gen 147
+missing staged tensors for layer 0 at gen 148
+missing staged tensors for layer 0 at gen 149
+missing staged tensors for layer 0 at gen 150
+missing staged tensors for layer 0 at gen 151
+missing staged tensors for layer 0 at gen 152
+missing staged tensors for layer 0 at gen 153
+missing staged tensors for layer 0 at gen 154
+missing staged tensors for layer 0 at gen 155
+missing staged tensors for layer 0 at gen 156
+missing staged tensors for layer 0 at gen 157
+missing staged tensors for layer 0 at gen 158
+missing staged tensors for layer 0 at gen 159
+missing staged tensors for layer 0 at gen 160
+missing staged tensors for layer 0 at gen 161
+missing staged tensors for layer 0 at gen 162
+missing staged tensors for layer 0 at gen 163
+missing staged tensors for layer 0 at gen 164
+missing staged tensors for layer 0 at gen 165
+missing staged tensors for layer 0 at gen 166
+missing staged tensors for layer 0 at gen 167
+missing staged tensors for layer 0 at gen 168
+missing staged tensors for layer 0 at gen 169
+missing staged tensors for layer 0 at gen 170
+missing staged tensors for layer 0 at gen 171
+missing staged tensors for layer 0 at gen 172
+missing staged tensors for layer 0 at gen 173
+missing staged tensors for layer 0 at gen 174
+missing staged tensors for layer 0 at gen 175
+missing staged tensors for layer 0 at gen 176
+missing staged tensors for layer 0 at gen 177
+missing staged tensors for layer 0 at gen 178
+missing staged tensors for layer 0 at gen 179
+missing staged tensors for layer 0 at gen 180
+ch2: prompt_tokens=51 traced_tokens=181 generated=182

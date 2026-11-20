@@ -1,0 +1,46 @@
+check: {"captured_ids_equal_topk_of_logits_rows": "2179626 of 2179632 (sorted per row; rest are ties)", "stand_in_raw_mean_rel_abs_err": 0.9067836175184647, "stand_in_raw_mean_cosine": 0.9986795197484264, "stand_in_normed_mean_rel_abs_err": 0.08342527143733082, "stand_in_normed_mean_cosine": 0.9992816451966596}
+P1 router on normed layer input [test]
+    K=5: recall 58.5% (layers 48 to 62), precision 93.6%, 9.59 MB/layer
+    K=8: recall 82.3% (layers 64 to 89), precision 82.3%, 15.34 MB/layer
+    K=12: recall 92.5% (layers 75 to 98), precision 61.6%, 23.02 MB/layer
+    K=16: recall 95.6% (layers 81 to 99), precision 47.8%, 30.69 MB/layer
+P1 router on normed layer input [train]
+    K=5: recall 58.5% (layers 46 to 62), precision 93.6%, 9.59 MB/layer
+    K=8: recall 82.4% (layers 62 to 90), precision 82.4%, 15.34 MB/layer
+    K=12: recall 92.4% (layers 73 to 98), precision 61.6%, 23.02 MB/layer
+    K=16: recall 95.4% (layers 79 to 99), precision 47.7%, 30.69 MB/layer
+P1raw router on raw layer input [test]
+    K=5: recall 54.4% (layers 47 to 59), precision 87.1%, 9.59 MB/layer
+    K=8: recall 73.8% (layers 62 to 83), precision 73.8%, 15.34 MB/layer
+    K=12: recall 84.6% (layers 72 to 92), precision 56.4%, 23.02 MB/layer
+    K=16: recall 89.2% (layers 77 to 95), precision 44.6%, 30.69 MB/layer
+P1raw router on raw layer input [train]
+    K=5: recall 54.7% (layers 45 to 59), precision 87.5%, 9.59 MB/layer
+    K=8: recall 74.3% (layers 59 to 83), precision 74.3%, 15.34 MB/layer
+    K=12: recall 84.8% (layers 68 to 93), precision 56.5%, 23.02 MB/layer
+    K=16: recall 89.2% (layers 74 to 95), precision 44.6%, 30.69 MB/layer
+P2 temporal (prev logits) [test]
+    K=5: recall 28.4% (layers 9 to 37), precision 45.5%, 9.59 MB/layer
+    K=8: recall 38.8% (layers 12 to 50), precision 38.8%, 15.34 MB/layer
+    K=12: recall 47.2% (layers 16 to 60), precision 31.5%, 23.02 MB/layer
+    K=16: recall 52.3% (layers 18 to 66), precision 26.2%, 30.69 MB/layer
+P2 temporal (prev logits) [train]
+    K=5: recall 29.5% (layers 10 to 40), precision 47.2%, 9.59 MB/layer
+    K=8: recall 40.1% (layers 14 to 53), precision 40.1%, 15.34 MB/layer
+    K=12: recall 48.3% (layers 18 to 62), precision 32.2%, 23.02 MB/layer
+    K=16: recall 53.3% (layers 20 to 68), precision 26.6%, 30.69 MB/layer
+P3 union (P1 top-K + prev 8) [test]
+    K=5: recall 71.2% (layers 58 to 76), precision 52.7%, 20.86 MB/layer
+    K=8: recall 87.0% (layers 73 to 92), precision 53.5%, 25.11 MB/layer
+    K=12: recall 94.3% (layers 82 to 98), precision 46.1%, 31.56 MB/layer
+    K=16: recall 96.6% (layers 87 to 99), precision 38.7%, 38.47 MB/layer
+P3 union (P1 top-K + prev 8) [train]
+    K=5: recall 71.2% (layers 59 to 75), precision 53.2%, 20.69 MB/layer
+    K=8: recall 87.0% (layers 73 to 93), precision 53.9%, 24.94 MB/layer
+    K=12: recall 94.2% (layers 81 to 98), precision 46.3%, 31.42 MB/layer
+    K=16: recall 96.5% (layers 86 to 99), precision 38.8%, 38.36 MB/layer
+P4 linear pre-gate (ridge) [test]
+    K=5: recall 26.6% (layers 19 to 35), precision 42.5%, 9.59 MB/layer
+    K=8: recall 34.6% (layers 25 to 45), precision 34.6%, 15.34 MB/layer
+    K=12: recall 41.3% (layers 32 to 52), precision 27.5%, 23.02 MB/layer
+    K=16: recall 46.1% (layers 36 to 57), precision 23.0%, 30.69 MB/layer

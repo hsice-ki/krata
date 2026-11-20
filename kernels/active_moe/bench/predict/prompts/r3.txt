@@ -1,0 +1,7 @@
+<|im_start|>user
+Write a detailed explanation of how a hash table handles collisions, comparing chaining and open addressing, with an example trace for each. Aim for about 600 words.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

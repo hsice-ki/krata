@@ -1,0 +1,69 @@
+Here is a comprehensive, step-by-step checklist for securing and configuring a new Linux server (specifically Ubuntu/Debian-based, as it is the most common for web hosting) for web hosting.
+
+> **⚠️ Important Notes:**
+> - Replace `your_username` with your actual non-root username.
+> - Replace `your_server_ip` with your server’s public IP.
+> - Always test commands in a safe environment first.
+> - This guide assumes you have SSH access and sudo privileges.
+
+---
+
+### ✅ Step-by-Step Linux Web Server Setup Checklist
+
+1. **Update the System Package List and Upgrade Installed Packages**  
+   Ensure all existing software is up to date to patch known vulnerabilities.  
+   ```bash
+   sudo apt update && sudo apt upgrade -y
+   ```
+
+2. **Create a New Non-Root User with Sudo Privileges**  
+   Never use the `root` user for daily tasks. Create a new user and add them to the `sudo` group.  
+   ```bash
+   sudo adduser your_username
+   sudo usermod -aG sudo your_username
+   ```
+
+3. **Generate SSH Key Pair on Your Local Machine**  
+   Generate a secure SSH key pair (if you haven’t already) for passwordless authentication.  
+   ```bash
+   ssh-keygen -t ed25519 -C "your_email@example.com"
+   ```
+
+4. **Copy the Public SSH Key to the New Server**  
+   Append your local public key to the new user’s `authorized_keys` file.  
+   ```bash
+   ssh-copy-id your_username@your_server_ip
+   ```
+
+5. **Test SSH Login with the New User**  
+   Verify that you can log in as the new user before disabling root SSH access.  
+   ```bash
+   ssh your_username@your_server_ip
+   ```
+
+6. **Edit SSH Daemon Configuration to Disable Root Login and Password Authentication**  
+   Enhance security by restricting SSH access.  
+   ```bash
+   sudo nano /etc/ssh/sshd_config
+   ```
+   *Change these lines:*
+   ```ini
+   PermitRootLogin no
+   PasswordAuthentication no
+   PubkeyAuthentication yes
+   ```
+   *Then restart SSH:*
+   ```bash
+   sudo systemctl restart sshd
+   ```
+
+7. **Configure the Firewall (UFW) to Allow SSH, HTTP, and HTTPS**  
+   Enable the Uncomplicated Firewall and allow necessary ports.  
+   ```bash
+   sudo ufw allow OpenSSH
+   sudo ufw allow 'Nginx Full'   # or 'Apache Full' if using Apache
+   sudo ufw enable
+   sudo ufw status
+   ```
+
+8. **
