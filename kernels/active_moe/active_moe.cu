@@ -21,6 +21,12 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
           py::arg("ids"), py::arg("wts"),
           "fused active-expert MoE decode step. x: fp32 [H]; routed, shared: (gate, up, down) Banks; "
           "ids: int32 [K]; wts: fp32 [K+1]. Returns fp32 [H].");
+    m.def("forward_router", &moe_forward_router, py::arg("x"), py::arg("routed"), py::arg("shared"),
+          py::arg("router"), py::arg("shared_gate"), py::arg("K"),
+          "fused active-expert MoE decode step with the router inside the kernel. x: fp32 [H]; routed, shared: "
+          "(gate, up, down) Banks; router: fp32 [E, H]; shared_gate: fp32 [H]; K: routed experts per token. "
+          "Returns (y fp32 [H], ids int32 [K], wts fp32 [K+1]): the routes the kernel used, highest probability "
+          "first, ties to the lower expert index.");
     m.def("moe_error", &moe_error, py::arg("clear") = false,
           "True if a routed id was out of [0, E) in any forward since the last clear (device-side check).");
 }

@@ -71,6 +71,58 @@ The copy result is the practical ceiling for a kernel that only streams memory.
   the kernel's 0.14 ms. Decode is wall-clock, so it moves with host load: the same code gave 10.3 ms here and 13.5 ms in
   the real-states run. Compare kernel-alone rows, not decode, across those two runs.
 
+## Router in the kernel (#6) and the CUDA graph (#7)
+
+The router now runs inside the kernel. Phase 0 computes the 256 router logits and the shared-expert gate from the fp32
+router weights, one warp per row. A grid barrier follows, and then every block computes the softmax, the top-8, the
+renormalization and the shared-expert sigmoid from those logits, so no second barrier is needed. Phases A and C read
+the routes from shared memory. The op keeps the path that takes precomputed ids and weights (`forward`, used by the
+tests and the bf16 real-weights check). The router path is `forward_router`: it returns the output and the routes it
+used.
+
+**Tie rule.** Experts are ordered by probability, highest first. On equal probabilities the lower expert index comes
+first. `torch.topk` does not document its order on ties, so `test_router_ties_go_to_lower_index` checks the kernel
+against a stable sort. No exact ties occur on the test tokens, and there the kernel's ids equal `torch.topk`'s order
+exactly.
+
+**Decode, RTX 3050, Qwen3.6-35B-A3B-UD-Q4_K_XL, 256 tokens per layer, 40 layers, 7 runs, same harness as above**
+(`test_qwen36_gguf.py`, `PEAK_GB_S=224`; raw: [`bench/kernel_q4_router.json`](bench/kernel_q4_router.json), log:
+[`bench/test_qwen36_gguf_3050_router.log`](bench/test_qwen36_gguf_3050_router.log)). Bandwidth counts the kernel bytes
+plus the router weights for the rows that run the router.
+
+| Path | Decode | Min to max over runs | Bandwidth | % of 3050 peak |
+| --- | ---: | ---: | ---: | ---: |
+| Kernel, router in the kernel, wall clock | 157.7 tok/s (6.341 ms) | 6.340 to 6.357 ms | 131.1 GB/s | **58.5%** |
+| Kernel, router in the kernel, one CUDA graph per layer | 158.5 tok/s (6.311 ms) | 6.310 to 6.335 ms | 131.8 GB/s | **58.8%** |
+| Kernel, torch router on the host (the path before #6), wall clock | 99.5 tok/s (10.055 ms) | 10.047 to 10.069 ms | 82.7 GB/s | **36.9%** |
+| Kernel alone, routes computed beforehand, CUDA events | 174.7 tok/s (5.724 ms) | 5.724 to 5.746 ms | 130.6 GB/s | **58.3%** |
+| Prefill, 2,397 tokens, router in the kernel, wall clock | 157.4 tok/s (6.353 ms) | 6.342 to 6.355 ms | 130.9 GB/s | **58.4%** |
+
+**Same, on the captured real hidden states** (302-token prompt, first 256 tokens per layer, 7 runs; raw:
+[`bench/real_states_router.json`](bench/real_states_router.json), log:
+[`bench/real_states_router_3050.log`](bench/real_states_router_3050.log)):
+
+| Path | Decode | Bandwidth | % of 3050 peak |
+| --- | ---: | ---: | ---: |
+| Router in the kernel | 158.3 tok/s (6.317 ms) | 131.6 GB/s | **58.8%** |
+| Torch router on the host | 96.2 tok/s (10.398 ms) | 80.0 GB/s | **35.7%** |
+| Kernel alone | 175.4 tok/s (5.701 ms) | 131.1 GB/s | **58.5%** |
+
+- **The router costs 0.62 ms per token now** (router in the kernel minus kernel alone, 10% of the time). On the host it
+  cost 4.33 ms per token in the same session (10.055 minus 5.724 ms). The extra work is one barrier and the 2 MB of
+  fp32 router weights read per layer.
+- **The CUDA graph saves 0.03 ms per token** (0.5%). Its min to max range (6.310 to 6.335 ms) sits just below the
+  eager range (6.340 to 6.357 ms), so the gain is small but consistent in these runs. Once #7 removed the host syncs, the
+  per-call overhead was already small. The graph replay matches eager calls exactly on all 40 layers (largest
+  difference 0.0, `graph_vs_eager_max_abs` in the JSON).
+- **The ids match torch on every test token.** On the 256 decode tokens of each layer (10,240 token-layer pairs), the
+  kernel's ids equal `torch.route`'s ids in order, with 0 differences. On the 8 correctness tokens per layer (320 pairs),
+  all 40 layers also match, and the max relative error of the router path is 9.99e-5 against the `gguf` dequantizer.
+- **Real states:** routing against llama.cpp stays at 12,080 of 12,080 token-layer pairs for the torch router, and the
+  kernel's router picks the same set on 12,080 of 12,080 and the same order as `torch.route` on 12,080 of 12,080.
+- **Not measured:** the RTX 3060 (the change was run on the 3050 only), and the bf16 real-weights check, which keeps the
+  ids path because its router weights are bf16. The router path needs fp32 router weights.
+
 ## Kernel steps
 
 The three quantized-kernel changes, measured on the RTX 3050 with the same GGUF file. Two comparisons:
