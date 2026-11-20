@@ -1,0 +1,5 @@
+[strata] 2026-11-20 13:07:58 engine started: ~/krata-work/prefill-profile/bin/strata-am --serve --native ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 8192 --prefill auto --kv q4_0
+strata-q36: ignoring --kv q4_0 (not an option of this engine)
+strata-q36: ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf: 753 tensors (layout checked), 4.40 GiB on the GPU in 2.6 s (the routed experts are placed after the engine's buffers)
+strata-q36: prompt experts on the fused int8 kernels
+strata-q36: a context of 8192 tokens does not fit on this graphics card: its conversation memory needs 0.42 GiB and only 0.36 GiB is free after the model. Start it again with a shorter context (6144 tokens fit here).

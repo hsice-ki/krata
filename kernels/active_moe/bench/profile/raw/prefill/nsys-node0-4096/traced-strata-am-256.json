@@ -1,0 +1,21 @@
+{
+ "engine": "strata-am",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "lengths": {
+  "256": {
+   "prompt_tokens": [
+    261
+   ],
+   "runs": [
+    {
+     "prompt_tokens": 261,
+     "ttft_s": 3.3023659350001253,
+     "prefill_tok_s": 79.03424548860303
+    }
+   ],
+   "prefill_tok_s_median": 79.03,
+   "prefill_tok_s_min": 79.03,
+   "prefill_tok_s_max": 79.03
+  }
+ }
+}
