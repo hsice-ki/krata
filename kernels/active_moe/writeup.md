@@ -82,8 +82,38 @@ The host side checks dtypes, shapes, contiguity, even `H` and `I`, and the range
 
 ## Running it
 
-Requirements: an NVIDIA GPU at sm_75 or newer with at least 4 GB free, PyTorch with CUDA, `nvcc` on
-`PATH` or in `CUDA_HOME`, and `ninja`.
+Requirements: an NVIDIA GPU at sm_75 or newer with at least 4 GB free, and Docker with the NVIDIA container
+runtime. The image is the reproducible way to run. The host setup below is the fallback.
+
+### Docker (recommended)
+
+`Dockerfile` starts from `nvidia/cuda:12.8.1-devel-ubuntu24.04` (nvcc 12.8, gcc 13, Python 3.12) and installs
+`torch==2.11.0` from the cu128 wheel index, `gguf==0.19.0`, `numpy==2.5.5` and `ninja==1.13.2`. Nothing is
+compiled at build time. The two extensions are built on first use by `load_ext.py`, for the arch of the GPU
+that is visible at run time.
+
+```sh
+cd kernels/active_moe
+docker build -t krata-active-moe .
+docker run --rm --gpus "device=0" -e CUDA_DEVICE_ORDER=PCI_BUS_ID krata-active-moe
+```
+
+The default command runs `test_active_moe.py`. To keep the built extensions between runs, mount a volume at the
+torch extension cache: `-v krata-torch-ext:/root/.cache/torch_extensions`.
+
+To run the GGUF test, mount the model read-only and point `GGUF` at it:
+
+```sh
+docker run --rm --gpus "device=0" -v ~/models:/models:ro \
+  -e GGUF=/models/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf -e PEAK_GB_S=224 \
+  krata-active-moe python test_qwen36_gguf.py
+```
+
+If `--gpus` is not supported by the Docker setup, use `--runtime=nvidia -e NVIDIA_VISIBLE_DEVICES=0` instead.
+
+### Host (fallback)
+
+Requirements: PyTorch with CUDA, `nvcc` on `PATH` or in `CUDA_HOME`, and `ninja`.
 
 ```sh
 cd kernels/active_moe
