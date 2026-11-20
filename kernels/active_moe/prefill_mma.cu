@@ -19,6 +19,25 @@ pm::PMat to_pm(const Mat& m, bool single_expert) {
     return pm::PMat{m.p, single_expert ? 0LL : m.expert_stride, m.row_stride, m.type};
 }
 
+
+int wstride(const Bank& b) { return pm::wstride_of(b.type); }
+
+// Two launches over the same tile list: the routed experts (smem sized for their formats), then the shared expert,
+// whose Q8_0 rows are larger. n_routed and n_shared are the pair counts; the tile counts are bounded by pairs / TILE
+// plus one per expert.
+template <bool GU>
+void launch_tiles(pm::Args a, int64_t n_routed, int64_t n_shared, int64_t E, int64_t row_tiles, int ws_routed,
+                  int ws_shared, cudaStream_t stream) {
+    a.shared_launch = 0;
+    a.wstride = ws_routed;
+    pm::tile_kernel<GU><<<((n_routed + TILE_ - 1) / TILE_ + E) * row_tiles, pm::NTHREADS, pm::smem_bytes(ws_routed), stream>>>(a);
+    C10_CUDA_KERNEL_LAUNCH_CHECK();
+    a.shared_launch = 1;
+    a.wstride = ws_shared;
+    pm::tile_kernel<GU><<<((n_shared + TILE_ - 1) / TILE_) * row_tiles, pm::NTHREADS, pm::smem_bytes(ws_shared), stream>>>(a);
+    C10_CUDA_KERNEL_LAUNCH_CHECK();
+}
+
 }  // namespace
 
 // Returns (y fp32 [T, H], ids int32 [T, K], wts fp32 [T, K+1]): the routes used (highest probability first, shared
@@ -118,9 +137,14 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> prefill_forward(
     a.gather = 1;
     a.out = act.data_ptr<float>();
     a.wsorted = nullptr;
-    const int64_t tile_blocks = (P + TILE_ - 1) / TILE_ + E + 1;  // upper bound on the tiles of all experts
-    pm::tile_kernel<true><<<tile_blocks * (I / pm::RT), pm::NTHREADS, pm::SMEM_BYTES, stream>>>(a);
-    C10_CUDA_KERNEL_LAUNCH_CHECK();
+    static const bool attr_set = [] {  // more than 48 KB of dynamic shared memory needs the opt-in
+        C10_CUDA_CHECK(cudaFuncSetAttribute(pm::tile_kernel<true>, cudaFuncAttributeMaxDynamicSharedMemorySize, pm::smem_bytes(272)));
+        C10_CUDA_CHECK(cudaFuncSetAttribute(pm::tile_kernel<false>, cudaFuncAttributeMaxDynamicSharedMemorySize, pm::smem_bytes(272)));
+        return true;
+    }();
+    (void)attr_set;
+    launch_tiles<true>(a, T * K, T, E, I / pm::RT, std::max(wstride(gate), wstride(up)),
+                       std::max(wstride(shared[0]), wstride(shared[1])), stream);
 
     pm::quant_rows<<<P, pm::NTHREADS, 0, stream>>>(act.data_ptr<float>(), (int)I, aq.data_ptr<int8_t>(),
                                                    ar.data_ptr<int8_t>(), reinterpret_cast<float2*>(asc.data_ptr<float>()));
@@ -135,8 +159,7 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> prefill_forward(
     a.gather = 0;
     a.out = out.data_ptr<float>();
     a.wsorted = wsorted.data_ptr<float>();
-    pm::tile_kernel<false><<<tile_blocks * (H / pm::RT), pm::NTHREADS, pm::SMEM_BYTES, stream>>>(a);
-    C10_CUDA_KERNEL_LAUNCH_CHECK();
+    launch_tiles<false>(a, T * K, T, E, H / pm::RT, wstride(down), wstride(shared[2]), stream);
 
     // Sum over the S slots of each token (routed experts, then the shared expert).
     y = out.view({T, S, H}).sum(1);
