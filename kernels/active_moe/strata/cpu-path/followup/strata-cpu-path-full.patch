@@ -1,0 +1,277 @@
+diff --git a/engine/include/strata/kernels/cpu/pool.hpp b/engine/include/strata/kernels/cpu/pool.hpp
+index 64c4a6c..492a76d 100644
+--- a/engine/include/strata/kernels/cpu/pool.hpp
++++ b/engine/include/strata/kernels/cpu/pool.hpp
+@@ -252,6 +252,9 @@ public:
+     static constexpr int kMaxSplitMulti = 96;
+     /// run_split_multi's phases, accumulated ms: gate/up rows, the intermediate quantization, down rows.
+     double ms_multi_gu = 0, ms_multi_q = 0, ms_multi_down = 0;
++    /// STRATA_POOL_SYNC=1: per run_phase (mode 5 = gate/up, 6 = down): [0] wait for the workers to park before, [1] the
++    /// work (host drain and the wait for `done`), [2] wait for the re-park after. ms, summed.
++    double sync_ms[2][3] = {{0, 0, 0}, {0, 0, 0}};
+     int64_t multi_bytes = 0;
+ 
+     /// Total `_mm_pause` iterations spent waiting, over all workers, is no longer counted - see the note on the
+diff --git a/engine/src/kernels/cpu/pool.cpp b/engine/src/kernels/cpu/pool.cpp
+index f83f003..029d437 100644
+--- a/engine/src/kernels/cpu/pool.cpp
++++ b/engine/src/kernels/cpu/pool.cpp
+@@ -1274,13 +1274,26 @@ void ExpertPool::drain(int id, ExpertScratch& scratch, uint32_t epoch) {
+ }
+ 
+ void ExpertPool::run_phase(int mode, int n_tasks) {
++    static const bool sync_timing = std::getenv("STRATA_POOL_SYNC") != nullptr;
++    const auto p0 = std::chrono::steady_clock::now();
+     wait_parked("before a phase");
++    const auto p1 = std::chrono::steady_clock::now();
+     mode_ = mode;
+     njobs_ = n_tasks;
+     const uint32_t e = begin_batch(n_tasks);
+     if (host_works_) drain(-1, host_scratch_, e);
+     wait_done(n_tasks);
++    const auto p2 = std::chrono::steady_clock::now();
+     wait_parked("after a phase");
++    const auto p3 = std::chrono::steady_clock::now();
++    if (sync_timing && (mode == 5 || mode == 6)) {
++        auto ms = [](std::chrono::steady_clock::time_point x, std::chrono::steady_clock::time_point y) {
++            return std::chrono::duration<double, std::milli>(y - x).count();
++        };
++        sync_ms[mode - 5][0] += ms(p0, p1);
++        sync_ms[mode - 5][1] += ms(p1, p2);
++        sync_ms[mode - 5][2] += ms(p2, p3);
++    }
+     // Each slice's stamp is stored after its last `done` increment, so `wait_done` can return before it lands; the
+     // thread that stored it has parked again since (it left the park to claim), and that re-park is what the wait
+     // above acquired.  So the stamps are read here, not in `wait_done`.
+diff --git a/engine/src/qwen35/q36_engine.cu b/engine/src/qwen35/q36_engine.cu
+index 38eca9d..95cacfa 100644
+--- a/engine/src/qwen35/q36_engine.cu
++++ b/engine/src/qwen35/q36_engine.cu
+@@ -39,6 +39,7 @@
+ #if defined(STRATA_Q36_CPU_POOL)
+ #include "strata/kernels/cpu/native_expert.hpp"
+ #include "strata/kernels/cpu/pool.hpp"
++#include "strata/core/expert_source.hpp"   // detail::numa_slice_ranges (the page rule of a NUMA split)
+ #endif
+ 
+ #include <cublas_v2.h>
+@@ -64,6 +65,11 @@
+ #include <random>
+ #include <string>
+ #include <thread>
++#if defined(__linux__)
++#include <sched.h>
++#include <sys/syscall.h>
++#include <unistd.h>
++#endif
+ #include <tuple>
+ #include <type_traits>
+ #include <vector>
+@@ -1293,6 +1299,13 @@ struct Engine {
+     int stream_pos = 0;
+     long long hy_cpu = 0, hy_gpu = 0, hy_swaps = 0;   // entries computed on the CPU / GPU, slot replacements
+     double hy_cpu_ms = 0;
++    // STRATA_CPU_PHASE=1 (measurement only): where moe_hybrid_cpu's host time goes, summed over calls, and the GPU span of
++    // each layer's CPU phase (an event after the shared expert, one after the merge; read at the next token's layer)
++    struct CpuPhase { double route = 0, jobs = 0, pool = 0, pgu = 0, pq = 0, pdown = 0, enq = 0, gpu = 0; long long calls = 0, gpu_n = 0; };
++    CpuPhase cph;
++    const bool cph_on = std::getenv("STRATA_CPU_PHASE") != nullptr;
++    std::vector<cudaEvent_t> cph_t0, cph_t1;
++    std::vector<char> cph_pending;
+     // decode / verify rows: their routing is counted once the rows are kept (commit), so a verify window's rejected
+     // drafts never move the slots; the slots follow the counts at every kRebalanceEvery-th position exactly (a
+     // window never steps over one), so plain and speculative decoding see the same slot tables at every position
+@@ -2398,9 +2411,28 @@ struct Engine {
+         const int n_ent = T * Kp;
+         Hy& H = hy[li];
+         const Layer& L = layer_at((int) li);
++        if (cph_on) {
++            if (cph_t0.size() < m->layers.size() + 1) {
++                cph_t0.resize(m->layers.size() + 1);
++                cph_t1.resize(m->layers.size() + 1);
++                cph_pending.assign(m->layers.size() + 1, 0);
++                for (size_t k = 0; k < cph_t0.size(); ++k) {
++                    CK(cudaEventCreate(&cph_t0[k]));
++                    CK(cudaEventCreate(&cph_t1[k]));
++                }
++            }
++            if (cph_pending[li]) {
++                float ms = 0;
++                if (cudaEventElapsedTime(&ms, cph_t0[li], cph_t1[li]) == cudaSuccess) { cph.gpu += ms; ++cph.gpu_n; }
++                cph_pending[li] = 0;
++            }
++            CK(cudaEventRecord(cph_t0[li], st));
++        }
++        const auto tw = Clock::now();
+         while (cudaEventQuery(ev_route) == cudaErrorNotReady) {
+         }
+         const auto t0 = Clock::now();
++        if (cph_on) cph.route += std::chrono::duration<double, std::milli>(t0 - tw).count();
+         // the missed entries per expert (up to MAXT tokens per job)
+         jobs.clear();
+         std::vector<char> quantized((size_t) T, 0);
+@@ -2437,11 +2469,27 @@ struct Engine {
+         hy_cpu += n_miss;
+         hy_gpu += n_ent - n_miss;
+         if (n_miss == 0) return;
++        const auto tj = Clock::now();
++        const double g0 = pool->ms_multi_gu, q0 = pool->ms_multi_q, d0 = pool->ms_multi_down;
+         pool->run_split_multi_native(H.fmt, jobs.data(), (int) jobs.size());
++        const auto tp = Clock::now();
+         hy_cpu_ms += ms_since(t0);
++        const auto te = Clock::now();
+         CK(cudaMemcpyAsync(ecpu, cpu_out, (size_t) n_ent * N * 4, cudaMemcpyHostToDevice, st));
+         CK(cudaMemcpyAsync(d_miss, h_miss, (size_t) n_ent * 4, cudaMemcpyHostToDevice, st));
+         k_merge_cpu<<<n_ent, kThreads, 0, st>>>(eparts, ecpu, d_miss, N);
++        if (cph_on) {
++            const auto tz = Clock::now();
++            CK(cudaEventRecord(cph_t1[li], st));
++            cph_pending[li] = 1;
++            ++cph.calls;
++            cph.jobs += std::chrono::duration<double, std::milli>(tj - t0).count();
++            cph.pool += std::chrono::duration<double, std::milli>(tp - tj).count();
++            cph.pgu += pool->ms_multi_gu - g0;
++            cph.pq += pool->ms_multi_q - q0;
++            cph.pdown += pool->ms_multi_down - d0;
++            cph.enq += std::chrono::duration<double, std::milli>(tz - te).count();
++        }
+ #else
+         (void) li;
+         (void) T;
+@@ -2948,6 +2996,59 @@ struct Engine {
+ };
+ 
+ // ------------------------------------------------------------------------------------------------ expert placement
++#if defined(__linux__)
++// The NUMA node of one page (get_mempolicy with MPOL_F_NODE | MPOL_F_ADDR), -1 when unknown.
++int page_node(const void* p) {
++    int node = -1;
++    if (syscall(SYS_get_mempolicy, &node, nullptr, 0UL, const_cast<void*>(p), 1UL | 2UL) != 0) return -1;
++    return node;
++}
++#endif
++
++// Hybrid mode, the host copy of a layer's experts: its pages are first touched by the pool's NUMA slices, each slice's
++// threads pinned to its node, so the rows a slice computes are read from its own memory. The arena used to be zeroed by
++// the host thread, which put every expert on that thread's node and the other slice read remotely. Without a real split
++// (or off Linux) the pages are touched by the host thread, as before.
++void place_layer_pages(uint8_t* arena, size_t off, const strata::kernels::NativeExpertLayout& f, size_t stride, int64_t ne) {
++#if defined(__linux__)
++    namespace C = strata::kernels::cpu;
++    const auto& plan = C::active_numa_split();
++    const bool roles_ok = f.up_off > 0 && f.down_off > f.up_off && f.bytes > f.down_off && f.tail_off == 0;
++    if (plan.on && !plan.test && roles_ok && !plan.cores[0].empty() && !plan.cores[1].empty()) {
++        const uint64_t roles[3] = {f.up_off, f.down_off - f.up_off, f.bytes - f.down_off};
++        std::thread th[2];
++        for (int k = 0; k < 2; ++k)
++            th[k] = std::thread([&, k] {
++                cpu_set_t set;
++                CPU_ZERO(&set);
++                CPU_SET(plan.cores[(size_t) k].front(), &set);
++                sched_setaffinity(0, sizeof set, &set);
++                for (int64_t e = 0; e < ne; ++e)
++                    for (const auto& r : strata::core::detail::numa_slice_ranges(off + (size_t) e * stride, roles, k))
++                        if (r.second > r.first) std::memset(arena + r.first, 0, r.second - r.first);
++            });
++        for (auto& t : th) t.join();
++        // the stride padding and the tail, after the slices (their pages are placed already)
++        for (int64_t e = 0; e < ne; ++e) std::memset(arena + off + (size_t) e * stride + f.bytes, 0, stride - f.bytes);
++        std::memset(arena + off + (size_t) stride * (size_t) ne, 0, kMmqTail);
++        if (std::getenv("STRATA_CPU_PHASE") != nullptr) {   // diagnostic: the layer's pages by node, every 4th page
++            int by[8] = {0, 0, 0, 0, 0, 0, 0, 0};
++            const size_t n = stride * (size_t) ne;
++            for (size_t at = 0; at < n; at += 4 * 4096) {
++                const int nd = page_node(arena + off + at);
++                by[nd >= 0 && nd < 8 ? nd : 7]++;
++            }
++            std::fprintf(stderr, "strata-q36 placement: layer arena at %zu MiB: pages by node 0..7 (sampled): %d %d %d %d %d %d %d %d (unknown: last)\n",
++                         off >> 20, by[0], by[1], by[2], by[3], by[4], by[5], by[6], by[7]);
++        }
++        return;
++    }
++#else
++    (void) f;
++#endif
++    std::memset(arena + off, 0, stride * (size_t) ne + kMmqTail);
++}
++
+ /// The routed experts after the engine's buffers: all in VRAM when they fit in `vram_gib` (< 0: the free VRAM less a
+ /// reserve), else the hybrid mode - every expert in host memory, the same number of VRAM slots per layer, a decode
+ /// batch's other experts on the CPU pool and a prompt chunk's streamed through two staging buffers.
+@@ -3075,19 +3176,19 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+             return false;
+         }
+     }
++    // the pool first: its NUMA plan places the host copy's pages (place_layer_pages)
++    E.pool = std::make_unique<C::ExpertPool>(threads);
+     // host memory: every expert, pinned where the driver allows it (the prompt's stream and the slot copies)
+     size_t host = 0;
+     for (Layer* L : all)
+         if (!mtp_only || L == &m.mtp) host += L->stride * (size_t) ne + kMmqTail;
++    // pageable, page aligned, first touched by the NUMA placement below; pinned afterwards (cudaHostRegister keeps the
++    // pages where they are). A cudaHostAlloc arena is faulted in by the driver on one node, which left every page on
++    // node 1 whatever touched it (the placement check of the first measurement).
+     uint8_t* arena = nullptr;
+-    bool pinned = cudaHostAlloc((void**) &arena, host, cudaHostAllocDefault) == cudaSuccess;
+-    if (!pinned) {
+-        (void) cudaGetLastError();
+-        arena = (uint8_t*) std::malloc(host);
+-        if (!arena) {
+-            err = "no host memory for the experts (" + std::to_string(host >> 20) + " MiB)";
+-            return false;
+-        }
++    if (posix_memalign((void**) &arena, 4096, (host + 4095) / 4096 * 4096) != 0 || !arena) {
++        err = "no host memory for the experts (" + std::to_string(host >> 20) + " MiB)";
++        return false;
+     }
+     size_t off = 0;
+     E.hy.resize(all.size());
+@@ -3105,8 +3206,8 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+             continue;
+         }
+         L.hblobs = arena + off;
++        place_layer_pages(arena, off, L.L, L.stride, ne);
+         off += L.stride * (size_t) ne + kMmqTail;
+-        std::memset(L.hblobs, 0, L.stride * (size_t) ne + kMmqTail);
+         for (int64_t e = 0; e < ne; ++e) expert_blob(L, e, L.hblobs + (size_t) e * L.stride);
+         L.n_slots = S;
+         if (S > 0) {
+@@ -3130,6 +3231,8 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+             return false;
+         }
+     }
++    bool pinned = cudaHostRegister(arena, host, cudaHostRegisterDefault) == cudaSuccess;
++    if (!pinned) (void) cudaGetLastError();   // the copies then run from pageable memory (slower, same numbers)
+     const size_t T = (size_t) E.tmax, N = (size_t) g.n_embd, Kp = (size_t) m.top_k;
+     CK(cudaHostAlloc((void**) &E.h_h, T * N * 4, cudaHostAllocDefault));
+     CK(cudaHostAlloc((void**) &E.cpu_out, T * Kp * N * 4, cudaHostAllocDefault));
+@@ -3150,7 +3253,6 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+             CK(cudaEventRecord(E.ev_used[b], E.st));
+         }
+     }
+-    E.pool = std::make_unique<C::ExpertPool>(threads);
+     CK(cudaDeviceSynchronize());
+     if (mtp_only)
+         std::fprintf(stderr, "strata-q36: every main layer's routed experts in VRAM (%.2f GiB); the MTP block's: %d of "
+@@ -4051,6 +4153,21 @@ int strata::qwen35::run(int argc, char** argv) {
+             std::fprintf(stderr, "strata-q36: hybrid experts: %lld of %lld batch entries on the GPU (%.1f%%), %lld on the "
+                          "CPU pool in %.0f ms, %lld slot replacements\n", E.hy_gpu, n, n ? 100.0 * E.hy_gpu / n : 0.0,
+                          E.hy_cpu, E.hy_cpu_ms, E.hy_swaps);
++            if (E.cph_on && E.cph.calls > 0) {
++                const auto& c = E.cph;
++                const double k = 1.0 / (double) c.calls, kg = c.gpu_n ? 1.0 / (double) c.gpu_n : 0.0;
++                std::fprintf(stderr, "strata-q36 CPU PHASE: %lld layer calls; per call (ms): route wait %.4f, jobs+quant "
++                             "%.4f, pool total %.4f (gate/up %.4f, act quant %.4f, down %.4f), enqueue H2D+merge %.4f; "
++                             "GPU span after shared expert to merge done %.4f (%lld spans)\n", c.calls, c.route * k,
++                             c.jobs * k, c.pool * k, c.pgu * k, c.pq * k, c.pdown * k, c.enq * k, c.gpu * kg, c.gpu_n);
++            }
++            if (E.pool && std::getenv("STRATA_POOL_SYNC") != nullptr && E.cph.calls > 0) {
++                const double k = 1.0 / (double) E.cph.calls;
++                for (int m = 0; m < 2; ++m)
++                    std::fprintf(stderr, "strata-q36 POOL SYNC phase %d per CPU layer call (ms): wait-park before %.4f, "
++                                 "work (drain + wait done) %.4f, re-park after %.4f\n", m == 0 ? 5 : 6,
++                                 E.pool->sync_ms[m][0] * k, E.pool->sync_ms[m][1] * k, E.pool->sync_ms[m][2] * k);
++            }
+         }
+     } report{E};
+     E.reset();
