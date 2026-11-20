@@ -1,0 +1,10 @@
+{"engine": "chunked", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off prefill-only prefill-tokens=2397", "prefill_prompt_tokens": 2865, "prefill_tok_s": 145.3, "prefill_tok_s_min": 145.3, "prefill_tok_s_max": 145.3, "prefill_runs_tok_s": [145.3], "decode_tokens": null, "decode_tok_s": null, "decode_tok_s_min": null, "decode_tok_s_max": null, "decode_runs_tok_s": null, "decode_ttft_s": null, "decode_ttft_s_min": null, "decode_ttft_s_max": null}
+{"engine": "layer-major", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off prefill-only prefill-tokens=2397", "prefill_prompt_tokens": 2859, "prefill_tok_s": 753.2, "prefill_tok_s_min": 753.2, "prefill_tok_s_max": 753.2, "prefill_runs_tok_s": [753.2], "decode_tokens": null, "decode_tok_s": null, "decode_tok_s_min": null, "decode_tok_s_max": null, "decode_runs_tok_s": null, "decode_ttft_s": null, "decode_ttft_s_min": null, "decode_ttft_s_max": null}
+{"engine": "chunked", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off prefill-only prefill-tokens=2397", "prefill_prompt_tokens": 2862, "prefill_tok_s": 145.2, "prefill_tok_s_min": 145.2, "prefill_tok_s_max": 145.2, "prefill_runs_tok_s": [145.2], "decode_tokens": null, "decode_tok_s": null, "decode_tok_s_min": null, "decode_tok_s_max": null, "decode_runs_tok_s": null, "decode_ttft_s": null, "decode_ttft_s_min": null, "decode_ttft_s_max": null}
+protocol: runs=1 warmup=off prefill-only prefill-tokens=2397
+A = chunked, B = layer-major, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+prefill_tok_s     145.30    753.20    145.20   0.07%       +418.55%
+verdict: RELIABLE
+wall: 317.6 s, report: out/pair-2397/report.json
+exit=0
