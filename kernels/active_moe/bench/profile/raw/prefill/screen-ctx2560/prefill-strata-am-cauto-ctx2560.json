@@ -1,0 +1,33 @@
+{
+ "engine": "strata-am-cauto-ctx2560",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "lengths": {
+  "2397": {
+   "prompt_tokens": [
+    2400,
+    2401,
+    2402
+   ],
+   "runs": [
+    {
+     "prompt_tokens": 2401,
+     "ttft_s": 16.038493197993375,
+     "prefill_tok_s": 149.7023423809162
+    },
+    {
+     "prompt_tokens": 2402,
+     "ttft_s": 16.03745310100203,
+     "prefill_tok_s": 149.7744052545302
+    },
+    {
+     "prompt_tokens": 2400,
+     "ttft_s": 16.036657908000052,
+     "prefill_tok_s": 149.657117696745
+    }
+   ],
+   "prefill_tok_s_median": 149.7,
+   "prefill_tok_s_min": 149.66,
+   "prefill_tok_s_max": 149.77
+  }
+ }
+}
