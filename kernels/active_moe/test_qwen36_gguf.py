@@ -1,179 +1,236 @@
-"""Run the quantized fused MoE kernel on Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf.
+"""Run the quantized fused MoE kernel on a Qwen3.6-35B-A3B GGUF file.
 
-1. Correctness: on selected layers (including every layer whose experts use a less common quant type),
-   compare the kernel with the same MoE math on weights dequantized by the gguf package.
-2. Benchmark, for all 40 layers, with one warm-up pass and the median of 3 passes:
-   - decode: 256 tokens per layer, router included;
+1. Correctness (pytest test): on selected layers, compare the kernel with the same MoE math on weights
+   dequantized by the gguf package. The layers are the first, the middle and the last, plus every layer
+   whose gate/up/down quant types differ from the first layer's.
+2. Benchmark (main): for all layers, one warm-up pass and then 7 runs, reporting median, min and max:
+   - decode: 256 tokens per layer, router included, wall clock;
    - prefill: a 2,397-token prompt (the length the server benchmark sent), layer by layer. The kernel
      handles one token per call, so prefill is the same call repeated for every prompt token;
    - kernel only: the 256 decode tokens again with the routes computed beforehand, timed with CUDA
      events, to separate the kernel's own time from the torch router.
-   Per-layer times are added up to the MoE cost of one token. Bandwidth is the weight bytes each call
-   reads (8 routed experts, the shared expert, and the router weights when the router is timed) divided
-   by the time, and is reported as a percentage of the GPU's theoretical peak (bw_peak.py).
+   A run's total is the sum over the layers of that run's per-layer time, so min and max are over whole
+   forward passes. Bandwidth is the bytes each call reads (from the nbytes of the tensors it reads: 8 routed
+   experts and the whole shared expert, plus the router weights when the router is timed), as a percentage
+   of the GPU's theoretical peak (bench/bw_peak.py).
 
-The 3050 cannot hold all 40 layers of experts (about 19.5 GB), so layers are loaded one at a time.
-Hidden states are synthetic (unit-RMS random): real activations would need the attention layers.
+Shapes come from the GGUF metadata (qwen35moe.*), not from constants. The 3050 cannot hold all layers of
+experts (about 19.5 GB), so layers are loaded one at a time. Hidden states are synthetic (unit-RMS random):
+real activations would need the attention layers.
 
-Usage: GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 python test_qwen36_gguf.py
+pytest test_qwen36_gguf.py   (needs GGUF=/path/to/file.gguf and CUDA)
+GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 python test_qwen36_gguf.py   (benchmark, writes kernel_q4.json)
 """
-import json, os, sys, time
+import json
+import os
+import sys
+from functools import partial
+
 import numpy as np
+import pytest
 import torch
-import torch.nn.functional as F
 from gguf import GGUFReader
 from gguf.quants import dequantize
-from load_ext import load_ext
 
-GGUF = os.environ["GGUF"]
-TOKENS, PREFILL_TOKENS, RUNS, K, N_LAYERS = 256, 2397, 3, 8, 40
-H, I = 2048, 512  # hidden size and expert width of Qwen3.6-35B-A3B
-PEAK = float(os.environ.get("PEAK_GB_S", "224"))
-OUT = os.environ.get("OUT", "kernel_q4.json")
+from moe_testlib import Layer, expert_bytes, ref_moe, route, spread, time_ms, unit_rms
+
+REL_TOL = 1e-3
+TOKENS, PREFILL_TOKENS, RUNS = 256, 2397, 7
+DEV = "cuda"
+PARTS = ("gate", "up", "down")
+
+
+def gguf_field(reader, key, default=None):
+    if key not in reader.fields:
+        return default
+    f = reader.fields[key]
+    return int(f.parts[f.data[0]][0])
+
+
+def model_shape(reader):
+    """H, I, E, K and the number of decoder layers, from the qwen35moe.* metadata. Multi-token-prediction
+    layers (nextn_predict_layers) come after the decoder layers and are not benchmarked."""
+    arch = bytes(reader.fields["general.architecture"].parts[reader.fields["general.architecture"].data[0]])
+    p = arch.decode("utf-8")
+    return {"H": gguf_field(reader, f"{p}.embedding_length"),
+            "I": gguf_field(reader, f"{p}.expert_feed_forward_length"),
+            "E": gguf_field(reader, f"{p}.expert_count"),
+            "K": gguf_field(reader, f"{p}.expert_used_count"),
+            "layers": gguf_field(reader, f"{p}.block_count") - gguf_field(reader, f"{p}.nextn_predict_layers", 0)}
 
 
 def tensors(reader):
     return {t.name: t for t in reader.tensors}
 
 
-def load_layer(T, L, dev):
-    w = {}
-    for part in ("gate", "up", "down"):
-        for kind in ("exps", "shexp"):
-            t = T[f"blk.{L}.ffn_{part}_{kind}.weight"]
-            w[f"{part}_{kind}"] = (torch.from_numpy(np.ascontiguousarray(t.data)).reshape(-1).to(dev),
-                                   int(t.tensor_type))
-    w["router"] = torch.from_numpy(np.array(T[f"blk.{L}.ffn_gate_inp.weight"].data, dtype=np.float32)).to(dev)
-    w["shgate"] = torch.from_numpy(np.array(T[f"blk.{L}.ffn_gate_inp_shexp.weight"].data, dtype=np.float32)).to(dev)
-    return w
+def layer_types(T, L):
+    return tuple(T[f"blk.{L}.ffn_{p}_exps.weight"].tensor_type.name for p in PARTS)
 
 
-def route(x, w):
-    probs = F.softmax(w["router"] @ x, dim=-1)
-    top, idx = torch.topk(probs, K)
-    sg = torch.sigmoid(w["shgate"] @ x).reshape(1)
-    return idx.to(torch.int32), torch.cat([top / top.sum(), sg]).contiguous()
+def correctness_layers(T, n_layers):
+    """First, middle and last layer, plus every layer whose quant types differ from the first layer's."""
+    base = layer_types(T, 0)
+    picked = {0, n_layers // 2, n_layers - 1}
+    picked |= {L for L in range(n_layers) if layer_types(T, L) != base}
+    return sorted(picked)
 
 
-def make_banks(ext, w):
-    """(gate, up, down) Banks for routed and shared experts, built once per layer."""
-    def bank(name, rows, cols):
-        t, typ = w[name]
-        return ext.Bank(t, typ, rows, cols)
-    routed = (bank("gate_exps", I, H), bank("up_exps", I, H), bank("down_exps", H, I))
-    shared = (bank("gate_shexp", I, H), bank("up_shexp", I, H), bank("down_shexp", H, I))
-    return routed, shared
+def build_layer(ext, T, L, shape):
+    """Layer for block L: Banks over the raw quantized tensors, the fp32 router and shared-expert gate."""
+    H, I, E, K = shape["H"], shape["I"], shape["E"], shape["K"]
+
+    def raw(name):
+        return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+
+    def typ(name):
+        return int(T[name].tensor_type)
+
+    rn = [f"blk.{L}.ffn_{p}_exps.weight" for p in PARTS]
+    sn = [f"blk.{L}.ffn_{p}_shexp.weight" for p in PARTS]
+    rt, st = [raw(n) for n in rn], [raw(n) for n in sn]
+    dims = [(I, H), (I, H), (H, I)]  # (rows, cols) of gate, up, down
+    routed = tuple(ext.Bank(t, typ(n), r, c) for t, n, (r, c) in zip(rt, rn, dims))
+    shared = tuple(ext.Bank(t, typ(n), r, c) for t, n, (r, c) in zip(st, sn, dims))
+    router = torch.from_numpy(np.array(T[f"blk.{L}.ffn_gate_inp.weight"].data, dtype=np.float32)).to(DEV)
+    shgate = torch.from_numpy(np.array(T[f"blk.{L}.ffn_gate_inp_shexp.weight"].data, dtype=np.float32)).to(DEV)
+    return Layer(H=H, I=I, E=E, K=K, routed=routed, shared=shared,
+                 kernel_bytes=expert_bytes(rt, st, E, K),
+                 router=router, shared_gate=shgate, router_bytes=router.nbytes + shgate.nbytes)
 
 
-def fused(ext, x, w, ids, wts):
-    return ext.forward(x, w["routed"], w["shared"], ids, wts)
-
-
-def reference(T, L, x, ids, wts, dev):
-    """Same math on gguf-dequantized fp32 weights."""
+def slot_weights(T, L, ids):
+    """Reference weights for ref_moe: dequantized by the gguf package, routed slots first, shared last."""
     def deq(name, e=None):
-        t = T[f"blk.{L}.{name}.weight"]
+        t = T[name]
         raw = t.data if e is None else t.data[e]
-        return torch.from_numpy(dequantize(np.asarray(raw), t.tensor_type).astype(np.float32)).to(dev)
-    y = torch.zeros_like(x)
-    for s, e in enumerate(ids.tolist()):
-        a = F.silu(deq("ffn_gate_exps", e) @ x) * (deq("ffn_up_exps", e) @ x)
-        y += wts[s] * (deq("ffn_down_exps", e) @ a)
-    a = F.silu(deq("ffn_gate_shexp") @ x) * (deq("ffn_up_shexp") @ x)
-    return y + wts[K] * (deq("ffn_down_shexp") @ a)
+        return torch.from_numpy(dequantize(np.asarray(raw), t.tensor_type).astype(np.float32)).to(DEV)
+
+    def weights(s):
+        if s < len(ids):
+            return tuple(deq(f"blk.{L}.ffn_{p}_exps.weight", ids[s]) for p in PARTS)
+        return tuple(deq(f"blk.{L}.ffn_{p}_shexp.weight") for p in PARTS)
+    return weights
+
+
+def check_layers(ext, T, shape, layers):
+    """Relative error of the kernel against the gguf reference on 8 tokens per layer. Returns (worst, per-layer)."""
+    xs = unit_rms(8, shape["H"], DEV)
+    worst, per = 0.0, {}
+    for L in layers:
+        layer = build_layer(ext, T, L, shape)
+        err = 0.0
+        for t in range(8):
+            ids, wts = route(xs[t], layer.router, layer.shared_gate, layer.K)
+            y = ext.forward(xs[t], layer.routed, layer.shared, ids, wts)
+            ref = ref_moe(xs[t], wts, slot_weights(T, L, ids.tolist()), torch.float32)
+            err = max(err, ((y - ref).abs().max() / ref.abs().max()).item())
+        per[L] = err
+        worst = max(worst, err)
+        del layer
+    return worst, per
+
+
+def run_tokens(ext, layer, x):
+    """One kernel call per token, router included."""
+    for t in range(x.shape[0]):
+        ext.forward(x[t], layer.routed, layer.shared, *route(x[t], layer.router, layer.shared_gate, layer.K))
+
+
+def run_kernel(ext, layer, xs, routes):
+    """One kernel call per token with the routes computed beforehand."""
+    for t in range(xs.shape[0]):
+        ext.forward(xs[t], layer.routed, layer.shared, *routes[t])
+
+
+def describe(runs_ms, nbytes, peak):
+    """Median, min and max over runs of ms per token, tok/s, GB/s and % of peak. A run is one whole pass."""
+    def stats(vals):
+        s = spread(vals)
+        return {"median": round(s["median"], 3), "min": round(s["min"], 3), "max": round(s["max"], 3)}
+    gbs = [nbytes / m / 1e6 for m in runs_ms]
+    return {"ms_per_token_40_layers": stats(runs_ms),
+            "tok_s": stats([1000 / m for m in runs_ms]),
+            "gb_s": stats(gbs),
+            "pct_of_peak": stats([100 * g / peak for g in gbs]),
+            "runs_ms": [round(m, 4) for m in runs_ms]}
+
+
+@pytest.fixture(scope="module")
+def gguf_model():
+    path = os.environ.get("GGUF")
+    if not path or not os.path.exists(path):
+        pytest.skip("set GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf to run")
+    reader = GGUFReader(path)
+    return reader, tensors(reader), model_shape(reader)
+
+
+def test_quantized_matches_gguf_dequant(ext, gguf_model):
+    _, T, shape = gguf_model
+    worst, per = check_layers(ext, T, shape, correctness_layers(T, shape["layers"]))
+    assert worst < REL_TOL, f"quantized kernel mismatch: {worst:.2e} per layer {per}"
 
 
 def main():
-    dev = "cuda"
+    from load_ext import load_ext
+    path = os.environ.get("GGUF")
+    if not path:
+        sys.exit("set GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf")
+    peak = float(os.environ.get("PEAK_GB_S", "224"))
+    out = os.environ.get("OUT", "kernel_q4.json")
     ext = load_ext()
-    T = tensors(GGUFReader(GGUF))
-    torch.manual_seed(0)
-    xs = torch.randn(TOKENS, 2048, device=dev)
-    xs = xs / xs.pow(2).mean(-1, keepdim=True).sqrt()
+    reader = GGUFReader(path)
+    T, shape = tensors(reader), model_shape(reader)
+    n = shape["layers"]
+    print(f"device: {torch.cuda.get_device_name()}  file: {os.path.basename(path)}  shape: {shape}")
 
-    types = {L: {p: T[f"blk.{L}.ffn_{p}_exps.weight"].tensor_type.name for p in ("gate", "up", "down")}
-             for L in range(N_LAYERS)}
-    check = sorted({0, 20, 39} | {L for L, t in types.items() if t != {"gate": "Q4_K", "up": "Q4_K", "down": "Q5_K"}})
-    print(f"device: {torch.cuda.get_device_name()}  file: {os.path.basename(GGUF)}")
-    print(f"correctness layers: {check}")
+    layers = correctness_layers(T, n)
+    print(f"correctness layers: {layers}")
+    worst, per = check_layers(ext, T, shape, layers)
+    for L in layers:
+        print(f"  layer {L:2d} {layer_types(T, L)}: max rel err {per[L]:.2e}")
+    if worst >= REL_TOL:
+        print(f"FAIL: quantized kernel mismatch: {worst:.2e}")
+        return 1
 
-    worst = 0.0
-    for L in check:
-        w = load_layer(T, L, dev)
-        w["routed"], w["shared"] = make_banks(ext, w)
-        err = 0.0
-        for t in range(8):
-            ids, wts = route(xs[t], w)
-            y = fused(ext, xs[t], w, ids, wts)
-            ref = reference(T, L, xs[t], ids, wts, dev)
-            err = max(err, ((y - ref).abs().max() / ref.abs().max()).item())
-        worst = max(worst, err)
-        print(f"  layer {L:2d} {types[L]}: max rel err {err:.2e}")
-        del w
-    assert worst < 1e-3, f"quantized kernel mismatch: {worst:.2e}"
+    xs = unit_rms(TOKENS, shape["H"], DEV)
+    xp = unit_rms(PREFILL_TOKENS, shape["H"], DEV)
+    per_layer = {"decode": [], "prefill": [], "kernel": []}
+    kbytes, rbytes = [], []
+    for L in range(n):
+        layer = build_layer(ext, T, L, shape)
+        kbytes.append(layer.kernel_bytes)
+        rbytes.append(layer.router_bytes)
 
-    xp = torch.randn(PREFILL_TOKENS, 2048, device=dev)
-    xp = xp / xp.pow(2).mean(-1, keepdim=True).sqrt()
-
-    def median_ms(fn, n_tokens):
-        fn()  # warm-up
-        torch.cuda.synchronize()
-        runs = []
-        for _ in range(RUNS):
-            t0 = time.perf_counter()
-            fn()
-            torch.cuda.synchronize()
-            runs.append((time.perf_counter() - t0) / n_tokens * 1e3)
-        return sorted(runs)[RUNS // 2]
-
-    dec, pre, kern, kbytes, rbytes = [], [], [], [], []
-    for L in range(N_LAYERS):
-        w = load_layer(T, L, dev)
-        w["routed"], w["shared"] = make_banks(ext, w)
-        # weight bytes one call reads: 8 routed experts plus the whole shared expert
-        kb = sum(w[f"{p}_exps"][0].numel() * K // 256 + w[f"{p}_shexp"][0].numel() for p in ("gate", "up", "down"))
-        rb = (w["router"].numel() + w["shgate"].numel()) * 4  # fp32 router weights
-        kbytes.append(kb); rbytes.append(rb)
-
-        def run_tokens(x):
-            for t in range(x.shape[0]):
-                fused(ext, x[t], w, *route(x[t], w))
-        dec.append(median_ms(lambda: run_tokens(xs), TOKENS))
-        pre.append(median_ms(lambda: run_tokens(xp), PREFILL_TOKENS))
-
-        routes = [route(xs[t], w) for t in range(TOKENS)]
-        def kernel_only():
-            a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
-            a.record()
-            for t in range(TOKENS):
-                fused(ext, xs[t], w, *routes[t])
-            b.record(); b.synchronize()
-            return a.elapsed_time(b) / TOKENS
-        kernel_only()  # warm-up
-        kern.append(sorted(kernel_only() for _ in range(RUNS))[RUNS // 2])
-        del w, routes
+        per_layer["decode"].append(time_ms(partial(run_tokens, ext, layer, xs), runs=RUNS, events=False,
+                                           per_call=TOKENS))
+        per_layer["prefill"].append(time_ms(partial(run_tokens, ext, layer, xp), runs=RUNS, events=False,
+                                            per_call=PREFILL_TOKENS))
+        routes = [route(xs[t], layer.router, layer.shared_gate, layer.K) for t in range(TOKENS)]
+        per_layer["kernel"].append(time_ms(partial(run_kernel, ext, layer, xs, routes), runs=RUNS, events=True,
+                                           per_call=TOKENS))
+        del layer, routes
         torch.cuda.empty_cache()
+        print(f"  layer {L:2d} timed", flush=True)
 
-    def summary(per_layer_ms, bytes_per_layer):
-        total = sum(per_layer_ms)
-        gbs = sum(bytes_per_layer) / total / 1e6
-        return {"ms_per_token_40_layers": round(total, 3), "tok_s": round(1000 / total, 1),
-                "gb_s": round(gbs, 1), "pct_of_peak": round(100 * gbs / PEAK, 1)}
+    def totals(key):
+        return [sum(per_layer[key][L][r] for L in range(n)) for r in range(RUNS)]
 
-    with_router = [k + r for k, r in zip(kbytes, rbytes)]
-    res = {"engine": "fused kernel (MoE block only)", "file": os.path.basename(GGUF),
-           "device": torch.cuda.get_device_name(), "peak_gb_s": PEAK, "runs": RUNS,
+    kb, rb = sum(kbytes), sum(rbytes)
+    res = {"engine": "fused kernel (MoE block only)", "file": os.path.basename(path),
+           "device": torch.cuda.get_device_name(), "peak_gb_s": peak, "runs": RUNS, "warmup": 1,
+           "statistic": "median over runs; min and max over runs (whole passes over all layers)",
            "max_rel_err": float(f"{worst:.3g}"),
-           "bytes_per_token_40_layers": {"kernel": sum(kbytes), "router": sum(rbytes)},
-           "decode": {"tokens": TOKENS, **summary(dec, with_router)},
-           "prefill": {"prompt_tokens": PREFILL_TOKENS, **summary(pre, with_router)},
-           "kernel_only": {"tokens": TOKENS, **summary(kern, kbytes)},
-           "per_layer_ms": {"decode": [round(v, 4) for v in dec], "prefill": [round(v, 4) for v in pre],
-                            "kernel_only": [round(v, 4) for v in kern]}}
+           "bytes_per_token_40_layers": {"kernel": kb, "router": rb},
+           "decode": {"tokens": TOKENS, **describe(totals("decode"), kb + rb, peak)},
+           "prefill": {"prompt_tokens": PREFILL_TOKENS, **describe(totals("prefill"), kb + rb, peak)},
+           "kernel_only": {"tokens": TOKENS, **describe(totals("kernel"), kb, peak)},
+           "per_layer_ms": {k: [round(spread(v)["median"], 4) for v in per_layer[k]]
+                            for k in ("decode", "prefill", "kernel")}}
     print(json.dumps(res))
-    with open(OUT, "w") as f:
+    with open(out, "w") as f:
         json.dump(res, f, indent=1)
     print("PASS")
+    return 0
 
 
 if __name__ == "__main__":
