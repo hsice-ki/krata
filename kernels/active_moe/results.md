@@ -41,6 +41,16 @@ directly comparable; see the note on each.
 | 2026-11-20 | MTP --mtp 4, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 4 | 25.3 | 145.1 | bench prompt, 7 runs. code 35.8 tok/s; acceptance bench 39.2%, code 68.1%; prefill 145.1; greedy identical on 4 prompts |
 | 2026-11-20 | MTP off, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), long 1024, off | 23.54 |  | story prompt (new long prompt, the bench prompt stops at 560 tokens); 1,024 tokens every run |
 | 2026-11-20 | MTP --mtp 2, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), long 1024, depth 2 | 27.14 |  | acceptance over the 7 runs 56.8%; 1,024 tokens every run; +15% against off in the same session |
+| 2026-11-20 | cpu-path: unmodified build, session 1 (baseline) | 8ed0d24 | Strata 0.1.62 source build | 26.74 (+0.3%) | 148.5 (-0.2%) | 7 runs (26.35 to 27.01); host load 7.5 at start; greedy md5 ff3e53e2 (other starts 23bd6edb); strata/cpu-path/evidence/runs/bench-base1 |
+| 2026-11-20 | cpu-path: phase timers on (STRATA_CPU_PHASE=1), old placement | 8ed0d24 | Strata 0.1.62 + cpu-path phase timers | 26.45 |  | 7 runs (26.31 to 26.52); measurement only; per-call split in cpu_path.md; greedy md5 3ccdf0e0 (outlier) |
+| 2026-11-20 | cpu-path: NUMA first touch of the host experts, timers on | 8ed0d24 | Strata 0.1.62 + cpu-path NUMA placement | 37.87 |  | 7 runs (37.66 to 37.88); pool 0.62 to 0.33 ms per CPU layer; pages 50/50 on nodes 0 and 1; greedy md5 23bd6edb |
+| 2026-11-20 | cpu-path: NUMA first touch of the host experts (session 2) | 8ed0d24 | Strata 0.1.62 + cpu-path NUMA placement | 38.38 (+1.3%) | 149 | 7 runs (38.17 to 38.43); unmodified build in the same queue: 24.20 (next row); greedy md5 23bd6edb |
+| 2026-11-20 | cpu-path: unmodified build, session 2 (baseline for NUMA session 2) | 8ed0d24 | Strata 0.1.62 source build | 24.2 (-9.5%) | 149.4 (+0.6%) | **REGRESSION** 7 runs (24.09 to 24.21); host load 2.9 at start; greedy md5 23bd6edb |
+| 2026-11-20 | cpu-path: unmodified build, session 3 (baseline for NUMA session 3) | 8ed0d24 | Strata 0.1.62 source build | 24.08 (-0.5%) | 149.5 (+0.1%) | 7 runs (23.99 to 24.12); greedy md5 23bd6edb in both greedy runs |
+| 2026-11-20 | cpu-path: NUMA first touch (session 3) | 8ed0d24 | Strata 0.1.62 + cpu-path NUMA placement | 38.38 (+0.0%) | 149.1 (+0.1%) | 7 runs (38.26 to 38.41); baseline in the same session 24.08 (+59%); greedy md5 23bd6edb in both greedy runs |
+| 2026-11-20 | cpu-path: unmodified build, session 4 (baseline for NUMA session 4) | 8ed0d24 | Strata 0.1.62 source build | 23.91 (-0.7%) | 149.5 (+0.0%) | 7 runs (23.74 to 23.91); greedy md5 23bd6edb in both greedy runs |
+| 2026-11-20 | cpu-path: NUMA first touch (session 4) | 8ed0d24 | Strata 0.1.62 + cpu-path NUMA placement | 38.73 (+0.9%) | 147.3 (-1.2%) | 7 runs (38.59 to 38.74); baseline in the same session 23.91 (+62%); greedy md5 23bd6edb in both greedy runs |
+| 2026-11-20 | cpu-path: pinned arena, first touch by pinned threads (attempt, no effect) | 8ed0d24 | Strata 0.1.62 + cpu-path NUMA placement | 26.44 (-31.7%) |  | **REGRESSION** 7 runs; pages stayed on node 1 (driver faults in cudaHostAlloc pages); reverted in 8ed0d24; greedy md5 85da18a9 |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
