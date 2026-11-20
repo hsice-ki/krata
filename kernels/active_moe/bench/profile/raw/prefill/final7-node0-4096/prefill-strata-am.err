@@ -1,0 +1,27 @@
+target 256: 3 paragraphs (+44 words), 51.9 tokens per paragraph, base 56
+  256: prompt_tokens 254 ttft 3.226 s -> 78.7 tok/s
+  256: prompt_tokens 258 ttft 3.225 s -> 80.0 tok/s
+  256: prompt_tokens 258 ttft 3.224 s -> 80.0 tok/s
+  256: prompt_tokens 257 ttft 3.213 s -> 80.0 tok/s
+  256: prompt_tokens 256 ttft 3.226 s -> 79.4 tok/s
+  256: prompt_tokens 259 ttft 3.225 s -> 80.3 tok/s
+  256: prompt_tokens 256 ttft 3.225 s -> 79.4 tok/s
+{"prompt_tokens": [254, 256, 257, 258, 259], "prefill_tok_s_median": 79.99, "prefill_tok_s_min": 78.75, "prefill_tok_s_max": 80.32}
+target 1024: 18 paragraphs (+30 words), 52.0 tokens per paragraph, base 58
+  1024: prompt_tokens 1025 ttft 6.467 s -> 158.5 tok/s
+  1024: prompt_tokens 1025 ttft 6.452 s -> 158.9 tok/s
+  1024: prompt_tokens 1025 ttft 6.456 s -> 158.8 tok/s
+  1024: prompt_tokens 1023 ttft 6.433 s -> 159.0 tok/s
+  1024: prompt_tokens 1020 ttft 6.434 s -> 158.5 tok/s
+  1024: prompt_tokens 1022 ttft 6.432 s -> 158.9 tok/s
+  1024: prompt_tokens 1021 ttft 6.433 s -> 158.7 tok/s
+{"prompt_tokens": [1020, 1021, 1022, 1023, 1025], "prefill_tok_s_median": 158.77, "prefill_tok_s_min": 158.5, "prefill_tok_s_max": 159.03}
+target 2397: 44 paragraphs (+51 words), 52.1 tokens per paragraph, base 55
+  2397: prompt_tokens 2399 ttft 16.032 s -> 149.6 tok/s
+  2397: prompt_tokens 2395 ttft 16.060 s -> 149.1 tok/s
+  2397: prompt_tokens 2397 ttft 16.062 s -> 149.2 tok/s
+  2397: prompt_tokens 2397 ttft 16.053 s -> 149.3 tok/s
+  2397: prompt_tokens 2398 ttft 16.048 s -> 149.4 tok/s
+  2397: prompt_tokens 2399 ttft 16.043 s -> 149.5 tok/s
+  2397: prompt_tokens 2398 ttft 16.037 s -> 149.5 tok/s
+{"prompt_tokens": [2395, 2397, 2398, 2399], "prefill_tok_s_median": 149.43, "prefill_tok_s_min": 149.13, "prefill_tok_s_max": 149.64}

@@ -1,0 +1,293 @@
+{
+ "source": "/home/runner/krata-work/prefill-profile/out/nsys-node0-s4096/strata-am_prefill_2397.sqlite",
+ "span_ms": 16027.727106,
+ "kernel_union_ms": 2226.026885,
+ "copy_union_ms": 15989.266369,
+ "any_busy_ms": 16026.712323,
+ "idle_ms": 1.0147830000005342,
+ "idle_gaps_over_20us": 6,
+ "idle_gap_ms": 1.014783,
+ "n_kernels": 8864,
+ "n_copies": 418,
+ "h2d_mb": 98204.169644,
+ "h2d_busy_ms": 15989.258273,
+ "d2h_mb": 0.204804,
+ "d2h_busy_ms": 1.34944,
+ "kernel_sum_ms": 2226.0268850000034,
+ "categories": {
+  "other": {
+   "kernel_sum_ms": 40.373,
+   "calls": 908
+  },
+  "norm / elementwise": {
+   "kernel_sum_ms": 26.585,
+   "calls": 1206
+  },
+  "dequant / f32-to-f16 conversion": {
+   "kernel_sum_ms": 137.687,
+   "calls": 2100
+  },
+  "dense GEMM (fp16/cublas)": {
+   "kernel_sum_ms": 551.881,
+   "calls": 2650
+  },
+  "linear attention (gated delta)": {
+   "kernel_sum_ms": 301.53,
+   "calls": 450
+  },
+  "router / routing": {
+   "kernel_sum_ms": 1.881,
+   "calls": 400
+  },
+  "expert MoE kernels (fused_q36 native_kernel, k_moe_out)": {
+   "kernel_sum_ms": 1134.938,
+   "calls": 1000
+  },
+  "attention": {
+   "kernel_sum_ms": 31.153,
+   "calls": 150
+  }
+ },
+ "top_kernels": [
+  {
+   "name": "void strata::prefill::fused_q36::<unnamed>::native_kernel<(int)12, (bool)1, (int)2, (int)512, (bool)0>(std::conditional<T4==(int)512, strata::prefill::fused_q36",
+   "category": "expert MoE kernels (fused_q36 native_kernel, k_moe_out)",
+   "sum_ms": 653.232,
+   "calls": 390
+  },
+  {
+   "name": "void strata::prefill::fused_q36::<unnamed>::native_kernel<(int)13, (bool)0, (int)2, (int)512, (bool)0>(std::conditional<T4==(int)512, strata::prefill::fused_q36",
+   "category": "expert MoE kernels (fused_q36 native_kernel, k_moe_out)",
+   "sum_ms": 379.457,
+   "calls": 370
+  },
+  {
+   "name": "<unnamed>::k_gdn_seq_cols(float *, const float *, int, const float *, const float *, float *, int, int, int)",
+   "category": "linear attention (gated delta)",
+   "sum_ms": 283.415,
+   "calls": 150
+  },
+  {
+   "name": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_f16_256x128_32x3_tn_align8>(T1::Params)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 188.202,
+   "calls": 200
+  },
+  {
+   "name": "void strata::kernels::<unnamed>::dequant_q8_0_kernel<strata::kernels::<unnamed>::H16>(const unsigned char *, long, long, long, long, T1 *)",
+   "category": "dequant / f32-to-f16 conversion",
+   "sum_ms": 108.619,
+   "calls": 1250
+  },
+  {
+   "name": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_f16_128x256_32x3_tn_align8>(T1::Params)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 83.787,
+   "calls": 160
+  },
+  {
+   "name": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_f16_128x64_64x4_tn_align8>(T1::Params)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 75.991,
+   "calls": 150
+  },
+  {
+   "name": "<unnamed>::k_moe_out(float *, const float *, const int *, const float *, int, const float *, const float *, int, const float *, float *, int, float)",
+   "category": "expert MoE kernels (fused_q36 native_kernel, k_moe_out)",
+   "sum_ms": 48.641,
+   "calls": 200
+  },
+  {
+   "name": "void <unnamed>::k_sgemm_nt<(int)1>(const float *, const float *, float *, int, int, int, int, int)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 47.17,
+   "calls": 500
+  },
+  {
+   "name": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_f16_128x128_32x4_tn_align8>(T1::Params)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 37.956,
+   "calls": 500
+  },
+  {
+   "name": "void strata::prefill::fused_q36::<unnamed>::native_kernel<(int)14, (bool)0, (int)2, (int)512, (bool)0>(std::conditional<T4==(int)512, strata::prefill::fused_q36",
+   "category": "expert MoE kernels (fused_q36 native_kernel, k_moe_out)",
+   "sum_ms": 33.885,
+   "calls": 30
+  },
+  {
+   "name": "ampere_s16816gemm_fp16_256x128_ldg8_stages_32x3_tn",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 33.855,
+   "calls": 240
+  },
+  {
+   "name": "<unnamed>::k_to_f16(const float *, __half *, long)",
+   "category": "dequant / f32-to-f16 conversion",
+   "sum_ms": 29.068,
+   "calls": 850
+  },
+  {
+   "name": "void <unnamed>::k_sgemm_nt<(int)4>(const float *, const float *, float *, int, int, int, int, int)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 28.397,
+   "calls": 200
+  },
+  {
+   "name": "<unnamed>::k_conv_seq(float *, const float *, const float *, float *, int, int, float, int, bool, float *const *, const int *, const int *, const int *)",
+   "category": "other",
+   "sum_ms": 28.107,
+   "calls": 150
+  },
+  {
+   "name": "void strata::prefill::fused_q36::<unnamed>::native_kernel<(int)13, (bool)1, (int)2, (int)512, (bool)0>(std::conditional<T4==(int)512, strata::prefill::fused_q36",
+   "category": "expert MoE kernels (fused_q36 native_kernel, k_moe_out)",
+   "sum_ms": 19.723,
+   "calls": 10
+  },
+  {
+   "name": "<unnamed>::k_attn_softmax16(const float *, __half *, int, int, int, int, float)",
+   "category": "attention",
+   "sum_ms": 18.345,
+   "calls": 50
+  },
+  {
+   "name": "ampere_s1688gemm_fp16_256x64_ldg8_stages_32x1_tn",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 18.206,
+   "calls": 80
+  },
+  {
+   "name": "<unnamed>::k_gdn_norm(const float *, const float *, const float *, float, float *, int)",
+   "category": "linear attention (gated delta)",
+   "sum_ms": 17.769,
+   "calls": 150
+  },
+  {
+   "name": "<unnamed>::k_add_rms(float *, const float *, const float *, float *, int, float)",
+   "category": "norm / elementwise",
+   "sum_ms": 16.525,
+   "calls": 200
+  },
+  {
+   "name": "ampere_s1688gemm_fp16_64x128_sliced1x2_ldg8_nn",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 12.845,
+   "calls": 80
+  },
+  {
+   "name": "void cublasLt::splitKreduce_kernel<(int)32, (int)16, int, float, float, float, float, (bool)0, float, float, float, (bool)1, (bool)0, (bool)0>(cublasLt::cublasS",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 11.922,
+   "calls": 500
+  },
+  {
+   "name": "<unnamed>::k_attn_prep(const float *, const float *, const float *, const float *, const float *, float *, float *, float *, float *, int, int, int, int, const ",
+   "category": "attention",
+   "sum_ms": 10.382,
+   "calls": 50
+  },
+  {
+   "name": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_f16_256x128_32x3_tn_align2>(T1::Params)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 6.941,
+   "calls": 20
+  },
+  {
+   "name": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_f16_256x128_32x3_nn_align2>(T1::Params)",
+   "category": "dense GEMM (fp16/cublas)",
+   "sum_ms": 6.608,
+   "calls": 20
+  },
+  {
+   "name": "<unnamed>::k_gate_mul(float *, const float *, long)",
+   "category": "other",
+   "sum_ms": 5.909,
+   "calls": 50
+  },
+  {
+   "name": "strata::prefill::fused_q36::<unnamed>::quant_act_nat_kernel(const float *, long, unsigned char *)",
+   "category": "norm / elementwise",
+   "sum_ms": 5.44,
+   "calls": 200
+  },
+  {
+   "name": "<unnamed>::k_sum_splits(const float *, float *, long, int)",
+   "category": "other",
+   "sum_ms": 3.463,
+   "calls": 700
+  },
+  {
+   "name": "<unnamed>::k_swiglu(const float *, const float *, float *, long)",
+   "category": "norm / elementwise",
+   "sum_ms": 3.088,
+   "calls": 200
+  },
+  {
+   "name": "void strata::kernels::<unnamed>::native_q8_0_packed_kernel<(int)1, (bool)0>(const signed char *, const __half *, const strata::kernels::<unnamed>::Q81Block *, f",
+   "category": "other",
+   "sum_ms": 2.763,
+   "calls": 1
+  },
+  {
+   "name": "<unnamed>::k_kv_f16(const float *, const float *, __half *, __half *, int, int, int, int)",
+   "category": "attention",
+   "sum_ms": 2.426,
+   "calls": 50
+  },
+  {
+   "name": "void strata::kernels::<unnamed>::route_topk<(int)256, (int)8>(const float *, int *, float *, int)",
+   "category": "router / routing",
+   "sum_ms": 1.412,
+   "calls": 200
+  },
+  {
+   "name": "strata::prefill::fused::<unnamed>::place_kernel(const int *, long, int, int, strata::prefill::fused::<unnamed>::Tables, int *, int *)",
+   "category": "norm / elementwise",
+   "sum_ms": 0.501,
+   "calls": 200
+  },
+  {
+   "name": "<unnamed>::k_route_count(const int *, int, int *)",
+   "category": "router / routing",
+   "sum_ms": 0.469,
+   "calls": 200
+  },
+  {
+   "name": "strata::prefill::fused::<unnamed>::scan_kernel(strata::prefill::fused::<unnamed>::Tables, int)",
+   "category": "norm / elementwise",
+   "sum_ms": 0.416,
+   "calls": 200
+  },
+  {
+   "name": "strata::prefill::fused::<unnamed>::count_kernel(const int *, long, int, int *)",
+   "category": "norm / elementwise",
+   "sum_ms": 0.367,
+   "calls": 200
+  },
+  {
+   "name": "<unnamed>::k_gdn_gb(float *, const float *, const float *, float *, int, int)",
+   "category": "linear attention (gated delta)",
+   "sum_ms": 0.345,
+   "calls": 150
+  },
+  {
+   "name": "<unnamed>::k_rms(const float *, const float *, float *, int, float)",
+   "category": "norm / elementwise",
+   "sum_ms": 0.247,
+   "calls": 5
+  },
+  {
+   "name": "strata::kernels::<unnamed>::embed_rows_kernel(int, const unsigned char *, unsigned long, const int *, long, float *)",
+   "category": "other",
+   "sum_ms": 0.118,
+   "calls": 5
+  },
+  {
+   "name": "<unnamed>::k_argmax(const float *, int, int *, float *, int *, bool)",
+   "category": "other",
+   "sum_ms": 0.013,
+   "calls": 2
+  }
+ ]
+}
