@@ -14,3 +14,8 @@ PROMPTS = {
     "list": ("List 25 practical tips for keeping a home vegetable garden productive through a dry "
              "summer. One line per tip, numbered."),
 }
+
+# A prompt whose answer runs past 1,024 tokens: the earlier candidates stopped at 560 and 851 tokens (end of text),
+# so the long-generation test (issue #60 part 2d) uses this one.
+PROMPTS["long"] = ("Write a long science fiction story of at least 2,500 words, in several chapters with headings. "
+                   "Keep the plot moving and include dialogue.")
