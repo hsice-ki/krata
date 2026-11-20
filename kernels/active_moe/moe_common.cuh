@@ -31,11 +31,6 @@ __device__ unsigned int g_moe_err = 0;
 
 enum : int { T_BF16 = 30, T_Q8_0 = 8, T_Q4_K = 12, T_Q5_K = 13, T_Q6_K = 14 };  // ggml type ids
 
-__device__ __forceinline__ float warp_sum(float v) {
-    #pragma unroll
-    for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
-    return v;
-}
 
 __device__ __forceinline__ float h2f(const uint8_t* p) {
     return __half2float(*reinterpret_cast<const __half*>(p));
@@ -59,16 +54,24 @@ struct Vec {
     const float* xd2;
 };
 
+// Sum over the lanes of a group of G consecutive lanes (G a power of 2, at most 32); every lane gets the sum.
+__device__ __forceinline__ float group_sum(float v, int G) {
+    #pragma unroll
+    for (int o = 16; o > 0; o >>= 1) if (o < G) v += __shfl_xor_sync(0xffffffffu, v, o);
+    return v;
+}
+
 __device__ __forceinline__ float warp_max(float v) {
     #pragma unroll
     for (int o = 16; o > 0; o >>= 1) v = fmaxf(v, __shfl_xor_sync(0xffffffffu, v, o));
     return v;
 }
 
-// Quantize n fp32 values (n a multiple of 32) in shared memory into the two int8 terms, per block of 32.
-// Every thread of the block calls it; the caller syncs before reading xq, xr, xd or xd2.
-__device__ void quantize_smem(const float* xs, int8_t* xq, int8_t* xr, float* xd, float* xd2, int n) {
+// Quantize n fp32 values (n a multiple of 32, in global or shared memory) into the two int8 terms, per block
+// of 32. Every thread of the block calls it; the caller syncs before reading xq, xr, xd or xd2.
+__device__ void quantize_values(const float* xs, int8_t* xq, int8_t* xr, float* xd, float* xd2, int n) {
     const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+    #pragma unroll 3
     for (int b = warp; b < (n >> 5); b += WARPS) {
         const float v = xs[32 * b + lane];
         const float amax = warp_max(fabsf(v));
@@ -103,24 +106,26 @@ __device__ __forceinline__ int dp16(uint4 w, uint4 x) {
 // Two bf16 values per block, read as bf162 pairs with fp32 accumulation.
 struct Bf16Fmt {
     static constexpr int type = T_BF16, bytes = 4, elems = 2;
-    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
         const __nv_bfloat162* r2 = reinterpret_cast<const __nv_bfloat162*>(row);
         float acc = 0.f;
-        for (int k2 = lane; k2 < (n >> 1); k2 += 32) {
+        for (int k2 = lane; k2 < (n >> 1); k2 += G) {
             float2 w = __bfloat1622float2(r2[k2]);
             acc += w.x * v.xs[2 * k2] + w.y * v.xs[2 * k2 + 1];
         }
-        return warp_sum(acc);
+        return group_sum(acc, G);
     }
 };
 
-// Warp-wide dot of a quantized row (length n, multiple of 256 for K-quants) with the int8 activations.
-// A unit is 32 weights; lane L takes units L, L+32, ... F::unit returns the partial dot product of one unit.
+// Dot of a quantized row (length n, multiple of 256 for K-quants) with the int8 activations, over a group of
+// G lanes (lane = index within the group). A unit is 32 weights; lane L takes units L, L+G, ...
+// F::unit returns the partial dot product of one unit.
 template <class F>
-__device__ float quant_dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
+__device__ float quant_dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
     float acc = 0.f;
-    for (int u = lane; u < (n >> 5); u += 32) acc += F::unit(row, u, v);
-    return warp_sum(acc);
+    #pragma unroll 2
+    for (int u = lane; u < (n >> 5); u += G) acc += F::unit(row, u, v);
+    return group_sum(acc, G);
 }
 
 // One 16-value group of a unit: the weights are packed nibbles or bits in w (4 words), the activations
@@ -177,8 +182,8 @@ struct KQuant {
         // weight = (d * sc) * q - (dmin * m) for each sub-block
         return (d * slo) * gl.dot - (dmin * mlo) * gl.sum + (d * shi) * gh.dot - (dmin * mhi) * gh.sum;
     }
-    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
-        return quant_dot_row<KQuant>(row, v, n, lane);
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
+        return quant_dot_row<KQuant>(row, v, n, lane, G);
     }
 };
 using Q4_KFmt = KQuant<T_Q4_K>;
@@ -209,8 +214,8 @@ struct Q6_KFmt {
         const Group gl = group_dot(lo, v, E), gh = group_dot(hi, v, E + 64);
         return d * sc[8 * n + 2 * j + h] * (gl.dot - 32.f * gl.sum) + d * sc[8 * n + 2 * j + 4 + h] * (gh.dot - 32.f * gh.sum);
     }
-    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
-        return quant_dot_row<Q6_KFmt>(row, v, n, lane);
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
+        return quant_dot_row<Q6_KFmt>(row, v, n, lane, G);
     }
 };
 
@@ -227,15 +232,15 @@ struct Q8_0Fmt {
         const float a = v.xd[u], bb = v.xd2[u];
         return h2f(b) * (a * (float)(dp16(q0, x0) + dp16(q1, x1)) + bb * (float)(dp16(q0, r0) + dp16(q1, r1)));
     }
-    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
-        return quant_dot_row<Q8_0Fmt>(row, v, n, lane);
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
+        return quant_dot_row<Q8_0Fmt>(row, v, n, lane, G);
     }
 };
 
 // Any other type id. Rejected by the host checks; never reached on the device.
 struct NoFmt {
     static constexpr int type = -1, bytes = 0, elems = 1;
-    __device__ static float dot_row(const uint8_t*, const Vec&, int, int) { return 0.f; }
+    __device__ static float dot_row(const uint8_t*, const Vec&, int, int, int) { return 0.f; }
 };
 
 // The one table of row formats. Adding a format means one struct and one case here.
@@ -258,8 +263,8 @@ struct InfoOp {
     }
 };
 struct RowDot {
-    const uint8_t* row; Vec v; int n, lane;
-    template <class F> __device__ float operator()(F) const { return F::dot_row(row, v, n, lane); }
+    const uint8_t* row; Vec v; int n, lane, G;
+    template <class F> __device__ float operator()(F) const { return F::dot_row(row, v, n, lane, G); }
 };
 
 // One matrix as the kernel sees it: row r of expert e starts at p + e * expert_stride + r * row_stride.
@@ -269,8 +274,9 @@ struct Mat {
     int type;
 };
 
-__device__ __forceinline__ float row_dot(const Mat& m, int expert, int r, const Vec& v, int n, int lane) {
-    return visit_format(m.type, RowDot{m.p + expert * m.expert_stride + r * m.row_stride, v, n, lane});
+// Dot of row r of expert `expert`, over a group of G lanes (lane = index within the group).
+__device__ __forceinline__ float row_dot(const Mat& m, int expert, int r, const Vec& v, int n, int lane, int G) {
+    return visit_format(m.type, RowDot{m.p + expert * m.expert_stride + r * m.row_stride, v, n, lane, G});
 }
 
 struct Params {
@@ -282,15 +288,18 @@ struct Params {
     float* act;              // [(K+1)*I] scratch
     float* y;                // [H]
     int K, H, I, E;
-    int nf;                  // shared-memory activation slots: max(H, (K+1)*I)
+    int nf;                  // activation slots: max(H, (K+1)*I)
+    int f32;                 // 1 if a bf16 bank needs the fp32 activations in shared memory
 };
 
 __global__ void __launch_bounds__(THREADS)
 moe_fused(const Params p) {
     cg::grid_group grid = cg::this_grid();
-    // Shared memory: p.nf fp32 activations, then two p.nf int8 terms, then two fp32 scales per 32 values.
+    // Shared memory: p.nf fp32 activations (bf16 rows only), then two p.nf int8 terms, then two fp32 scales
+    // per 32 values. Quantized rows read their activations from global memory, so they need no fp32 copy.
     extern __shared__ __align__(16) float smem[];
-    int8_t* xq = reinterpret_cast<int8_t*>(smem + p.nf);
+    float* xs = p.f32 ? smem : nullptr;
+    int8_t* xq = reinterpret_cast<int8_t*>(smem + (p.f32 ? p.nf : 0));
     int8_t* xr = xq + p.nf;
     float* xd = reinterpret_cast<float*>(xr + p.nf);
     float* xd2 = xd + (p.nf >> 5);
@@ -300,11 +309,10 @@ moe_fused(const Params p) {
     const int nw = gridDim.x * WARPS;
     const int S = p.K + 1;
 
-    for (int k = threadIdx.x; k < p.H; k += THREADS) smem[k] = p.x[k];
+    if (p.f32) for (int k = threadIdx.x; k < p.H; k += THREADS) xs[k] = p.x[k];
+    quantize_values(p.x, xq, xr, xd, xd2, p.H);
     __syncthreads();
-    quantize_smem(smem, xq, xr, xd, xd2, p.H);
-    __syncthreads();
-    const Vec xv{smem, xq, xr, xd, xd2};
+    const Vec xv{xs, xq, xr, xd, xd2};
 
     // Phase A: gate/up for every active slot, fused SiLU*mul.
     for (int u = gw; u < S * p.I; u += nw) {
@@ -317,26 +325,33 @@ moe_fused(const Params p) {
         }
         const Mat& G = routed ? p.gate : p.sgate;
         const Mat& U = routed ? p.up : p.sup;
-        const float g  = row_dot(G, e, i, xv, p.H, lane);
-        const float up = row_dot(U, e, i, xv, p.H, lane);
+        const float g  = row_dot(G, e, i, xv, p.H, lane, 32);
+        const float up = row_dot(U, e, i, xv, p.H, lane, 32);
         if (lane == 0) p.act[u] = (g / (1.f + __expf(-g))) * up;
     }
     grid.sync();
 
-    // Phase C: down projection of all slots, weighted sum, one output row per warp.
-    for (int k = threadIdx.x; k < S * p.I; k += THREADS) smem[k] = p.act[k];
+    // Phase C: down projection of all slots, weighted sum, one output row per warp. The warp runs the
+    // slots in steps of four: each 8-lane group takes one slot, and the four group sums are added at the end.
+    if (p.f32) for (int k = threadIdx.x; k < S * p.I; k += THREADS) xs[k] = p.act[k];
+    quantize_values(p.act, xq, xr, xd, xd2, S * p.I);
     __syncthreads();
-    quantize_smem(smem, xq, xr, xd, xd2, S * p.I);
-    __syncthreads();
+    const int grp = lane >> 3, glane = lane & 7;
     for (int j = gw; j < p.H; j += nw) {
         float acc = 0.f;
-        for (int s = 0; s < S; s++) {
-            const bool routed = s < p.K;
+        #pragma unroll
+        for (int step = 0; step < 3; step++) {
+            const int s = step * 4 + grp;
+            const int sc = min(s, S - 1);  // slots past S-1 are computed on slot S-1 with weight 0
+            const bool routed = sc < p.K;
             const Mat& D = routed ? p.down : p.sdown;
-            const int e = routed ? min(max(p.ids[s], 0), p.E - 1) : 0;  // range was checked in phase A
-            const Vec vs{smem + s * p.I, xq + s * p.I, xr + s * p.I, xd + s * (p.I >> 5), xd2 + s * (p.I >> 5)};
-            acc += p.wts[s] * row_dot(D, e, j, vs, p.I, lane);
+            const int e = routed ? min(max(p.ids[sc], 0), p.E - 1) : 0;  // range was checked in phase A
+            const Vec vs{p.f32 ? xs + sc * p.I : nullptr, xq + sc * p.I, xr + sc * p.I, xd + sc * (p.I >> 5),
+                         xd2 + sc * (p.I >> 5)};
+            acc += (s < S ? p.wts[sc] : 0.f) * row_dot(D, e, j, vs, p.I, glane, 8);
         }
+        acc += __shfl_xor_sync(0xffffffffu, acc, 8);
+        acc += __shfl_xor_sync(0xffffffffu, acc, 16);
         if (lane == 0) p.y[j] = acc;
     }
 }
@@ -472,9 +487,11 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     const int Ei = checked_int(E, "E");
     // ids are range-checked on the device (g_moe_err), so the forward path never waits for the GPU.
 
-    // per activation slot: fp32 value, two int8 terms, and two fp32 scales per 32 values
+    // per activation slot: fp32 value (bf16 rows only), two int8 terms, and two fp32 scales per 32 values
+    const bool f32 = gate.type == T_BF16 || up.type == T_BF16 || down.type == T_BF16 ||
+                     sgate.type == T_BF16 || sup.type == T_BF16 || sdown.type == T_BF16;
     const int64_t nf = std::max(H, (K + 1) * I);
-    const int64_t smem64 = nf * 4 + nf * 2 + (nf / 32) * 8;
+    const int64_t smem64 = nf * (f32 ? 4 : 0) + nf * 2 + (nf / 32) * 8;
     int dev;
     C10_CUDA_CHECK(cudaGetDevice(&dev));
     const size_t smem = (size_t)smem64;
@@ -491,7 +508,7 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     p.x = x.data_ptr<float>();
     p.act = act.data_ptr<float>();
     p.y = y.data_ptr<float>();
-    p.K = (int)K; p.H = (int)H; p.I = (int)I; p.E = Ei; p.nf = (int)nf;
+    p.K = (int)K; p.H = (int)H; p.I = (int)I; p.E = Ei; p.nf = (int)nf; p.f32 = f32;
 
     void* args[] = {(void*)&p};
     C10_CUDA_CHECK(cudaLaunchCooperativeKernel((void*)moe_fused, dim3(grid), dim3(THREADS), args, smem,
