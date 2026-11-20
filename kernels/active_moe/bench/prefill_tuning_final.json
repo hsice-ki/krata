@@ -1,0 +1,251 @@
+{
+ "file": "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
+ "device": "NVIDIA GeForce RTX 3050",
+ "prompt_tokens": 2397,
+ "layers": 40,
+ "runs": 7,
+ "warmup": 1,
+ "shape": {
+  "H": 2048,
+  "I": 512,
+  "E": 256,
+  "K": 8,
+  "layers": 40
+ },
+ "statistic": "median over runs; min and max over runs (whole passes over all layers)",
+ "real_states": {
+  "tokens_per_layer": 302,
+  "max_rel_err": 0.000316,
+  "routes_same_experts_as_llama_cpp": [
+   12080,
+   12080
+  ],
+  "per_layer": [
+   {
+    "vs_per_token": 2.36e-05,
+    "vs_gguf": 3.41e-05
+   },
+   {
+    "vs_per_token": 2.7e-05,
+    "vs_gguf": 6.76e-05
+   },
+   {
+    "vs_per_token": 1.6e-05,
+    "vs_gguf": 5.28e-05
+   },
+   {
+    "vs_per_token": 1.26e-05,
+    "vs_gguf": 6.93e-05
+   },
+   {
+    "vs_per_token": 2.46e-05,
+    "vs_gguf": 7.93e-05
+   },
+   {
+    "vs_per_token": 1.91e-05,
+    "vs_gguf": 4.57e-05
+   },
+   {
+    "vs_per_token": 8.76e-06,
+    "vs_gguf": 6.33e-05
+   },
+   {
+    "vs_per_token": 1.27e-05,
+    "vs_gguf": 0.000114
+   },
+   {
+    "vs_per_token": 6.48e-05,
+    "vs_gguf": 3.36e-05
+   },
+   {
+    "vs_per_token": 3.76e-05,
+    "vs_gguf": 5.11e-05
+   },
+   {
+    "vs_per_token": 2.51e-05,
+    "vs_gguf": 3.6e-05
+   },
+   {
+    "vs_per_token": 2.5e-05,
+    "vs_gguf": 0.000215
+   },
+   {
+    "vs_per_token": 3.19e-05,
+    "vs_gguf": 0.000156
+   },
+   {
+    "vs_per_token": 2.38e-05,
+    "vs_gguf": 3.77e-05
+   },
+   {
+    "vs_per_token": 1.89e-05,
+    "vs_gguf": 1.45e-05
+   },
+   {
+    "vs_per_token": 2.74e-05,
+    "vs_gguf": 9.36e-05
+   },
+   {
+    "vs_per_token": 3.02e-05,
+    "vs_gguf": 0.000316
+   },
+   {
+    "vs_per_token": 2.94e-05,
+    "vs_gguf": 0.000129
+   },
+   {
+    "vs_per_token": 1.97e-05,
+    "vs_gguf": 2.73e-05
+   },
+   {
+    "vs_per_token": 2.79e-05,
+    "vs_gguf": 0.000175
+   },
+   {
+    "vs_per_token": 2.86e-05,
+    "vs_gguf": 3.86e-05
+   },
+   {
+    "vs_per_token": 2.24e-05,
+    "vs_gguf": 7.86e-05
+   },
+   {
+    "vs_per_token": 2.6e-05,
+    "vs_gguf": 5.37e-05
+   },
+   {
+    "vs_per_token": 3.71e-05,
+    "vs_gguf": 5.67e-05
+   },
+   {
+    "vs_per_token": 2.89e-05,
+    "vs_gguf": 8.72e-05
+   },
+   {
+    "vs_per_token": 2.3e-05,
+    "vs_gguf": 0.000137
+   },
+   {
+    "vs_per_token": 4.01e-05,
+    "vs_gguf": 4.73e-05
+   },
+   {
+    "vs_per_token": 2.58e-05,
+    "vs_gguf": 9.5e-05
+   },
+   {
+    "vs_per_token": 4.28e-05,
+    "vs_gguf": 0.000291
+   },
+   {
+    "vs_per_token": 4.89e-05,
+    "vs_gguf": 9.81e-05
+   },
+   {
+    "vs_per_token": 2.34e-05,
+    "vs_gguf": 0.000125
+   },
+   {
+    "vs_per_token": 2.86e-05,
+    "vs_gguf": 0.000112
+   },
+   {
+    "vs_per_token": 1.95e-05,
+    "vs_gguf": 7.15e-05
+   },
+   {
+    "vs_per_token": 2.41e-05,
+    "vs_gguf": 0.000135
+   },
+   {
+    "vs_per_token": 8.35e-06,
+    "vs_gguf": 4.07e-05
+   },
+   {
+    "vs_per_token": 2.66e-05,
+    "vs_gguf": 5.12e-05
+   },
+   {
+    "vs_per_token": 3.18e-05,
+    "vs_gguf": 0.000117
+   },
+   {
+    "vs_per_token": 3.24e-05,
+    "vs_gguf": 7.3e-05
+   },
+   {
+    "vs_per_token": 1.08e-05,
+    "vs_gguf": 4.38e-05
+   },
+   {
+    "vs_per_token": 1.3e-05,
+    "vs_gguf": 2.9e-05
+   }
+  ]
+ },
+ "per_pass_ms": {
+  "prefill_batched": {
+   "median": 1162.7559089902206,
+   "min": 1160.480625956552,
+   "max": 1164.5989869866753,
+   "runs": 7
+  },
+  "prefill_per_token": {
+   "median": 15271.521340990148,
+   "min": 15263.875762997486,
+   "max": 15277.764542981458,
+   "runs": 7
+  }
+ },
+ "tok_s": {
+  "prefill_batched": {
+   "median": 2061.4816759621044,
+   "min": 2058.219204021534,
+   "max": 2065.5234963739435
+  },
+  "prefill_per_token": {
+   "median": 156.9588220111532,
+   "min": 156.8946813688899,
+   "max": 157.03744168376815
+  }
+ },
+ "batched_efficiency": {
+  "weight_bytes_staged_per_pass": 65545863168.0,
+  "tiles_per_pass": 31950,
+  "weight_bytes_all_experts_once": 19769327616,
+  "activation_bytes_est_per_pass": 20323491840,
+  "useful_tops": {
+   "median": 4.669099653283861,
+   "min": 4.661710401764342,
+   "max": 4.678254069985017,
+   "runs": 7
+  },
+  "imma_tops_executed": {
+   "median": 9.338199306567722,
+   "min": 9.323420803528684,
+   "max": 9.356508139970034,
+   "runs": 7
+  },
+  "pct_int8_tensor_peak": {
+   "median": 11.31,
+   "min": 11.29,
+   "max": 11.33
+  },
+  "weight_gb_s": {
+   "median": 56.37112885104356,
+   "min": 56.2819166944286,
+   "max": 56.481652258496226,
+   "runs": 7
+  },
+  "pct_mem_peak_weights": {
+   "median": 25.17,
+   "min": 25.13,
+   "max": 25.22
+  },
+  "pct_mem_peak_weights_and_act": {
+   "median": 32.97,
+   "min": 33.03,
+   "max": 32.92
+  }
+ }
+}
