@@ -1,0 +1,5 @@
+1 {'windows': 1439, 'union_per_layer': 8.0, 'cost_per_token': 8.0, 'reuse_share': 0.0}
+2 {'windows': 1433, 'union_per_layer': 12.826, 'cost_per_token': 6.413, 'reuse_share': 0.1984}
+3 {'windows': 1427, 'union_per_layer': 16.9, 'cost_per_token': 5.633, 'reuse_share': 0.2959}
+4 {'windows': 1421, 'union_per_layer': 20.559, 'cost_per_token': 5.14, 'reuse_share': 0.3575}
+8 {'windows': 1397, 'union_per_layer': 32.985, 'cost_per_token': 4.123, 'reuse_share': 0.4846}

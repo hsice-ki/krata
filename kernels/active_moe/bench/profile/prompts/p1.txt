@@ -1,0 +1,7 @@
+<|im_start|>user
+Write a Python function that parses ISO-8601 timestamps without the datetime module. Explain its edge cases and show three unit tests.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

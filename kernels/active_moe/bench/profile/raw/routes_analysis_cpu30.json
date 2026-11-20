@@ -1,0 +1,157 @@
+{
+ "expert_mb": 1.9,
+ "top_k": 8,
+ "cpu_layers": 30,
+ "ms_per_cpu_activation_est": 0.11,
+ "concentration": {
+  "top_16_pairs_share": 0.0135,
+  "top_32_pairs_share": 0.025,
+  "top_64_pairs_share": 0.0446,
+  "top_128_pairs_share": 0.0768,
+  "top_256_pairs_share": 0.13,
+  "top_512_pairs_share": 0.2137,
+  "top_1024_pairs_share": 0.3397,
+  "top_2048_pairs_share": 0.5219,
+  "layer_top_8_of_256_share_mean": 0.1474,
+  "layer_top_8_of_256_share_min": 0.0693,
+  "layer_top_8_of_256_share_max": 0.2004,
+  "layer_top_16_of_256_share_mean": 0.2435,
+  "layer_top_16_of_256_share_min": 0.1247,
+  "layer_top_16_of_256_share_max": 0.3357,
+  "layer_top_32_of_256_share_mean": 0.3883,
+  "layer_top_32_of_256_share_min": 0.2204,
+  "layer_top_32_of_256_share_max": 0.5018,
+  "distinct_pairs_used": 9747,
+  "activations": 460480
+ },
+ "splits": [
+  {
+   "label": "tune p1-p3, test p4-p6",
+   "tune": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "test": [
+    "p4",
+    "p5",
+    "p6"
+   ],
+   "test_tokens": 671,
+   "rows": [
+    {
+     "budget_gb": 0.5,
+     "slots": 263,
+     "static_global": 0.0424,
+     "static_layer": 0.0333,
+     "lru_global": 0.3692,
+     "oracle_static_global": 0.2065,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 229.8,
+     "est_ms_saved_per_token_static_global": 1.12,
+     "est_ms_saved_per_token_oracle": 5.45
+    },
+    {
+     "budget_gb": 1.0,
+     "slots": 526,
+     "static_global": 0.0911,
+     "static_layer": 0.0661,
+     "lru_global": 0.4832,
+     "oracle_static_global": 0.3204,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 218.1,
+     "est_ms_saved_per_token_static_global": 2.4,
+     "est_ms_saved_per_token_oracle": 8.46
+    },
+    {
+     "budget_gb": 2.0,
+     "slots": 1052,
+     "static_global": 0.181,
+     "static_layer": 0.1345,
+     "lru_global": 0.6216,
+     "oracle_static_global": 0.4781,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 196.6,
+     "est_ms_saved_per_token_static_global": 4.78,
+     "est_ms_saved_per_token_oracle": 12.62
+    },
+    {
+     "budget_gb": 3.0,
+     "slots": 1578,
+     "static_global": 0.2686,
+     "static_layer": 0.2,
+     "lru_global": 0.7191,
+     "oracle_static_global": 0.5948,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 175.5,
+     "est_ms_saved_per_token_static_global": 7.09,
+     "est_ms_saved_per_token_oracle": 15.7
+    }
+   ]
+  },
+  {
+   "label": "tune p4-p6, test p1-p3",
+   "tune": [
+    "p4",
+    "p5",
+    "p6"
+   ],
+   "test": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "test_tokens": 768,
+   "rows": [
+    {
+     "budget_gb": 0.5,
+     "slots": 263,
+     "static_global": 0.0373,
+     "static_layer": 0.0272,
+     "lru_global": 0.4178,
+     "oracle_static_global": 0.2433,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 231.1,
+     "est_ms_saved_per_token_static_global": 0.98,
+     "est_ms_saved_per_token_oracle": 6.42
+    },
+    {
+     "budget_gb": 1.0,
+     "slots": 526,
+     "static_global": 0.0956,
+     "static_layer": 0.0694,
+     "lru_global": 0.5578,
+     "oracle_static_global": 0.3657,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 217.1,
+     "est_ms_saved_per_token_static_global": 2.52,
+     "est_ms_saved_per_token_oracle": 9.66
+    },
+    {
+     "budget_gb": 2.0,
+     "slots": 1052,
+     "static_global": 0.1883,
+     "static_layer": 0.1432,
+     "lru_global": 0.6953,
+     "oracle_static_global": 0.5214,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 194.8,
+     "est_ms_saved_per_token_static_global": 4.97,
+     "est_ms_saved_per_token_oracle": 13.76
+    },
+    {
+     "budget_gb": 3.0,
+     "slots": 1578,
+     "static_global": 0.2848,
+     "static_layer": 0.2105,
+     "lru_global": 0.785,
+     "oracle_static_global": 0.635,
+     "cpu_expert_activations_per_token": 240.0,
+     "ram_experts_per_token_static_global": 171.6,
+     "est_ms_saved_per_token_static_global": 7.52,
+     "est_ms_saved_per_token_oracle": 16.76
+    }
+   ]
+  }
+ ]
+}

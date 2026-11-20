@@ -1,0 +1,7 @@
+<|im_start|>user
+Translate this paragraph into French and into Spanish, then give a one-sentence summary in English: 'The river flooded three villages last spring. Volunteers built sandbag walls for two weeks, and the regional government promised new levees by next year, though residents doubt the schedule.'<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
