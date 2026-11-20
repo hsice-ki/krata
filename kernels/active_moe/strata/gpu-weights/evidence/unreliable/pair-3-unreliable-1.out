@@ -1,0 +1,10 @@
+{"engine": "current", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off", "decode_tokens": 256, "decode_tok_s": 32.41, "decode_tok_s_min": 32.41, "decode_tok_s_max": 32.41, "decode_runs_tok_s": [32.41], "decode_ttft_s": 0.74, "decode_ttft_s_min": 0.74, "decode_ttft_s_max": 0.74, "prefill_prompt_tokens": 2398, "prefill_tok_s": 146.0, "prefill_tok_s_min": 146.0, "prefill_tok_s_max": 146.0, "prefill_runs_tok_s": [146.0]}
+{"engine": "freed-pinned-0slots", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off", "decode_tokens": 256, "decode_tok_s": 33.27, "decode_tok_s_min": 33.27, "decode_tok_s_max": 33.27, "decode_runs_tok_s": [33.27], "decode_ttft_s": 0.726, "decode_ttft_s_min": 0.726, "decode_ttft_s_max": 0.726, "prefill_prompt_tokens": 2399, "prefill_tok_s": 146.0, "prefill_tok_s_min": 146.0, "prefill_tok_s_max": 146.0, "prefill_runs_tok_s": [146.0]}
+{"engine": "current", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off", "decode_tokens": 256, "decode_tok_s": 33.62, "decode_tok_s_min": 33.62, "decode_tok_s_max": 33.62, "decode_runs_tok_s": [33.62], "decode_ttft_s": 0.681, "decode_ttft_s_min": 0.681, "decode_ttft_s_max": 0.681, "prefill_prompt_tokens": 2395, "prefill_tok_s": 145.8, "prefill_tok_s_min": 145.8, "prefill_tok_s_max": 145.8, "prefill_runs_tok_s": [145.8]}
+protocol: runs=1 warmup=off
+A = current, B = freed-pinned-0slots, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+decode_tok_s       32.41     33.27     33.62   3.73%         +0.77%
+prefill_tok_s     146.00    146.00    145.80   0.14%         +0.07%
+verdict: UNRELIABLE: decode_tok_s drift 3.73% is above 2%
+wall: 210.0 s, report: ~/krata-work/gpu-weights/out/pair-3/report.json
