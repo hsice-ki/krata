@@ -1,0 +1,1 @@
+{"engine": "sc-n1", "screening": true, "warmup": 1, "runs": 3, "decode_tok_s": 33.48, "decode_tok_s_min": 33.45, "decode_tok_s_max": 33.51, "decode_runs_tok_s": [33.48, 33.51, 33.45]}
