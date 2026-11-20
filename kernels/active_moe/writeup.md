@@ -105,6 +105,10 @@ of its tensor (`ext.Q4_K`, `ext.Q5_K`, `ext.Q6_K` or `ext.Q8_0`). `test_rejects.
 - `bench/progress.py`, `bench/history.jsonl`: the progress log behind the Progress tables at the top of `results.md`.
   Every benchmark that changes a number appends one row (`python bench/progress.py add series=... change=... commit=... scope=whole|moe decode_tok_s=... `) and the tables regenerate with the change against the previous
   row and a regression flag (more than 2% worse). The goal is whole-model decode and prefill speed of `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` on the RTX 3050.
+- `bench/managed.py`, `test_managed.py`: runs a server and a benchmark under one owner that always cleans up (own sessions,
+  sub-reaper plus environment marker, SIGTERM then SIGKILL, lock released only after teardown, `--timeline` for per-phase
+  times, `--reap` for orphans). Use it for every benchmark that starts a server:
+  `python bench/managed.py --gpu 0 --server "<engine command>" --ready-url http://127.0.0.1:8130/v1/models -- python bench/bench_server.py ...`
 - `bench/bw_peak.py`: the GPU's theoretical peak bandwidth and its measured copy bandwidth.
 - `bench/active_bytes.py`: weight bytes one decode token reads from a GGUF file.
 - `bench/*.json`, `bench/llama_sweep.txt`: raw results behind [results.md](results.md).
