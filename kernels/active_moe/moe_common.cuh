@@ -17,9 +17,14 @@
 #include <algorithm>
 #include <array>
 #include <climits>
+#include <map>
 #include <stdint.h>
 #include <utility>
 namespace cg = cooperative_groups;
+
+// Set to 1 by the kernel when a routed expert id is outside [0, E). The kernel then uses expert 0
+// so it never reads out of bounds. Read and cleared by moe_error(), outside the forward path.
+__device__ unsigned int g_moe_err = 0;
 
 #define THREADS 256
 #define WARPS (THREADS / 32)
@@ -195,7 +200,7 @@ struct Params {
     const float* x;          // [H]
     float* act;              // [(K+1)*I] scratch
     float* y;                // [H]
-    int K, H, I;
+    int K, H, I, E;
 };
 
 __global__ void __launch_bounds__(THREADS)
@@ -215,7 +220,11 @@ moe_fused(const Params p) {
     for (int u = gw; u < S * p.I; u += nw) {
         const int s = u / p.I, i = u - s * p.I;
         const bool routed = s < p.K;
-        const int e = routed ? p.ids[s] : 0;
+        int e = routed ? p.ids[s] : 0;
+        if ((unsigned)e >= (unsigned)p.E) {
+            if (lane == 0) atomicOr(&g_moe_err, 1u);
+            e = 0;
+        }
         const Mat& G = routed ? p.gate : p.sgate;
         const Mat& U = routed ? p.up : p.sup;
         const float g  = row_dot(G, e, i, smem, p.H, lane);
@@ -232,7 +241,8 @@ moe_fused(const Params p) {
         for (int s = 0; s < S; s++) {
             const bool routed = s < p.K;
             const Mat& D = routed ? p.down : p.sdown;
-            acc += p.wts[s] * row_dot(D, routed ? p.ids[s] : 0, j, smem + s * p.I, p.I, lane);
+            const int e = routed ? min(max(p.ids[s], 0), p.E - 1) : 0;  // range was checked in phase A
+            acc += p.wts[s] * row_dot(D, e, j, smem + s * p.I, p.I, lane);
         }
         if (lane == 0) p.y[j] = acc;
     }
@@ -293,6 +303,39 @@ inline Mat as_mat(const Bank& b) {
 }
 
 // Launcher: checks, scratch allocation, shared memory, occupancy and the cooperative launch.
+// Grid size of the cooperative launch for (device, smem): every block co-resident, so
+// blocks = SMs * blocks per SM. Occupancy and the attribute are queried once per key.
+inline int cooperative_grid(int dev, size_t smem, int64_t smem64, int64_t K, int64_t I) {
+    static std::map<std::pair<int, size_t>, int> cache;
+    const auto key = std::make_pair(dev, smem);
+    const auto it = cache.find(key);
+    if (it != cache.end()) return it->second;
+    int max_optin = 0, sms = 0, bpsm = 0;
+    C10_CUDA_CHECK(cudaDeviceGetAttribute(&max_optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev));
+    TORCH_CHECK(smem64 <= max_optin, "active_moe: K=", K, " and I=", I, " need ", smem64,
+                " bytes of dynamic shared memory (max(H, (K+1)*I) fp32 values), but this device allows ",
+                max_optin, " per block; reduce K or I");
+    C10_CUDA_CHECK(cudaFuncSetAttribute(moe_fused, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
+    C10_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
+    C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&bpsm, moe_fused, THREADS, smem));
+    const int grid = sms * bpsm;
+    TORCH_CHECK(grid > 0, "kernel does not fit on this device");
+    cache[key] = grid;
+    return grid;
+}
+
+// Device-side id check result since the last clear: true if a routed id was out of range.
+// Synchronizes with the device; call it from tests, not from the forward path.
+inline bool moe_error(bool clear) {
+    unsigned int v = 0;
+    C10_CUDA_CHECK(cudaMemcpyFromSymbol(&v, g_moe_err, sizeof v));
+    if (clear && v) {
+        const unsigned int zero = 0;
+        C10_CUDA_CHECK(cudaMemcpyToSymbol(g_moe_err, &zero, sizeof zero));
+    }
+    return v != 0;
+}
+
 inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, std::array<Bank, 3> shared,
                                  torch::Tensor ids, torch::Tensor wts) {
     const Bank &gate = routed[0], &up = routed[1], &down = routed[2];
@@ -326,17 +369,13 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     checked_int(H, "H");
     checked_int(I, "I");
     const int Ei = checked_int(E, "E");
-    TORCH_CHECK(ids.min().item<int>() >= 0 && ids.max().item<int>() < Ei,
-                "ids entries must lie in [0, E) with E = ", Ei);
+    // ids are range-checked on the device (g_moe_err), so the forward path never waits for the GPU.
 
     const int64_t smem64 = std::max(H, (K + 1) * I) * (int64_t)sizeof(float);
-    int dev, max_optin = 0, sms, bpsm = 0;
+    int dev;
     C10_CUDA_CHECK(cudaGetDevice(&dev));
-    C10_CUDA_CHECK(cudaDeviceGetAttribute(&max_optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev));
-    TORCH_CHECK(smem64 <= max_optin, "active_moe: K=", K, " and I=", I, " need ", smem64,
-                " bytes of dynamic shared memory (max(H, (K+1)*I) fp32 values), but this device allows ",
-                max_optin, " per block; reduce K or I");
     const size_t smem = (size_t)smem64;
+    const int grid = cooperative_grid(dev, smem, smem64, K, I);
 
     auto act = torch::empty({(K + 1) * I}, x.options());
     auto y = torch::empty({H}, x.options());
@@ -349,13 +388,7 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     p.x = x.data_ptr<float>();
     p.act = act.data_ptr<float>();
     p.y = y.data_ptr<float>();
-    p.K = (int)K; p.H = (int)H; p.I = (int)I;
-
-    C10_CUDA_CHECK(cudaFuncSetAttribute(moe_fused, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
-    C10_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
-    C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&bpsm, moe_fused, THREADS, smem));
-    const int grid = sms * bpsm;  // cooperative launch needs every block co-resident
-    TORCH_CHECK(grid > 0, "kernel does not fit on this device");
+    p.K = (int)K; p.H = (int)H; p.I = (int)I; p.E = Ei;
 
     void* args[] = {(void*)&p};
     C10_CUDA_CHECK(cudaLaunchCooperativeKernel((void*)moe_fused, dim3(grid), dim3(THREADS), args, smem,
