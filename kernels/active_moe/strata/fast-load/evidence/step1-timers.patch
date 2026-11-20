@@ -1,0 +1,77 @@
+--- a/engine/src/qwen35/q36_engine.cu
++++ b/engine/src/qwen35/q36_engine.cu
+@@ -3176,8 +3176,13 @@
+             return false;
+         }
+     }
++    // STRATA_PLACE_TIMING=1 (diagnostic): wall time of each piece of the placement, per layer and in total
++    const bool ptime = std::getenv("STRATA_PLACE_TIMING") != nullptr;
++    double ms_pool = 0, ms_alloc = 0, ms_touch = 0, ms_src = 0, ms_copy = 0, ms_slot = 0, ms_reg = 0;
++    auto tmark = Clock::now();
+     // the pool first: its NUMA plan places the host copy's pages (place_layer_pages)
+     E.pool = std::make_unique<C::ExpertPool>(threads);
++    if (ptime) { ms_pool = ms_since(tmark); tmark = Clock::now(); }
+     // host memory: every expert, pinned where the driver allows it (the prompt's stream and the slot copies)
+     size_t host = 0;
+     for (Layer* L : all)
+@@ -3190,6 +3195,7 @@
+         err = "no host memory for the experts (" + std::to_string(host >> 20) + " MiB)";
+         return false;
+     }
++    if (ptime) ms_alloc = ms_since(tmark);
+     size_t off = 0;
+     E.hy.resize(all.size());
+     for (size_t li = 0; li < all.size(); ++li) {
+@@ -3206,15 +3212,35 @@
+             continue;
+         }
+         L.hblobs = arena + off;
++        auto tl = Clock::now();
+         place_layer_pages(arena, off, L.L, L.stride, ne);
+         off += L.stride * (size_t) ne + kMmqTail;
++        if (ptime) { ms_touch += ms_since(tl); tl = Clock::now(); }
++        if (ptime) {   // the GGUF mapping read on its own (page faults, disk when cold), then the copy from cache
++            volatile uint8_t sink = 0;
++            const std::pair<const uint8_t*, size_t> srcs[3] = {{L.src_g, L.src_gsz}, {L.src_u, L.src_gsz}, {L.src_d, L.src_dsz}};
++            for (const auto& s : srcs)
++                for (size_t i = 0; i < s.second * (size_t) ne; i += 4096) sink = s.first[i];
++            (void) sink;
++            ms_src += ms_since(tl);
++            tl = Clock::now();
++        }
+         for (int64_t e = 0; e < ne; ++e) expert_blob(L, e, L.hblobs + (size_t) e * L.stride);
++        if (ptime) {
++            ms_copy += ms_since(tl);
++            tl = Clock::now();
++        }
+         L.n_slots = S;
+         if (S > 0) {
+             CK(cudaMalloc(&L.blobs, L.stride * (size_t) S + kMmqTail));
+             CK(cudaMemset(L.blobs, 0, L.stride * (size_t) S + kMmqTail));
+             CK(cudaMemcpy(L.blobs, L.hblobs, L.stride * (size_t) S, cudaMemcpyHostToDevice));
+         }
++        if (ptime) {
++            ms_slot += ms_since(tl);
++            std::fprintf(stderr, "strata-q36 PLACE layer %zu: first touch %.1f ms so far, source read+copy %.1f ms so far\n",
++                         li, ms_touch, ms_src + ms_copy);
++        }
+         Engine::Hy& H = E.hy[li];
+         H.slot_of.assign((size_t) ne, -1);
+         H.exp_in_slot.assign((size_t) S, 0);
+@@ -3231,8 +3257,16 @@
+             return false;
+         }
+     }
++    auto treg = Clock::now();
+     bool pinned = cudaHostRegister(arena, host, cudaHostRegisterDefault) == cudaSuccess;
+     if (!pinned) (void) cudaGetLastError();   // the copies then run from pageable memory (slower, same numbers)
++    if (ptime) {
++        ms_reg = ms_since(treg);
++        std::fprintf(stderr, "strata-q36 PLACE total (s): pool %.2f, arena alloc %.2f, first touch %.2f, source read %.2f, "
++                     "copy from cache %.2f, slot copies %.2f, cudaHostRegister %.2f (%.1f GiB, pinned %d)\n",
++                     ms_pool / 1e3, ms_alloc / 1e3, ms_touch / 1e3, ms_src / 1e3, ms_copy / 1e3, ms_slot / 1e3, ms_reg / 1e3,
++                     (double) host / (1 << 30), pinned ? 1 : 0);
++    }
+     const size_t T = (size_t) E.tmax, N = (size_t) g.n_embd, Kp = (size_t) m.top_k;
+     CK(cudaHostAlloc((void**) &E.h_h, T * N * 4, cudaHostAllocDefault));
+     CK(cudaHostAlloc((void**) &E.cpu_out, T * Kp * N * 4, cudaHostAllocDefault));

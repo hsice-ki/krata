@@ -1,0 +1,52 @@
+[strata] 2026-11-20 15:27:23 engine started: /home/runner/krata-work/fast-load/Strata/bin/strata-timed --serve --native /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0 --mtp 1 --pool-workers 11
+strata-q36: ignoring --kv q4_0 (not an option of this engine)
+strata-q36: /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf: 753 tensors (layout checked), 4.40 GiB on the GPU in 3.5 s (the routed experts are placed after the engine's buffers)
+strata-q36: prompt experts on the fused int8 kernels
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata cpu pool: NUMA pool off: the pool's threads span 1 NUMA node(s), the NUMA split supports exactly 2 (2 NUMA nodes found), the pool runs as before
+strata-q36 PLACE layer 0: first touch 333.6 ms so far, source read+copy 315.2 ms so far
+strata-q36 PLACE layer 1: first touch 662.5 ms so far, source read+copy 632.1 ms so far
+strata-q36 PLACE layer 2: first touch 989.9 ms so far, source read+copy 942.1 ms so far
+strata-q36 PLACE layer 3: first touch 1315.8 ms so far, source read+copy 1260.4 ms so far
+strata-q36 PLACE layer 4: first touch 1640.9 ms so far, source read+copy 1572.4 ms so far
+strata-q36 PLACE layer 5: first touch 1966.1 ms so far, source read+copy 1893.2 ms so far
+strata-q36 PLACE layer 6: first touch 2291.9 ms so far, source read+copy 2210.9 ms so far
+strata-q36 PLACE layer 7: first touch 2617.4 ms so far, source read+copy 2528.9 ms so far
+strata-q36 PLACE layer 8: first touch 2942.4 ms so far, source read+copy 2842.3 ms so far
+strata-q36 PLACE layer 9: first touch 3267.8 ms so far, source read+copy 3157.7 ms so far
+strata-q36 PLACE layer 10: first touch 3593.6 ms so far, source read+copy 3470.3 ms so far
+strata-q36 PLACE layer 11: first touch 3918.7 ms so far, source read+copy 3787.9 ms so far
+strata-q36 PLACE layer 12: first touch 4243.8 ms so far, source read+copy 4096.9 ms so far
+strata-q36 PLACE layer 13: first touch 4568.4 ms so far, source read+copy 4409.6 ms so far
+strata-q36 PLACE layer 14: first touch 4893.2 ms so far, source read+copy 4724.4 ms so far
+strata-q36 PLACE layer 15: first touch 5218.5 ms so far, source read+copy 5037.9 ms so far
+strata-q36 PLACE layer 16: first touch 5544.3 ms so far, source read+copy 5356.9 ms so far
+strata-q36 PLACE layer 17: first touch 5870.3 ms so far, source read+copy 5676.5 ms so far
+strata-q36 PLACE layer 18: first touch 6195.1 ms so far, source read+copy 5996.6 ms so far
+strata-q36 PLACE layer 19: first touch 6521.0 ms so far, source read+copy 6307.6 ms so far
+strata-q36 PLACE layer 20: first touch 6846.0 ms so far, source read+copy 6623.1 ms so far
+strata-q36 PLACE layer 21: first touch 7169.5 ms so far, source read+copy 6936.6 ms so far
+strata-q36 PLACE layer 22: first touch 7493.0 ms so far, source read+copy 7248.8 ms so far
+strata-q36 PLACE layer 23: first touch 7817.6 ms so far, source read+copy 7698.9 ms so far
+strata-q36 PLACE layer 24: first touch 8143.5 ms so far, source read+copy 8002.5 ms so far
+strata-q36 PLACE layer 25: first touch 8468.3 ms so far, source read+copy 8308.0 ms so far
+strata-q36 PLACE layer 26: first touch 8843.0 ms so far, source read+copy 8615.4 ms so far
+strata-q36 PLACE layer 27: first touch 9214.7 ms so far, source read+copy 9030.7 ms so far
+strata-q36 PLACE layer 28: first touch 9547.8 ms so far, source read+copy 9335.5 ms so far
+strata-q36 PLACE layer 29: first touch 9881.6 ms so far, source read+copy 9660.7 ms so far
+strata-q36 PLACE layer 30: first touch 10246.7 ms so far, source read+copy 9995.7 ms so far
+strata-q36 PLACE layer 31: first touch 10578.7 ms so far, source read+copy 10312.4 ms so far
+strata-q36 PLACE layer 32: first touch 10909.6 ms so far, source read+copy 10630.2 ms so far
+strata-q36 PLACE layer 33: first touch 11238.7 ms so far, source read+copy 10942.3 ms so far
+strata-q36 PLACE layer 34: first touch 11595.1 ms so far, source read+copy 11279.7 ms so far
+strata-q36 PLACE layer 35: first touch 11926.7 ms so far, source read+copy 11595.9 ms so far
+strata-q36 PLACE layer 36: first touch 12260.0 ms so far, source read+copy 11900.0 ms so far
+strata-q36 PLACE layer 37: first touch 12592.6 ms so far, source read+copy 12209.1 ms so far
+strata-q36 PLACE layer 38: first touch 12950.1 ms so far, source read+copy 12550.1 ms so far
+strata-q36 PLACE layer 39: first touch 13353.4 ms so far, source read+copy 12932.9 ms so far
+strata-q36 PLACE layer 40: first touch 13685.7 ms so far, source read+copy 13260.2 ms so far
+strata-q36 PLACE total (s): pool 0.01, arena alloc 0.00, first touch 13.69, source read 8.72, copy from cache 4.54, slot copies 0.00, cudaHostRegister 2.29 (18.7 GiB, pinned 1)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 29.3 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 733 ms (76.4 tok/s), 256 generated in 7881 ms (32.5 tok/s), drafts accepted 107 of 149 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 721 ms (77.7 tok/s), 256 generated in 7863 ms (32.6 tok/s), drafts accepted 107 of 149 (length)
