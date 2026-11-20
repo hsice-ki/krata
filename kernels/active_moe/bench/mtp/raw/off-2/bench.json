@@ -1,0 +1,127 @@
+{
+ "engine": "off-2",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "runs": 7,
+ "prompts": {
+  "bench": {
+   "decode_tok_s": 24.64,
+   "min": 24.46,
+   "max": 24.74,
+   "runs_tok_s": [
+    24.74,
+    24.61,
+    24.74,
+    24.7,
+    24.64,
+    24.5,
+    24.46
+   ],
+   "completion_tokens": [
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256
+   ],
+   "metrics_before": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"e52334ea8c12\", \"projection\": null, \"time\": 1795183531.217697, \"duration_s\": 10.9, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.517, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 515.6, \"decode_ms\": 10342.4, \"decode_tok_s\": 24.8, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}], \"conversation_cache\": {\"enabled\": false, \"budget_mib\": null, \"slots\": null, \"parked\": 0, \"bytes\": 0, \"evictions\": 0, \"parks\": 0, \"restores\": 0, \"last_event\": null, \"last_tokens\": null, \"last_at\": null, \"refused\": {}, \"refused_total\": 0, \"last_refused\": null, \"requests\": 1, \"requests_reused\": 0, \"reused_tokens\": 0, \"prompt_tokens\": 56, \"last_reused\": 0, \"last_prompt\": 56}, \"requests_kept\": 1, \"totals\": {\"since\": 1795183527.9303029, \"requests\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"prompt_ms\": 515.6, \"decode_ms\": 10342.4, \"drafts_offered\": 0, \"drafts_accepted\": 0}, \"hardware\": {\"gpu_util\": 38, \"gpu_mem_used\": 8497135616, \"gpu_mem_total\": 8589934592, \"gpu_temp\": 32, \"gpu_power\": 37.18, \"gpu_power_limit\": 130.0, \"gpu_pcie_gen\": 3, \"gpu_pcie_gen_max\": 3, \"gpu_pcie_width\": 8, \"gpu_pcie_width_max\": 16, \"gpu_pcie_rx_mb\": 96.98828125, \"gpu_pcie_tx_mb\": 21.0283203125, \"gpu_pcie_bottleneck\": {\"card\": 0, \"gen\": 3, \"gen_max\": 3, \"width\": 8"
+   },
+   "metrics_after": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"283be7927961\", \"projection\": null, \"time\": 1795183607.2176445, \"duration_s\": 10.9, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.523, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 521.5, \"decode_ms\": 10424.5, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"988c1ccc5c2f\", \"projection\": null, \"time\": 1795183596.2944446, \"duration_s\": 10.9, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.51, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 508.3, \"decode_ms\": 10410.0, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"41e3729d4629\", \"projection\": null, \"time\": 1795183585.43214, \"duration_s\": 10.9, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.509, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 507.8, \"decode_ms\": 10350.0, \"decode_tok_s\": 24.7, \"hit_rate\": null, \"pcie_share\": null, \"ram"
+   },
+   "metric_delta": {}
+  },
+  "code": {
+   "decode_tok_s": 24.41,
+   "min": 24.17,
+   "max": 24.42,
+   "runs_tok_s": [
+    24.41,
+    24.41,
+    24.17,
+    24.42,
+    24.41,
+    24.42,
+    24.42
+   ],
+   "completion_tokens": [
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256
+   ],
+   "metrics_before": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"93bdcbdc3386\", \"projection\": null, \"time\": 1795183618.1713896, \"duration_s\": 11.0, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.509, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 507.8, \"decode_ms\": 10448.6, \"decode_tok_s\": 24.5, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"283be7927961\", \"projection\": null, \"time\": 1795183607.2176445, \"duration_s\": 10.9, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.523, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 521.5, \"decode_ms\": 10424.5, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"988c1ccc5c2f\", \"projection\": null, \"time\": 1795183596.2944446, \"duration_s\": 10.9, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.51, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 508.3, \"decode_ms\": 10410.0, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"r"
+   },
+   "metrics_after": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"74b659a0507b\", \"projection\": null, \"time\": 1795183694.9818685, \"duration_s\": 11.0, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.508, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 507.4, \"decode_ms\": 10443.7, \"decode_tok_s\": 24.5, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"51fc83e4993d\", \"projection\": null, \"time\": 1795183684.027398, \"duration_s\": 11.0, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.508, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 507.4, \"decode_ms\": 10442.8, \"decode_tok_s\": 24.5, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"4819f87bb63d\", \"projection\": null, \"time\": 1795183673.067802, \"duration_s\": 11.0, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.511, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 509.8, \"decode_ms\": 10445.5, \"decode_tok_s\": 24.5, \"hit_rate\": null, \"pcie_share\": null, \"ra"
+   },
+   "metric_delta": {}
+  },
+  "prose": {
+   "decode_tok_s": 24.63,
+   "min": 24.49,
+   "max": 24.73,
+   "runs_tok_s": [
+    24.73,
+    24.61,
+    24.62,
+    24.72,
+    24.73,
+    24.49,
+    24.63
+   ],
+   "completion_tokens": [
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256
+   ],
+   "metrics_before": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"331a477fbc02\", \"projection\": null, \"time\": 1795183705.9406154, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 41, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.415, \"prompt_total\": 41, \"prompt_read\": 41, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 413.7, \"decode_ms\": 10410.9, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"74b659a0507b\", \"projection\": null, \"time\": 1795183694.9818685, \"duration_s\": 11.0, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.508, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 507.4, \"decode_ms\": 10443.7, \"decode_tok_s\": 24.5, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"51fc83e4993d\", \"projection\": null, \"time\": 1795183684.027398, \"duration_s\": 11.0, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 56, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.508, \"prompt_total\": 56, \"prompt_read\": 56, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 507.4, \"decode_ms\": 10442.8, \"decode_tok_s\": 24.5, \"hit_rate\": null, \"pcie_share\": null, \"r"
+   },
+   "metrics_after": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"b89467bab012\", \"projection\": null, \"time\": 1795183781.2308872, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 41, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.405, \"prompt_total\": 41, \"prompt_read\": 41, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 403.5, \"decode_ms\": 10415.8, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"629b5b179f26\", \"projection\": null, \"time\": 1795183770.4117322, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 41, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.403, \"prompt_total\": 41, \"prompt_read\": 41, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 401.9, \"decode_ms\": 10412.8, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"ef413a7c8222\", \"projection\": null, \"time\": 1795183759.702841, \"duration_s\": 10.7, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 41, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.393, \"prompt_total\": 41, \"prompt_read\": 41, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 392.1, \"decode_ms\": 10312.5, \"decode_tok_s\": 24.8, \"hit_rate\": null, \"pcie_share\": null, \"r"
+   },
+   "metric_delta": {}
+  },
+  "list": {
+   "decode_tok_s": 24.5,
+   "min": 24.41,
+   "max": 24.51,
+   "runs_tok_s": [
+    24.51,
+    24.5,
+    24.5,
+    24.5,
+    24.47,
+    24.41,
+    24.51
+   ],
+   "completion_tokens": [
+    256,
+    256,
+    256,
+    256,
+    256,
+    256,
+    256
+   ],
+   "metrics_before": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"fb7d9386c4d8\", \"projection\": null, \"time\": 1795183792.057306, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 37, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.398, \"prompt_total\": 37, \"prompt_read\": 37, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 396.6, \"decode_ms\": 10409.3, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"b89467bab012\", \"projection\": null, \"time\": 1795183781.2308872, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 41, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.405, \"prompt_total\": 41, \"prompt_read\": 41, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 403.5, \"decode_ms\": 10415.8, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"629b5b179f26\", \"projection\": null, \"time\": 1795183770.4117322, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 41, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.403, \"prompt_total\": 41, \"prompt_read\": 41, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 401.9, \"decode_ms\": 10412.8, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"r"
+   },
+   "metrics_after": {
+    "raw": "{\"engine\": {\"model\": \"qwen3.6-35b-a3b-ud-q4_k_xl\", \"max_context\": 4096, \"images\": false, \"gen\": 1, \"version\": null, \"expert_slots\": 0, \"experts\": 10240, \"expert_cache_mib\": 0, \"drafting\": \"off\", \"drafting_note\": \"\"}, \"live\": {\"state\": \"idle\", \"queued\": 0, \"phase\": null, \"prompt_tokens\": null, \"prompt_read\": null, \"prompt_total\": null, \"generated\": null, \"max_tokens\": null, \"elapsed_s\": null, \"tok_s\": null, \"tok_s_mean\": null, \"prefill_tok_s_mean\": null, \"reused\": null, \"tok_s_window_s\": null}, \"requests\": [{\"id\": \"045eccadcc28\", \"projection\": null, \"time\": 1795183867.7642689, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 37, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.405, \"prompt_total\": 37, \"prompt_read\": 37, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 403.8, \"decode_ms\": 10404.6, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"747837efa0f7\", \"projection\": null, \"time\": 1795183856.9162905, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 37, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.398, \"prompt_total\": 37, \"prompt_read\": 37, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 396.3, \"decode_ms\": 10447.3, \"decode_tok_s\": 24.5, \"hit_rate\": null, \"pcie_share\": null, \"ram_blobs\": 0, \"file_blobs\": 0, \"file_mb\": 0, \"drafts_offered\": 0, \"drafts_accepted\": 0}, {\"id\": \"76c975a7b434\", \"projection\": null, \"time\": 1795183846.095859, \"duration_s\": 10.8, \"finish\": \"length\", \"gen\": 1, \"prompt_tokens\": 37, \"reused\": 0, \"output_tokens\": 256, \"first_engine_token_s\": 0.397, \"prompt_total\": 37, \"prompt_read\": 37, \"reasoning_recoveries\": 0, \"reasoning_repeat_coverage\": 0.0, \"engine_generated\": 256, \"prompt_ms\": 396.1, \"decode_ms\": 10419.9, \"decode_tok_s\": 24.6, \"hit_rate\": null, \"pcie_share\": null, \"r"
+   },
+   "metric_delta": {}
+  }
+ }
+}
