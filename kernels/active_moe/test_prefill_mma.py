@@ -23,7 +23,7 @@ def rel_err(a, b):
 def raw_layer(T, L):
     """Raw quantized tensors of block L (uint8 on the GPU, with ggml type ids) and the fp32 router weights."""
     def raw(name):
-        return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+        return torch.from_numpy(np.array(T[name].data, copy=True)).reshape(-1).to(DEV)
 
     def typ(name):
         return int(T[name].tensor_type)
