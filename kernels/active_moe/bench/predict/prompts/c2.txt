@@ -1,0 +1,7 @@
+<|im_start|>user
+Write a Python class LRUCache with get and put in O(1) time, built from a dict and a doubly linked list. Include docstrings and three unit tests with assert statements.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

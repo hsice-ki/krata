@@ -1,0 +1,7 @@
+<|im_start|>user
+I have been feeling burned out at work for three months. My manager is supportive but the workload keeps growing. How should I start a conversation about it? Keep the answer conversational, not a list.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

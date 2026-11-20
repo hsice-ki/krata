@@ -1,0 +1,36 @@
+To find the number of packs and boxes Maya bought, we need to solve a linear Diophantine equation with specific constraints.
+
+### Step 1: Define the Variables and Equation
+
+Let $p$ be the number of packs of 7 pencils.
+Let $b$ be the number of boxes of 12 pencils.
+
+The total number of pencils is 100. Therefore, the equation is:
+$$7p + 12b = 100$$
+
+The constraints are:
+1. $p$ and $b$ must be non-negative integers ($p \ge 0, b \ge 0$).
+2. We want to minimize the total number of items purchased: $T = p + b$.
+
+### Step 2: Solve for Integer Solutions
+
+We can express $p$ in terms of $b$ or vice versa. Let's solve for $p$:
+$$7p = 100 - 12b$$
+$$p = \frac{100 - 12b}{7}$$
+
+For $p$ to be an integer, $(100 - 12b)$ must be divisible by 7. We can test non-negative integer values for $b$ starting from 0 upwards until $100 - 12b$ becomes negative.
+
+**Test $b = 0$:**
+$$p = \frac{100 - 12(0)}{7} = \frac{100}{7} \approx 14.28$$ (Not an integer)
+
+**Test $b = 1$:**
+$$p = \frac{100 - 12(1)}{7} = \frac{88}{7} \approx 12.57$$ (Not an integer)
+
+**Test $b = 2$:**
+$$p = \frac{100 - 12(2)}{7} = \frac{100 - 24}{7} = \frac{76}{7} \approx 10.85$$ (Not an integer)
+
+**Test $b = 3$:**
+$$p = \frac{100 - 12(3)}{7} = \frac{100 - 36}{7} = \frac{64}{7} \approx 9.14$$ (Not an integer)
+
+**Test $b = 4$:**
+$$p = \frac{100 - 12(4)}{7} = \frac{100 - 48}{7} = \frac{52}{7} \approx 

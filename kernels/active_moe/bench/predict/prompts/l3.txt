@@ -1,0 +1,7 @@
+<|im_start|>user
+Write a step-by-step checklist for setting up a new Linux server for web hosting. List at least 15 numbered steps, each with the exact command or config file to edit.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

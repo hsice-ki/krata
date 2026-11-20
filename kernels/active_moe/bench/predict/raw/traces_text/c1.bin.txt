@@ -1,0 +1,66 @@
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/**
+ * Reads a CSV file line by line, properly handling:
+ * - Quoted fields that may contain embedded commas
+ * - Doubled quotes ("") within quoted fields representing a single quote
+ * - Fields that may or may not be quoted
+ *
+ * The function processes each line, parses fields, and counts the number of rows.
+ * It does NOT store the data; it only counts rows. If you need to store data,
+ * you would need to modify this to allocate memory for fields.
+ *
+ * @param filename The path to the CSV file
+ * @return The number of rows in the CSV file, or -1 on error
+ */
+int count_csv_rows(const char *filename) {
+    FILE *fp = fopen(filename, "r");
+    if (!fp) {
+        fprintf(stderr, "Error: Could not open file '%s'\n", filename);
+        return -1;
+    }
+
+    int row_count = 0;
+    char *line = NULL;
+    size_t line_cap = 0;
+    ssize_t line_len;
+
+    while ((line_len = getline(&line, &line_cap, fp)) != -1) {
+        /* Remove trailing newline/carriage return if present */
+        while (line_len > 0 && (line[line_len - 1] == '\n' || line[line_len - 1] == '\r')) {
+            line[--line_len] = '\0';
+        }
+
+        /* Skip empty lines */
+        if (line_len == 0) {
+            continue;
+        }
+
+        row_count++;
+
+        /*
+         * Parse the line to handle quoted fields.
+         * We iterate through the line character by character, tracking whether
+         * we are inside a quoted field.
+         */
+        int in_quotes = 0;
+        size_t i = 0;
+        while (i < (size_t)line_len) {
+            if (in_quotes) {
+                if (line[i] == '"') {
+                    /* Check for doubled quote */
+                    if (i + 1 < (size_t)line_len && line[i + 1] == '"') {
+                        i += 2; /* Skip both quotes */
+                    } else {
+                        in_quotes = 0; /* End of quoted field */
+                        i++;
+                    }
+                } else {
+                    i++; /* Any other character inside quotes */
+                }
+            } else {
+                if (line[i] == '"') {
+                    in_quotes = 1; /* Start of quoted

@@ -1,0 +1,42 @@
+To solve this puzzle, we must move the Fox, the Goose, and the Corn from the West Bank to the East Bank.
+
+**Constraints:**
+1.  The boat can carry the Farmer plus only **one** item.
+2.  The Fox cannot be left alone with the Goose (the Fox will eat the Goose).
+3.  The Goose cannot be left alone with the Corn (the Goose will eat the Corn).
+
+### Step-by-Step Deduction
+
+**Initial State:**
+*   **West Bank:** Farmer, Fox, Goose, Corn
+*   **East Bank:** Empty
+
+**Move 1: The Farmer takes the Goose to the East Bank.**
+*   **Action:** Farmer and Goose cross West $\to$ East.
+*   **West Bank:** Fox, Corn (Safe: Fox does not eat Corn).
+*   **East Bank:** Farmer, Goose.
+*   **Reasoning:** If the Farmer takes the Fox, the Goose is left with the Corn (unsafe). If the Farmer takes the Corn, the Fox is left with the Goose (unsafe). Therefore, the Goose must be moved first.
+
+**Move 2: The Farmer returns alone to the West Bank.**
+*   **Action:** Farmer crosses East $\to$ West.
+*   **West Bank:** Farmer, Fox, Corn.
+*   **East Bank:** Goose.
+*   **Reasoning:** The Goose is safe on the East Bank alone. The Farmer must return to retrieve the other items.
+
+**Move 3: The Farmer takes the Fox to the East Bank.**
+*   **Action:** Farmer and Fox cross West $\to$ East.
+*   **West Bank:** Corn.
+*   **East Bank:** Farmer, Fox, Goose.
+*   **Reasoning:** The Farmer could also take the Corn here; the logic is symmetrical. Let's assume he takes the Fox.
+
+**Move 4: The Farmer returns with the Goose to the West Bank.**
+*   **Action:** Farmer and Goose cross East $\to$ West.
+*   **West Bank:** Farmer, Goose, Corn.
+*   **East Bank:** Fox.
+*   **Reasoning:** This is the critical step. If the Farmer leaves the Fox and Goose together on the East Bank to return alone, the Fox will eat the Goose. To prevent this, the Farmer must bring the Goose back with him.
+
+**Move 5: The Farmer takes the Corn to the East Bank.**
+*   **Action:** Farmer and Corn cross West $\to$ East.
+*   **West Bank:** Goose.
+*   **East Bank:** Farmer, Fox, Corn.
+*   **Reasoning:** The Goose is safe on the West Bank alone. The

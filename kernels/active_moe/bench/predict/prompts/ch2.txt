@@ -1,0 +1,7 @@
+<|im_start|>user
+Hey, what do you think about learning to cook as an adult? I only know how to boil pasta. Where should I start, and is it worth it if I eat alone most nights?<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

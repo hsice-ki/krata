@@ -1,0 +1,7 @@
+<|im_start|>user
+Three friends, Ana, Ben and Chloe, each own one pet: a cat, a dog and a fish. Ana does not own the dog. Ben does not own the cat or the fish. Chloe owns neither the cat nor the dog. Who owns which pet? Reason step by step and check each clue.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

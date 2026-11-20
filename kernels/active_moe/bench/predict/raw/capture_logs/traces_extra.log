@@ -1,0 +1,4 @@
+c3: prompt_tokens=49 traced_tokens=576 generated=576
+r3: prompt_tokens=46 traced_tokens=576 generated=576
+l3: prompt_tokens=49 traced_tokens=576 generated=576
+q3: prompt_tokens=80 traced_tokens=576 generated=576

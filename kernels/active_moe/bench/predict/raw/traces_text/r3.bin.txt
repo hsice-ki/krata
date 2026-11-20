@@ -1,0 +1,21 @@
+Hash tables are fundamental data structures that provide average-case $O(1)$ time complexity for insertions, deletions, and lookups. However, because the number of possible keys is typically much larger than the size of the hash table, collisions—where two distinct keys hash to the same index—are inevitable. Effective collision resolution is critical to maintaining performance. The two primary strategies for handling collisions are **chaining** and **open addressing**, each with distinct trade-offs in memory usage, cache locality, and implementation complexity.
+
+### Chaining
+
+In chaining, each slot in the hash table contains a pointer to a linked list (or another dynamic data structure like a balanced tree) of entries that hash to that index. When a collision occurs, the new element is simply appended to the list at that index. This approach is straightforward to implement and does not require the table size to be larger than the number of elements. It handles high load factors gracefully, as the lists can grow indefinitely, though performance degrades to $O(n)$ in the worst case if all keys collide.
+
+**Example Trace:**
+Consider a hash table of size 5 using the hash function $h(k) = k \mod 5$. We insert keys 10, 12, and 15.
+
+1.  **Insert 10:** $h(10) = 10 \mod 5 = 0$. Slot 0 is empty. We create a new node with value 10 and place it in Slot 0.
+    *   *State:* `[10 -> null, null, null, null, null]`
+2.  **Insert 12:** $h(12) = 12 \mod 5 = 2$. Slot 2 is empty. We place 12 in Slot 2.
+    *   *State:* `[10 -> null, null, 12 -> null, null, null]`
+3.  **Insert 15:** $h(15) = 15 \mod 5 = 0$. Slot 0 already contains 10. This is a collision. We append 15 to the linked list at Slot 0.
+    *   *State:* `[10 -> 15 -> null, null, 12 -> null, null, null]`
+
+Lookup for 15 involves hashing to index 0, traversing the list, and finding the match.
+
+### Open Addressing
+
+In open addressing, all elements are stored directly in the hash table array itself. When a collision occurs, the algorithm probes for the next available slot according to a specific sequence. Common probing methods include linear probing (checking the next slot sequentially), quadratic probing, and double hashing. Open

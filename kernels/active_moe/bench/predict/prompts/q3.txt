@@ -1,0 +1,7 @@
+<|im_start|>user
+A farmer has a fox, a goose and a bag of corn on the west bank of a river, and a boat that carries him plus one item. Find the shortest sequence of crossings that moves everything to the east bank without leaving the fox with the goose or the goose with the corn. List each move and explain why it is safe.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
