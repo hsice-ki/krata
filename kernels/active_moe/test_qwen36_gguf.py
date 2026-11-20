@@ -2,13 +2,20 @@
 
 1. Correctness: on selected layers (including every layer whose experts use a less common quant type),
    compare the kernel with the same MoE math on weights dequantized by the gguf package.
-2. Benchmark: for all 40 layers, time 256 decode tokens per layer (1 warm-up pass, median of 3 passes),
-   router included, and add the per-layer times up to the MoE cost of one decode token.
+2. Benchmark, for all 40 layers, with one warm-up pass and the median of 3 passes:
+   - decode: 256 tokens per layer, router included;
+   - prefill: a 2,397-token prompt (the length the server benchmark sent), layer by layer. The kernel
+     handles one token per call, so prefill is the same call repeated for every prompt token;
+   - kernel only: the 256 decode tokens again with the routes computed beforehand, timed with CUDA
+     events, to separate the kernel's own time from the torch router.
+   Per-layer times are added up to the MoE cost of one token. Bandwidth is the weight bytes each call
+   reads (8 routed experts, the shared expert, and the router weights when the router is timed) divided
+   by the time, and is reported as a percentage of the GPU's theoretical peak (bw_peak.py).
 
 The 3050 cannot hold all 40 layers of experts (about 19.5 GB), so layers are loaded one at a time.
 Hidden states are synthetic (unit-RMS random): real activations would need the attention layers.
 
-Usage: GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf python test_qwen36_gguf.py
+Usage: GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 python test_qwen36_gguf.py
 """
 import json, os, sys, time
 import numpy as np
@@ -19,7 +26,8 @@ from gguf.quants import dequantize
 from load_ext import load_ext
 
 GGUF = os.environ["GGUF"]
-TOKENS, RUNS, K, N_LAYERS = 256, 3, 8, 40
+TOKENS, PREFILL_TOKENS, RUNS, K, N_LAYERS = 256, 2397, 3, 8, 40
+PEAK = float(os.environ.get("PEAK_GB_S", "224"))
 OUT = os.environ.get("OUT", "kernel_q4.json")
 
 
@@ -97,30 +105,63 @@ def main():
         del w
     assert worst < 1e-3, f"quantized kernel mismatch: {worst:.2e}"
 
-    per_layer = []
-    for L in range(N_LAYERS):
-        w = load_layer(T, L, dev)
-        def decode_pass():
-            for t in range(TOKENS):
-                fused(ext, xs[t], w, *route(xs[t], w))
-            torch.cuda.synchronize()
-        decode_pass()  # warm-up
+    xp = torch.randn(PREFILL_TOKENS, 2048, device=dev)
+    xp = xp / xp.pow(2).mean(-1, keepdim=True).sqrt()
+
+    def median_ms(fn, n_tokens):
+        fn()  # warm-up
+        torch.cuda.synchronize()
         runs = []
         for _ in range(RUNS):
             t0 = time.perf_counter()
-            decode_pass()
-            runs.append((time.perf_counter() - t0) / TOKENS * 1e3)
-        per_layer.append(sorted(runs)[RUNS // 2])
-        del w
+            fn()
+            torch.cuda.synchronize()
+            runs.append((time.perf_counter() - t0) / n_tokens * 1e3)
+        return sorted(runs)[RUNS // 2]
+
+    dec, pre, kern, kbytes, rbytes = [], [], [], [], []
+    for L in range(N_LAYERS):
+        w = load_layer(T, L, dev)
+        # weight bytes one call reads: 8 routed experts plus the whole shared expert
+        kb = sum(w[f"{p}_exps"][0].numel() * K // 256 + w[f"{p}_shexp"][0].numel() for p in ("gate", "up", "down"))
+        rb = (w["router"].numel() + w["shgate"].numel()) * 4  # fp32 router weights
+        kbytes.append(kb); rbytes.append(rb)
+
+        def run_tokens(x):
+            for t in range(x.shape[0]):
+                fused(ext, x[t], w, *route(x[t], w))
+        dec.append(median_ms(lambda: run_tokens(xs), TOKENS))
+        pre.append(median_ms(lambda: run_tokens(xp), PREFILL_TOKENS))
+
+        routes = [route(xs[t], w) for t in range(TOKENS)]
+        def kernel_only():
+            a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+            a.record()
+            for t in range(TOKENS):
+                fused(ext, xs[t], w, *routes[t])
+            b.record(); b.synchronize()
+            return a.elapsed_time(b) / TOKENS
+        kernel_only()  # warm-up
+        kern.append(sorted(kernel_only() for _ in range(RUNS))[RUNS // 2])
+        del w, routes
         torch.cuda.empty_cache()
-    total = sum(per_layer)
+
+    def summary(per_layer_ms, bytes_per_layer):
+        total = sum(per_layer_ms)
+        gbs = sum(bytes_per_layer) / total / 1e6
+        return {"ms_per_token_40_layers": round(total, 3), "tok_s": round(1000 / total, 1),
+                "gb_s": round(gbs, 1), "pct_of_peak": round(100 * gbs / PEAK, 1)}
+
+    with_router = [k + r for k, r in zip(kbytes, rbytes)]
     res = {"engine": "fused kernel (MoE block only)", "file": os.path.basename(GGUF),
-           "device": torch.cuda.get_device_name(), "tokens": TOKENS, "runs": RUNS,
+           "device": torch.cuda.get_device_name(), "peak_gb_s": PEAK, "runs": RUNS,
            "max_rel_err": float(f"{worst:.3g}"),
-           "moe_ms_per_layer_mean": round(total / N_LAYERS, 4),
-           "moe_ms_per_token_40_layers": round(total, 3),
-           "moe_only_tok_s": round(1000 / total, 1),
-           "per_layer_ms": [round(v, 4) for v in per_layer]}
+           "bytes_per_token_40_layers": {"kernel": sum(kbytes), "router": sum(rbytes)},
+           "decode": {"tokens": TOKENS, **summary(dec, with_router)},
+           "prefill": {"prompt_tokens": PREFILL_TOKENS, **summary(pre, with_router)},
+           "kernel_only": {"tokens": TOKENS, **summary(kern, kbytes)},
+           "per_layer_ms": {"decode": [round(v, 4) for v in dec], "prefill": [round(v, 4) for v in pre],
+                            "kernel_only": [round(v, 4) for v in kern]}}
     print(json.dumps(res))
     with open(OUT, "w") as f:
         json.dump(res, f, indent=1)
