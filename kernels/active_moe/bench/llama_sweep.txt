@@ -1,0 +1,8 @@
+{"engine": "llama.cpp n-cpu-moe=40", "model": "/home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "tokens": 256, "ttft_s": 0.168, "decode_tok_s": 21.13, "runs_tok_s": [21.39, 21.11, 21.13]} vram=2966 MiB
+{"engine": "llama.cpp n-cpu-moe=34", "model": "/home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "tokens": 256, "ttft_s": 0.135, "decode_tok_s": 22.85, "runs_tok_s": [22.86, 22.82, 22.85]} vram=5882 MiB
+{"engine": "llama.cpp n-cpu-moe=30", "model": "/home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "tokens": 256, "ttft_s": 0.165, "decode_tok_s": 24.71, "runs_tok_s": [24.41, 24.71, 24.98]} vram=7738 MiB
+n-cpu-moe=27 did not start: 0.02.120.642 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 8236.80 MiB on device 0: cudaMalloc failed: out of memory
+n-cpu-moe=24 did not start: 0.02.055.790 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9628.80 MiB on device 0: cudaMalloc failed: out of memory
+n-cpu-moe=22 did not start: 0.02.115.396 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 10556.80 MiB on device 0: cudaMalloc failed: out of memory
+n-cpu-moe=29 did not start: 0.03.617.179 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 380.00 MiB on device 0: cudaMalloc failed: out of memory
+n-cpu-moe=28 did not start: 0.02.088.552 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 7772.80 MiB on device 0: cudaMalloc failed: out of memory
