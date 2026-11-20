@@ -1,0 +1,134 @@
+device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  shape: {'H': 2048, 'I': 512, 'E': 256, 'K': 8, 'layers': 40}
+  layer  0: vs per-token 2.36e-05, vs gguf (8 tokens) 3.41e-05
+  layer  1: vs per-token 2.70e-05, vs gguf (8 tokens) 6.76e-05
+  layer  2: vs per-token 1.60e-05, vs gguf (8 tokens) 5.28e-05
+  layer  3: vs per-token 1.26e-05, vs gguf (8 tokens) 6.93e-05
+  layer  4: vs per-token 2.46e-05, vs gguf (8 tokens) 7.93e-05
+  layer  5: vs per-token 1.91e-05, vs gguf (8 tokens) 4.57e-05
+  layer  6: vs per-token 8.76e-06, vs gguf (8 tokens) 6.33e-05
+  layer  7: vs per-token 1.27e-05, vs gguf (8 tokens) 1.14e-04
+  layer  8: vs per-token 6.48e-05, vs gguf (8 tokens) 3.36e-05
+  layer  9: vs per-token 3.76e-05, vs gguf (8 tokens) 5.11e-05
+  layer 10: vs per-token 2.51e-05, vs gguf (8 tokens) 3.60e-05
+  layer 11: vs per-token 2.50e-05, vs gguf (8 tokens) 2.15e-04
+  layer 12: vs per-token 3.19e-05, vs gguf (8 tokens) 1.56e-04
+  layer 13: vs per-token 2.38e-05, vs gguf (8 tokens) 3.77e-05
+  layer 14: vs per-token 1.89e-05, vs gguf (8 tokens) 1.45e-05
+  layer 15: vs per-token 2.74e-05, vs gguf (8 tokens) 9.36e-05
+  layer 16: vs per-token 3.02e-05, vs gguf (8 tokens) 3.16e-04
+  layer 17: vs per-token 2.94e-05, vs gguf (8 tokens) 1.29e-04
+  layer 18: vs per-token 1.97e-05, vs gguf (8 tokens) 2.73e-05
+  layer 19: vs per-token 2.79e-05, vs gguf (8 tokens) 1.75e-04
+  layer 20: vs per-token 2.86e-05, vs gguf (8 tokens) 3.86e-05
+  layer 21: vs per-token 2.24e-05, vs gguf (8 tokens) 7.86e-05
+  layer 22: vs per-token 2.60e-05, vs gguf (8 tokens) 5.37e-05
+  layer 23: vs per-token 3.71e-05, vs gguf (8 tokens) 5.67e-05
+  layer 24: vs per-token 2.89e-05, vs gguf (8 tokens) 8.72e-05
+  layer 25: vs per-token 2.30e-05, vs gguf (8 tokens) 1.37e-04
+  layer 26: vs per-token 4.01e-05, vs gguf (8 tokens) 4.73e-05
+  layer 27: vs per-token 2.58e-05, vs gguf (8 tokens) 9.50e-05
+  layer 28: vs per-token 4.28e-05, vs gguf (8 tokens) 2.91e-04
+  layer 29: vs per-token 4.89e-05, vs gguf (8 tokens) 9.81e-05
+  layer 30: vs per-token 2.34e-05, vs gguf (8 tokens) 1.25e-04
+  layer 31: vs per-token 2.86e-05, vs gguf (8 tokens) 1.12e-04
+  layer 32: vs per-token 1.95e-05, vs gguf (8 tokens) 7.15e-05
+  layer 33: vs per-token 2.41e-05, vs gguf (8 tokens) 1.35e-04
+  layer 34: vs per-token 8.35e-06, vs gguf (8 tokens) 4.07e-05
+  layer 35: vs per-token 2.66e-05, vs gguf (8 tokens) 5.12e-05
+  layer 36: vs per-token 3.18e-05, vs gguf (8 tokens) 1.17e-04
+  layer 37: vs per-token 3.24e-05, vs gguf (8 tokens) 7.30e-05
+  layer 38: vs per-token 1.08e-05, vs gguf (8 tokens) 4.38e-05
+  layer 39: vs per-token 1.30e-05, vs gguf (8 tokens) 2.90e-05
+  layer  0 timed: batched 28.422 ms
+  layer  1 timed: batched 28.387 ms
+  layer  2 timed: batched 28.321 ms
+  layer  3 timed: batched 28.585 ms
+  layer  4 timed: batched 28.589 ms
+  layer  5 timed: batched 28.545 ms
+  layer  6 timed: batched 28.564 ms
+  layer  7 timed: batched 28.569 ms
+  layer  8 timed: batched 28.596 ms
+  layer  9 timed: batched 28.590 ms
+  layer 10 timed: batched 28.625 ms
+  layer 11 timed: batched 28.553 ms
+  layer 12 timed: batched 28.579 ms
+  layer 13 timed: batched 28.767 ms
+  layer 14 timed: batched 28.669 ms
+  layer 15 timed: batched 28.761 ms
+  layer 16 timed: batched 28.709 ms
+  layer 17 timed: batched 28.728 ms
+  layer 18 timed: batched 28.706 ms
+  layer 19 timed: batched 28.667 ms
+  layer 20 timed: batched 28.702 ms
+  layer 21 timed: batched 28.686 ms
+  layer 22 timed: batched 28.693 ms
+  layer 23 timed: batched 28.691 ms
+  layer 24 timed: batched 28.717 ms
+  layer 25 timed: batched 28.711 ms
+  layer 26 timed: batched 28.668 ms
+  layer 27 timed: batched 28.690 ms
+  layer 28 timed: batched 28.705 ms
+  layer 29 timed: batched 28.682 ms
+  layer 30 timed: batched 28.894 ms
+  layer 31 timed: batched 28.839 ms
+  layer 32 timed: batched 28.879 ms
+  layer 33 timed: batched 28.868 ms
+  layer 34 timed: batched 32.962 ms
+  layer 35 timed: batched 28.873 ms
+  layer 36 timed: batched 28.881 ms
+  layer 37 timed: batched 28.867 ms
+  layer 38 timed: batched 32.921 ms
+  layer 39 timed: batched 33.324 ms
+{
+ "prefill_batched": {
+  "median": 2061.4816759621044,
+  "min": 2058.219204021534,
+  "max": 2065.5234963739435
+ },
+ "prefill_per_token": {
+  "median": 156.9588220111532,
+  "min": 156.8946813688899,
+  "max": 157.03744168376815
+ }
+}
+{
+ "weight_bytes_staged_per_pass": 65545863168.0,
+ "tiles_per_pass": 31950,
+ "weight_bytes_all_experts_once": 19769327616,
+ "activation_bytes_est_per_pass": 20323491840,
+ "useful_tops": {
+  "median": 4.669099653283861,
+  "min": 4.661710401764342,
+  "max": 4.678254069985017,
+  "runs": 7
+ },
+ "imma_tops_executed": {
+  "median": 9.338199306567722,
+  "min": 9.323420803528684,
+  "max": 9.356508139970034,
+  "runs": 7
+ },
+ "pct_int8_tensor_peak": {
+  "median": 11.31,
+  "min": 11.29,
+  "max": 11.33
+ },
+ "weight_gb_s": {
+  "median": 56.37112885104356,
+  "min": 56.2819166944286,
+  "max": 56.481652258496226,
+  "runs": 7
+ },
+ "pct_mem_peak_weights": {
+  "median": 25.17,
+  "min": 25.13,
+  "max": 25.22
+ },
+ "pct_mem_peak_weights_and_act": {
+  "median": 32.97,
+  "min": 33.03,
+  "max": 32.92
+ }
+}
+PASS
+EXIT 0

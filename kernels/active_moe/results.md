@@ -45,6 +45,13 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | Per-token kernel, prefill, same session as the batched rows (baseline for #8) | 1244260 | kernel-moe |  |  | 157.2 |  |  | router in the kernel, one call per token, 2,397 tokens, 40 layers, 7 runs; 15,247 ms per pass |
 | 2026-11-20 | Batched prefill (#8), first version: synchronous loads | a03870e | kernel-moe |  |  | 752.7 (+378.8%) |  |  | counting sort + INT8 mma, 2,397 tokens, 40 layers, 7 runs (751.9 to 753.8); 3,184 ms per pass |
 | 2026-11-20 | Batched prefill (#8): cp.async staging, paired 32-value epilogue | 1244260 | kernel-moe |  |  | 1411.4 (+87.5%) |  |  | 2,397 tokens, 40 layers, 7 runs (1,408 to 1,413); 1,698 ms per pass; 9.0x the per-token kernel; 7.7% of INT8 tensor peak, 17.2% of bandwidth peak for the weights; not merged |
+| 2026-11-20 | #57 fixed-ratio second term, float2 scales, aligned smem loads | 4fdbfb2 | kernel-moe |  |  | 1570.9 (+11.3%) |  |  | batched MoE only, 2,397 tokens, 40 layers, 7 runs; 1,526 ms per pass; fixed-ratio alone measured 1,580.6 tok/s before the aligned loads (no gain from them) |
+| 2026-11-20 | #57 unroll group loops by 2 | 839bced | kernel-moe |  |  | 1601 (+1.9%) |  |  | 1,497 ms per pass, 7 runs; measured before the smem change below; double buffering skipped: no-load timing build 1,594 vs 1,683 ms, so loads cost at most 5% |
+| 2026-11-20 | #57 weight smem sized per launch (3 blocks per SM), shared expert own launch | 839bced | kernel-moe |  |  | 1792.8 (+12.0%) |  |  | 1,337 ms per pass, 7 runs; 1 block per SM measured 2,296 ms vs 1,504 ms at 2, so occupancy is the lever |
+| 2026-11-20 | #57 skip empty n-tiles of partial tiles | f64a843 | kernel-moe |  |  | 1952.2 (+8.9%) |  |  | 1,228 ms per pass, 7 runs; tiles are 84% full on average (31,945 tiles for 21,573 pairs x 40 layers / 32) |
+| 2026-11-20 | #57 activations staged in 128-value halves | eecb483 | kernel-moe |  |  | 2079.4 (+6.5%) |  |  | 1,153 ms per pass, 7 runs; smem 20.6 KB for Q4_K gate/up |
+| 2026-11-20 | #57 64-token tiles (reverted) | eecb483 | kernel-moe |  |  | 1836.1 (-11.7%) |  |  | **REGRESSION** 1,305 ms per pass, 7 runs: slower than 32-token tiles (1,153 ms); 168 registers, fewer blocks per SM, gate/up accumulators double; reverted. launch_bounds(128,4) before it: 1,155 ms, no change |
+| 2026-11-20 | #57 final full run (real states, both paths) | 01d40ba | kernel-moe |  |  | 2061.5 (+12.3%) |  |  | 1,163 ms per pass, 7 runs (2,058 to 2,066); per-token same session 157.0 tok/s; 11.3% of INT8 peak, 25.2% of bandwidth peak for weights; err vs gguf 3.2e-4, vs per-token 6.5e-5; routes 12,080/12,080 |
 <!-- progress:end -->
 
 ## Setup
@@ -265,6 +272,46 @@ reaches 19 to 36 TOPS with one int8 term per value. A single 8192³ GEMM reaches
 - Tests on real layers (`test_prefill_mma.py`): layers 0, 20, 34, 38 and 39 (Q4_K/Q5_K/Q6_K down projections, Q8_0
   shared expert), 64 tokens each: max rel err 5e-6 against the per-token kernel. One token and five tokens pass
   too. A bf16 bank takes the per-token fallback and matches the fp32 reference.
+
+## Batched prefill tuning (#57)
+
+Same benchmark as above (2,397 tokens, 40 layers, MoE block with router, 7 runs), one change per row, all in the
+Progress log. Final full run: [`bench/prefill_tuning_final.json`](bench/prefill_tuning_final.json), log
+[`bench/prefill_tuning_final.log`](bench/prefill_tuning_final.log).
+
+| Step | Pass | Tok/s | Change |
+| --- | ---: | ---: | --- |
+| PR #56 | 1,698 ms | 1,411 | full run |
+| Fixed-ratio second activation term, float2 scales, aligned loads | 1,526 ms | 1,571 | -10% time |
+| Unroll group loops by 2 | 1,497 ms | 1,601 | -2% |
+| Weight smem sized per launch (3 blocks per SM), shared expert own launch | 1,337 ms | 1,793 | -11% |
+| Skip empty 8-token groups in partial tiles | 1,228 ms | 1,952 | -8% |
+| Activations staged in 128-value halves | 1,153 ms | 2,079 | -6% |
+| `launch_bounds(128, 4)` | 1,155 ms | 2,076 | none, dropped |
+| 64-token tiles | 1,305 ms | 1,836 | slower, reverted |
+| **Final, full run** | **1,163 ms** | **2,061** (2,058 to 2,066) | 1.46× PR #56, 13.1× the per-token kernel (157.0 tok/s) |
+
+Final efficiency: 9.34 TOPS executed = **11.3%** of the 82.6 TOPS INT8 peak (4.67 TOPS useful); weights staged 56.4 GB/s =
+25.2% of the 224 GB/s peak, 33.0% with the activations. The issue's 30% target is not reached.
+
+- **Double buffering (step 1) not built.** The no-load timing build (no global reads, same compute) took 1,594 ms
+  against 1,683 ms with loads, so the exposed load time was at most 5%.
+- **Occupancy mattered most.** One block per SM took 2,296 ms against 1,504 ms for two. Shrinking shared memory (weight
+  rows sized per format, activations in halves) brought three to four blocks per SM.
+- **64-token tiles lose.** 168 registers and double the gate/up accumulators cut occupancy more than the weight reuse gains.
+- **Load balance (step 4).** Tiles are 84% full on average. Skipping the empty 8-token groups gave 8%. Scheduling big
+  experts first was not tried: the tile count (about 800 per layer) leaves little tail.
+- **Unpack cost (step 3)** was not separated from the epilogue. Timing builds on the final kernel: fixed overhead
+  (router, sort, quantize, output sum) 312 ms; no compute 575 ms; no load 1,067 ms; full 1,153 ms. So compute is about
+  755 ms over the floor, loads add about 86 ms, and the fixed overhead is 27%.
+- **What limits it now.** The mma work is a small part of the compute time. Per 32 values of K, each output element needs
+  about five scalar operations (integer combine, convert, scale, min term) next to the mma, and the unpack of the
+  weight words repeats per warp. Tensor use is therefore limited by that ALU work and by the 312 ms fixed part, not by
+  loads. nsys on layer 0 (before the last three steps) gave gate/up 23.7 ms and down 14.3 ms per layer.
+- **Correctness.** The fixed-ratio term changed the activation quantization from the per-token kernel's
+  adaptive second scale to a fixed one (residual in units of xd/254). Against the gguf dequantizer on real states the
+  max rel err is 3.2e-4 (3.7e-4 before), but against the per-token kernel it is now 6.5e-5 instead of 4.5e-6, because
+  the two kernels no longer quantize identically. Routing is unchanged: 12,080 of 12,080 expert sets as llama.cpp.
 
 Earlier steps of the same path, quick timing (batched only, 40 layers, 7 runs), for the record: cp.async staging,
 2,315 ms per pass (1,035 tok/s); the paired 32-value epilogue on top, 1,683 ms per pass (1,424 tok/s). The final row
