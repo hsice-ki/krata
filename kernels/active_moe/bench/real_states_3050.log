@@ -1,0 +1,87 @@
+~/krata-work/measure-real-states-3060/active_moe/test_qwen36_gguf.py:43: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  w[f"{part}_{kind}"] = (torch.from_numpy(np.ascontiguousarray(t.data)).reshape(-1).to(dev),
+device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  capture: ~/krata-work/measure-real-states-3060/capture
+  layer  0: max rel err 2.03e-07
+  layer  1: max rel err 4.11e-07
+  layer  2: max rel err 6.12e-07
+  layer  3: max rel err 1.43e-06
+  layer  4: max rel err 8.11e-07
+  layer  5: max rel err 4.92e-07
+  layer  6: max rel err 4.30e-07
+  layer  7: max rel err 9.10e-07
+  layer  8: max rel err 8.11e-07
+  layer  9: max rel err 3.70e-07
+  layer 10: max rel err 3.62e-07
+  layer 11: max rel err 1.59e-06
+  layer 12: max rel err 4.56e-07
+  layer 13: max rel err 8.80e-07
+  layer 14: max rel err 2.51e-07
+  layer 15: max rel err 7.53e-07
+  layer 16: max rel err 1.68e-06
+  layer 17: max rel err 3.01e-06
+  layer 18: max rel err 2.07e-07
+  layer 19: max rel err 1.46e-06
+  layer 20: max rel err 5.54e-07
+  layer 21: max rel err 9.43e-07
+  layer 22: max rel err 3.98e-07
+  layer 23: max rel err 1.81e-06
+  layer 24: max rel err 6.28e-07
+  layer 25: max rel err 1.31e-06
+  layer 26: max rel err 4.55e-07
+  layer 27: max rel err 8.02e-07
+  layer 28: max rel err 1.00e-06
+  layer 29: max rel err 1.65e-06
+  layer 30: max rel err 3.22e-07
+  layer 31: max rel err 3.48e-07
+  layer 32: max rel err 6.68e-07
+  layer 33: max rel err 1.00e-06
+  layer 34: max rel err 2.10e-07
+  layer 35: max rel err 6.66e-07
+  layer 36: max rel err 7.12e-07
+  layer 37: max rel err 6.38e-07
+  layer 38: max rel err 2.35e-07
+  layer 39: max rel err 2.37e-07
+routing: 12080/12080 token-layer pairs pick the same 8 experts as llama.cpp
+  layer  0: decode 0.3464 ms/token, kernel only 0.2338 ms/token
+  layer  1: decode 0.3431 ms/token, kernel only 0.2333 ms/token
+  layer  2: decode 0.3442 ms/token, kernel only 0.2336 ms/token
+  layer  3: decode 0.3479 ms/token, kernel only 0.2327 ms/token
+  layer  4: decode 0.3462 ms/token, kernel only 0.2330 ms/token
+  layer  5: decode 0.3422 ms/token, kernel only 0.2334 ms/token
+  layer  6: decode 0.3458 ms/token, kernel only 0.2334 ms/token
+  layer  7: decode 0.3450 ms/token, kernel only 0.2334 ms/token
+  layer  8: decode 0.3424 ms/token, kernel only 0.2335 ms/token
+  layer  9: decode 0.3438 ms/token, kernel only 0.2334 ms/token
+  layer 10: decode 0.3416 ms/token, kernel only 0.2335 ms/token
+  layer 11: decode 0.3452 ms/token, kernel only 0.2333 ms/token
+  layer 12: decode 0.3582 ms/token, kernel only 0.2334 ms/token
+  layer 13: decode 0.3457 ms/token, kernel only 0.2338 ms/token
+  layer 14: decode 0.3422 ms/token, kernel only 0.2346 ms/token
+  layer 15: decode 0.3432 ms/token, kernel only 0.2341 ms/token
+  layer 16: decode 0.3440 ms/token, kernel only 0.2348 ms/token
+  layer 17: decode 0.3467 ms/token, kernel only 0.2338 ms/token
+  layer 18: decode 0.3423 ms/token, kernel only 0.2343 ms/token
+  layer 19: decode 0.3450 ms/token, kernel only 0.2346 ms/token
+  layer 20: decode 0.3463 ms/token, kernel only 0.2343 ms/token
+  layer 21: decode 0.3446 ms/token, kernel only 0.2342 ms/token
+  layer 22: decode 0.3422 ms/token, kernel only 0.2363 ms/token
+  layer 23: decode 0.3469 ms/token, kernel only 0.2345 ms/token
+  layer 24: decode 0.3433 ms/token, kernel only 0.2338 ms/token
+  layer 25: decode 0.3427 ms/token, kernel only 0.2341 ms/token
+  layer 26: decode 0.3448 ms/token, kernel only 0.2331 ms/token
+  layer 27: decode 0.3430 ms/token, kernel only 0.2335 ms/token
+  layer 28: decode 0.3404 ms/token, kernel only 0.2333 ms/token
+  layer 29: decode 0.3424 ms/token, kernel only 0.2338 ms/token
+  layer 30: decode 0.3452 ms/token, kernel only 0.2337 ms/token
+  layer 31: decode 0.3429 ms/token, kernel only 0.2338 ms/token
+  layer 32: decode 0.3437 ms/token, kernel only 0.2334 ms/token
+  layer 33: decode 0.3426 ms/token, kernel only 0.2333 ms/token
+  layer 34: decode 0.3426 ms/token, kernel only 0.2404 ms/token
+  layer 35: decode 0.3424 ms/token, kernel only 0.2339 ms/token
+  layer 36: decode 0.3425 ms/token, kernel only 0.2334 ms/token
+  layer 37: decode 0.3451 ms/token, kernel only 0.2337 ms/token
+  layer 38: decode 0.3466 ms/token, kernel only 0.2405 ms/token
+  layer 39: decode 0.3486 ms/token, kernel only 0.2683 ms/token
+{"engine": "fused kernel (MoE block only), real hidden states", "file": "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "device": "NVIDIA GeForce RTX 3050", "peak_gb_s": 224.0, "runs": 3, "input": {"source": "llama.cpp 9d25e0014 eval callback, CPU backend, one prompt (bench/capture/prompt.txt)", "prompt_tokens": 302, "layers": 40, "tokens_timed_per_layer": 256}, "max_rel_err": 3.01e-06, "max_rel_err_per_layer": [2.03e-07, 4.11e-07, 6.12e-07, 1.43e-06, 8.11e-07, 4.92e-07, 4.3e-07, 9.1e-07, 8.11e-07, 3.7e-07, 3.62e-07, 1.59e-06, 4.56e-07, 8.8e-07, 2.51e-07, 7.53e-07, 1.68e-06, 3.01e-06, 2.07e-07, 1.46e-06, 5.54e-07, 9.43e-07, 3.98e-07, 1.81e-06, 6.28e-07, 1.31e-06, 4.55e-07, 8.02e-07, 1e-06, 1.65e-06, 3.22e-07, 3.48e-07, 6.68e-07, 1e-06, 2.1e-07, 6.66e-07, 7.12e-07, 6.38e-07, 2.35e-07, 2.37e-07], "routing_vs_llama_cpp": {"tokens_checked": 12080, "same_expert_set": 12080, "fraction": 1.0}, "bytes_per_token_40_layers": {"kernel": 747307008, "router": 84213760}, "decode": {"tokens": 256, "ms_per_token_40_layers": 13.78, "tok_s": 72.6, "gb_s": 60.3, "pct_of_peak": 26.9}, "kernel_only": {"tokens": 256, "ms_per_token_40_layers": 9.399, "tok_s": 106.4, "gb_s": 79.5, "pct_of_peak": 35.5}}
+PASS
+done rc=0
