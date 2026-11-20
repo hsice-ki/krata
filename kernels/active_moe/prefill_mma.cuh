@@ -128,7 +128,8 @@ __device__ __forceinline__ void mma_s8(int (&d)[4], uint32_t a0, uint32_t a1, ui
 // Accumulates one super-block of a 64-row weight tile into acc for this warp's 16 rows and the tile's 32 tokens.
 // acc[nt][0..3] is (row g, token 2t), (row g, token 2t+1), (row g+8, token 2t), (row g+8, token 2t+1) of n-tile nt.
 __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8_t* sq1, const int8_t* sq2,
-                                           const float2* ssc, int wst, int w, int g, int t, float (&acc)[NT][4]) {
+                                           const float2* ssc, int wst, int nvalid, int w, int g, int t,
+                                           float (&acc)[NT][4]) {
     const uint8_t* rlo = W + (16 * w + g) * wst;
     const uint8_t* rhi = rlo + 8 * wst;
     if (fmt == F_Q6_K) {
@@ -140,6 +141,7 @@ __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8
             scale16(fmt, rhi, G, sh, mh);
             #pragma unroll
             for (int nt = 0; nt < NT; nt++) {
+                if (nt * 8 >= nvalid) break;  // n-tiles past the last token of the tile (uniform over the block)
                 const int n = nt * 8 + g;
                 const uint32_t b1 = *reinterpret_cast<const uint32_t*>(sq1 + n * QSTRIDE + 16 * G + 4 * t);
                 const uint32_t b2 = *reinterpret_cast<const uint32_t*>(sq2 + n * QSTRIDE + 16 * G + 4 * t);
@@ -167,6 +169,7 @@ __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8
         scale16(fmt, rhi, G, sh, mh);
         #pragma unroll
         for (int nt = 0; nt < NT; nt++) {
+            if (nt * 8 >= nvalid) break;
             const int n = nt * 8 + g;
             const uint32_t b1a = *reinterpret_cast<const uint32_t*>(sq1 + n * QSTRIDE + 16 * G + 4 * t);
             const uint32_t b1b = *reinterpret_cast<const uint32_t*>(sq1 + n * QSTRIDE + 16 * (G + 1) + 4 * t);
@@ -298,6 +301,7 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
     if ((e == a.E) != (a.shared_launch != 0)) return;  // routed launch: no shared tiles, and the reverse
     const int pend = a.pair_off[e + 1];
     const int pstart = a.pair_off[e] + (tf - a.tile_ptr[e]) * TILE;
+    const int nvalid = min(TILE, pend - pstart);  // tokens in this tile
 
     const int tid = threadIdx.x, lane = tid & 31, w = tid >> 5, g = lane >> 2, t = lane & 3;
     const bool shared = e == a.E;
@@ -343,7 +347,7 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
         cp_wait_all();
         __syncthreads();
 #ifndef PM_NO_COMPUTE
-        compute_sb(W, f1, sq1, sq2, ssc, a.wstride, w, g, t, acc1);
+        compute_sb(W, f1, sq1, sq2, ssc, a.wstride, nvalid, w, g, t, acc1);
 #endif
         if (GU) {
             __syncthreads();
@@ -351,7 +355,7 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
             cp_wait_all();
             __syncthreads();
 #ifndef PM_NO_COMPUTE
-            compute_sb(W, f2, sq1, sq2, ssc, a.wstride, w, g, t, acc2);
+            compute_sb(W, f2, sq1, sq2, ssc, a.wstride, nvalid, w, g, t, acc2);
 #endif
         }
     }

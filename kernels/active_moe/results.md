@@ -42,6 +42,9 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | Per-token kernel, prefill, same session as the batched rows (baseline for #8) | 1244260 | kernel-moe |  |  | 157.2 |  |  | router in the kernel, one call per token, 2,397 tokens, 40 layers, 7 runs; 15,247 ms per pass |
 | 2026-11-20 | Batched prefill (#8), first version: synchronous loads | a03870e | kernel-moe |  |  | 752.7 (+378.8%) |  |  | counting sort + INT8 mma, 2,397 tokens, 40 layers, 7 runs (751.9 to 753.8); 3,184 ms per pass |
 | 2026-11-20 | Batched prefill (#8): cp.async staging, paired 32-value epilogue | 1244260 | kernel-moe |  |  | 1411.4 (+87.5%) |  |  | 2,397 tokens, 40 layers, 7 runs (1,408 to 1,413); 1,698 ms per pass; 9.0x the per-token kernel; 7.7% of INT8 tensor peak, 17.2% of bandwidth peak for the weights; not merged |
+| 2026-11-20 | #57 fixed-ratio second term, float2 scales, aligned smem loads | 4fdbfb2 | kernel-moe |  |  | 1570.9 (+11.3%) |  |  | batched MoE only, 2,397 tokens, 40 layers, 7 runs; 1,526 ms per pass; fixed-ratio alone measured 1,580.6 tok/s before the aligned loads (no gain from them) |
+| 2026-11-20 | #57 unroll group loops by 2 | 839bced | kernel-moe |  |  | 1601 (+1.9%) |  |  | 1,497 ms per pass, 7 runs; measured before the smem change below; double buffering skipped: no-load timing build 1,594 vs 1,683 ms, so loads cost at most 5% |
+| 2026-11-20 | #57 weight smem sized per launch (3 blocks per SM), shared expert own launch | 839bced | kernel-moe |  |  | 1792.8 (+12.0%) |  |  | 1,337 ms per pass, 7 runs; 1 block per SM measured 2,296 ms vs 1,504 ms at 2, so occupancy is the lever |
 <!-- progress:end -->
 
 ## Setup
