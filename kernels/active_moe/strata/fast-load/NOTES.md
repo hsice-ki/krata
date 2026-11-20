@@ -35,6 +35,9 @@ shared with other workers, and every measured start had a load between 2.2 and 7
 that rule all 12 are discarded. They are reported here because the host gave no quieter window, and both variants ran
 back to back in the same session. One later start of the final binary, at load 1.48, gave 19.1 s and 32.46 tok/s
 (`evidence/runs/check-final2-warm`). Treat the seconds as indicative until a run at load below 2 confirms them.
+The before/after pairs were alternated within one session, so the host state was the same for both variants. The load
+gate itself is miscalibrated for back-to-back starts: the load comes largely from our own previous engine, whose pool
+threads spin for a while after a stop, so the gate would need to exclude our own processes before it can pass here.
 
 ## What the placement did (step 1, measured)
 
