@@ -1,0 +1,5 @@
+== before 14:01:09
+ 14:01:09 up 19:29, 11 users,  load average: 8.28, 5.39, 4.91
+0, 210 MHz, 405 MHz, 6.44 W, 26, 264 MiB, 8192 MiB
+14501, /usr/bin/ptyxis, 43 MiB
+19689, /opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192, 34 MiB

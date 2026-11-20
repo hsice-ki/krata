@@ -1,0 +1,9 @@
+23bd6edb1e7edae6a72c78ff8c534fda *greedy-f-n0-base-r1.txt
+23bd6edb1e7edae6a72c78ff8c534fda *greedy-f-n0-base2-r1.txt
+30c703a36a23b0adf78f37a3696aae85 *greedy-f-n2-r1.txt
+23bd6edb1e7edae6a72c78ff8c534fda *greedy-sc-n0-r1.txt
+4c66530878da3138d0b8f19fc14c90a0 *greedy-sc-n1-r1.txt
+30c703a36a23b0adf78f37a3696aae85 *greedy-sc-n2-r1.txt
+23bd6edb1e7edae6a72c78ff8c534fda *greedy-f-n0-base-r2.txt
+23bd6edb1e7edae6a72c78ff8c534fda *greedy-f-n0-base2-r2.txt
+30c703a36a23b0adf78f37a3696aae85 *greedy-f-n2-r2.txt
