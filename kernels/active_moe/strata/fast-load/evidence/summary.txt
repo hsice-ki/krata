@@ -1,0 +1,20 @@
+run                           start_s    greedy_md5   decode   disk_MB  load1  fill_s  exit
+m-cold-base-153945              53.59  23bd6edb1e7e    32.58     22116   2.17       -  managed exit 0
+m-cold-base-154145              53.09  23bd6edb1e7e    32.48     22065   6.28       -  managed exit 0
+m-cold-base-154349              53.09  23bd6edb1e7e    32.36     22080   7.41       -  managed exit 0
+m-cold-final-154059             25.06  23bd6edb1e7e    32.39     22110   4.94       -  managed exit 0
+m-cold-final-154303             25.05  23bd6edb1e7e    32.50     22097   5.49       -  managed exit 0
+m-cold-final-154503             26.56  23bd6edb1e7e    32.44     22119   6.04       -  managed exit 0
+m-warm-base-154556              41.59  23bd6edb1e7e    32.49      8332   6.47       -  managed exit 0
+m-warm-base-154755              41.57  23bd6edb1e7e    32.52      7938   5.98       -  managed exit 0
+m-warm-base-154954              41.58  23bd6edb1e7e    32.73      7654   7.13       -  managed exit 0
+m-warm-final-154704             22.05  23bd6edb1e7e    32.52      9909   6.11       -  managed exit 0
+m-warm-final-154908             19.04  23bd6edb1e7e    32.53      7586   5.78       -  managed exit 0
+m-warm-final-155103             20.06  23bd6edb1e7e    32.57      8955   6.11       -  managed exit 0
+step1-timed-cold                40.56  23bd6edb1e7e    32.43     22052   1.00       -  managed exit 0
+step2-base-cold                 53.57  23bd6edb1e7e    32.52     22058   3.89       -  managed exit 0
+step2-fast-cold                 25.55  23bd6edb1e7e    33.55     22076   0.83   11.53  managed exit 0
+step2-thp-cold                  24.55  23bd6edb1e7e    32.28     22044   2.07   12.10  managed exit 0
+step3-ra-cold                   24.55  23bd6edb1e7e    32.49     21879   2.47   11.45  managed exit 0
+step3-fast-warm                 14.03  23bd6edb1e7e    32.32       194   5.16    2.12  managed exit 0
+check-final2-warm               19.06  23bd6edb1e7e    32.46      8014   1.48       -  managed exit 0
