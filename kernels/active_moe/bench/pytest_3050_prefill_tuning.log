@@ -1,0 +1,64 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- ~/megakernels/prototype/venv/bin/python
+cachedir: .pytest_cache
+rootdir: ~/krata-work/prefill-tuning/active_moe
+configfile: pytest.ini
+testpaths: .
+collecting ... collected 47 items
+
+test_active_moe.py::test_fused_matches_fp32_reference PASSED             [  2%]
+test_active_moe.py::test_router_in_kernel_matches_torch_route PASSED     [  4%]
+test_active_moe.py::test_router_ties_go_to_lower_index PASSED            [  6%]
+test_cpu.py::test_route_top_k_is_renormalized_and_in_range PASSED        [  8%]
+test_cpu.py::test_route_accepts_1d_shared_gate PASSED                    [ 10%]
+test_cpu.py::test_ref_moe_zero_weights_give_zero PASSED                  [ 12%]
+test_cpu.py::test_ref_moe_single_slot_matches_formula PASSED             [ 14%]
+test_cpu.py::test_ref_moe_bf16_close_to_fp32 PASSED                      [ 17%]
+test_cpu.py::test_unit_rms_rows_have_rms_one PASSED                      [ 19%]
+test_cpu.py::test_time_ms_returns_one_value_per_run_wall_clock PASSED    [ 21%]
+test_cpu.py::test_spread_median_min_max PASSED                           [ 23%]
+test_cpu.py::test_expert_bytes_counts_k_routed_and_whole_shared PASSED   [ 25%]
+test_cpu.py::test_model_shape_comes_from_gguf_metadata PASSED            [ 27%]
+test_cpu.py::test_correctness_layers_cover_first_middle_last_and_type_changes PASSED [ 29%]
+test_edge_cases.py::test_k1_matches_reference PASSED                     [ 31%]
+test_edge_cases.py::test_duplicate_ids_match_reference PASSED            [ 34%]
+test_edge_cases.py::test_all_ids_equal_matches_reference PASSED          [ 36%]
+test_iq_formats.py::test_type_matches_dequantized[Q8_0] PASSED           [ 38%]
+test_iq_formats.py::test_type_matches_dequantized[Q4_K] PASSED           [ 40%]
+test_iq_formats.py::test_type_matches_dequantized[Q5_K] PASSED           [ 42%]
+test_iq_formats.py::test_type_matches_dequantized[Q6_K] PASSED           [ 44%]
+test_iq_formats.py::test_type_matches_dequantized[IQ2_XS] PASSED         [ 46%]
+test_iq_formats.py::test_type_matches_dequantized[IQ3_XXS] PASSED        [ 48%]
+test_iq_formats.py::test_type_matches_dequantized[IQ3_S] PASSED          [ 51%]
+test_iq_formats.py::test_mixed_iq_and_q_banks PASSED                     [ 53%]
+test_iq_formats.py::test_bank_rejects_partial_block PASSED               [ 55%]
+test_prefill_mma.py::test_prefill_matches_per_token_on_gguf_layers PASSED [ 57%]
+test_prefill_mma.py::test_prefill_small_batches PASSED                   [ 59%]
+test_prefill_mma.py::test_prefill_bf16_fallback_matches_reference PASSED [ 61%]
+test_progress.py::test_delta_direction_and_threshold PASSED              [ 63%]
+test_progress.py::test_table_flags_regression_per_series PASSED          [ 65%]
+test_qwen36_gguf.py::test_quantized_matches_gguf_dequant PASSED          [ 68%]
+test_qwen36_gguf.py::test_id_flag PASSED                                 [ 70%]
+test_qwen36_gguf.py::test_router_in_kernel_matches_torch PASSED          [ 72%]
+test_qwen36_gguf.py::test_graph_decode_matches_eager PASSED              [ 74%]
+test_qwen36_real.py::test_real_layer_matches_fp32_hf_block[0] PASSED     [ 76%]
+test_qwen36_real.py::test_real_layer_matches_fp32_hf_block[20] PASSED    [ 78%]
+test_qwen36_real.py::test_real_layer_matches_fp32_hf_block[39] PASSED    [ 80%]
+test_rejects.py::test_bad_input_rejected[0] PASSED                       [ 82%]
+test_rejects.py::test_bad_input_rejected[1] PASSED                       [ 85%]
+test_rejects.py::test_bad_input_rejected[2] PASSED                       [ 87%]
+test_rejects.py::test_bad_input_rejected[3] PASSED                       [ 89%]
+test_rejects.py::test_bad_input_rejected[4] PASSED                       [ 91%]
+test_rejects.py::test_router_bad_input_rejected[0] PASSED                [ 93%]
+test_rejects.py::test_router_bad_input_rejected[1] PASSED                [ 95%]
+test_rejects.py::test_router_bad_input_rejected[2] PASSED                [ 97%]
+test_rejects.py::test_out_of_range_id_sets_device_flag PASSED            [100%]
+
+=============================== warnings summary ===============================
+test_qwen36_gguf.py::test_quantized_matches_gguf_dequant
+  ~/krata-work/prefill-tuning/active_moe/test_qwen36_gguf.py:88: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+    return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================== 47 passed, 1 warning in 62.15s (0:01:02) ===================
+EXIT 0
