@@ -1,0 +1,9 @@
+1795208022.369 start
+1795208022.369 lock_acquired
+1795208022.383 server_launched
+1795208041.439 server_ready
+1795208041.439 bench_start
+1795208059.004 bench_end
+1795208059.004 teardown_start
+1795208061.762 teardown_done
+1795208061.762 lock_released

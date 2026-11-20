@@ -1,0 +1,1 @@
+decode_tok_s 32.479 ttft_s 0.723 prompt_tokens 56 completion_tokens 256

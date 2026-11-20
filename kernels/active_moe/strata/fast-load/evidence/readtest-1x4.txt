@@ -1,0 +1,1 @@
+threads 1 chunk_mb 4: read 21.28 GiB in 12.6 s = 1.69 GiB/s
