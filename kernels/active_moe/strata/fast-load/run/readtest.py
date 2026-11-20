@@ -1,5 +1,7 @@
 """Cold-read throughput of the GGUF: evict it (fadvise DONTNEED), then read it all with N threads. usage: readtest.py N CHUNK_MB"""
-import os, sys, time
+import os
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 P = os.path.expanduser("~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf")
