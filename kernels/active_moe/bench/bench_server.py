@@ -1,15 +1,25 @@
-"""Decode benchmark for any OpenAI-compatible server (Strata, llama.cpp).
+"""Prefill and decode benchmark for any OpenAI-compatible server (Strata, llama.cpp).
 
-Same prompt, greedy, fixed output length. Reports time to first token and decode tokens/s
-measured from the first to the last streamed token.
+Decode: one fixed short prompt, greedy, 256 output tokens. Decode tokens/s is measured from the first
+to the last streamed token.
+Prefill: a long prompt (about 2,000 tokens) and 1 output token. Prefill tokens/s is the prompt's token
+count (from the server's usage report) divided by the time to the first token. Each prefill run starts
+with a unique line, so the server cannot reuse a cached prefix from an earlier run.
+
+Each test: one warm-up run, then the median of 3 runs.
+Usage: python3 bench_server.py http://127.0.0.1:8090 strata
 """
-import json, sys, time, urllib.request
+import json, sys, time, urllib.request, uuid
 
 URL, LABEL = sys.argv[1], sys.argv[2]
-RUNS, MAX_TOKENS = 3, 256
-PROMPT = ("Write a detailed technical explanation of how a mixture-of-experts transformer layer "
-          "routes each token to its experts, including the router, top-k selection, the shared "
-          "expert, and how the outputs are combined. Use several paragraphs.")
+RUNS, DECODE_TOKENS = 3, 256
+DECODE_PROMPT = ("Write a detailed technical explanation of how a mixture-of-experts transformer layer "
+                 "routes each token to its experts, including the router, top-k selection, the shared "
+                 "expert, and how the outputs are combined. Use several paragraphs.")
+PARAGRAPH = ("A mixture-of-experts layer keeps many feed-forward networks and sends each token to a few "
+             "of them. A small router scores every expert for the token, keeps the best scores, and "
+             "weights each chosen expert's output by its normalized score before adding them up. ")
+PREFILL_REPEATS = 45  # about 2,000 tokens with the chat template
 
 
 def model_id():
@@ -17,9 +27,10 @@ def model_id():
         return json.load(r)["data"][0]["id"]
 
 
-def run(model):
-    body = json.dumps({"model": model, "stream": True, "temperature": 0, "max_tokens": MAX_TOKENS,
-                       "messages": [{"role": "user", "content": PROMPT}],
+def run(model, prompt, max_tokens):
+    """Returns (time to first token, decode tokens/s, prompt tokens, completion tokens)."""
+    body = json.dumps({"model": model, "stream": True, "temperature": 0, "max_tokens": max_tokens,
+                       "messages": [{"role": "user", "content": prompt}],
                        "stream_options": {"include_usage": True},
                        "chat_template_kwargs": {"enable_thinking": False}}).encode()
     req = urllib.request.Request(URL + "/v1/chat/completions", body, {"Content-Type": "application/json"})
@@ -36,15 +47,30 @@ def run(model):
                 if delta.get("content") or delta.get("reasoning_content"):
                     now = time.perf_counter()
                     first = first or now; last = now; chunks += 1
-    n = (usage or {}).get("completion_tokens") or chunks
-    return first - t0, (n - 1) / (last - first), n
+    usage = usage or {}
+    n = usage.get("completion_tokens") or chunks
+    tps = (n - 1) / (last - first) if n > 1 and last > first else 0.0
+    return first - t0, tps, usage.get("prompt_tokens"), n
+
+
+def median(xs):
+    return sorted(xs)[len(xs) // 2]
+
+
+def prefill_prompt():
+    return f"Run id {uuid.uuid4().hex}.\n\n" + PARAGRAPH * PREFILL_REPEATS + "\nSummarize the text above in one sentence."
 
 
 model = model_id()
-run(model)  # warmup
-res = [run(model) for _ in range(RUNS)]
-ttft = sorted(r[0] for r in res)[RUNS // 2]
-tps = sorted(r[1] for r in res)[RUNS // 2]
-print(json.dumps({"engine": LABEL, "model": model, "tokens": res[0][2],
-                  "ttft_s": round(ttft, 3), "decode_tok_s": round(tps, 2),
-                  "runs_tok_s": [round(r[1], 2) for r in res]}))
+run(model, DECODE_PROMPT, DECODE_TOKENS)  # warm-up
+dec = [run(model, DECODE_PROMPT, DECODE_TOKENS) for _ in range(RUNS)]
+run(model, prefill_prompt(), 1)  # warm-up
+pre = [run(model, prefill_prompt(), 1) for _ in range(RUNS)]
+prompt_tokens = pre[0][2]
+print(json.dumps({"engine": LABEL, "model": model,
+                  "decode_tokens": dec[0][3], "decode_tok_s": round(median([r[1] for r in dec]), 2),
+                  "decode_runs_tok_s": [round(r[1], 2) for r in dec],
+                  "decode_ttft_s": round(median([r[0] for r in dec]), 3),
+                  "prefill_prompt_tokens": prompt_tokens,
+                  "prefill_tok_s": round(median([r[2] / r[0] for r in pre]), 1),
+                  "prefill_runs_tok_s": [round(r[2] / r[0], 1) for r in pre]}))
