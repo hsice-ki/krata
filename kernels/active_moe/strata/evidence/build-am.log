@@ -1,0 +1,33 @@
+[0/1] Re-running CMake...
+-- strata: compiled geometry flash_next (default)
+-- Strata: verify / batch windows hold up to 8 rows
+-- Strata: CUDA enabled, arch 86
+-- strata: pack/full/experts.bin absent - the expert arena load test is NOT registered
+-- Strata: no ggml in this build (own CPU pool, no MMQ, tests off)
+-- Strata: Strata's own prompt kernels and the FP16 path
+-- strata tests: OFF (STRATA_BUILD_TESTS=OFF)
+-- Configuring done (0.6s)
+-- Generating done (0.2s)
+-- Build files have been written to: /home/runner/krata-work/strata-prototype/Strata/build-unmod
+[1/5] Building CUDA object CMakeFiles/strata_qwen35.dir/src/qwen35/q36_active_moe.cu.o
+[2/5] Building CUDA object CMakeFiles/strata_qwen35.dir/src/qwen35/q36_engine.cu.o
+/home/runner/krata-work/strata-prototype/Strata/engine/src/qwen35/q36_engine.cu(1779): warning #550-D: variable "v" was set but never used
+                      float v[32], t[32];
+                            ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/runner/krata-work/strata-prototype/Strata/engine/src/qwen35/q36_engine.cu(2017): warning #177-D: variable "D" was declared but never referenced
+          const int HK = (int) g.ssm_k_heads, HV = (int) g.ssm_v_heads, D = (int) g.ssm_state_size;
+                                                                        ^
+
+/home/runner/krata-work/strata-prototype/Strata/engine/src/qwen35/q36_engine.cu(211): warning #177-D: function "<unnamed>::k_add" was declared but never referenced
+            void k_add(float* x, const float* y, int64_t n) {
+                 ^
+
+/home/runner/krata-work/strata-prototype/Strata/engine/src/qwen35/q36_engine.cu(245): warning #177-D: function "<unnamed>::k_gate_rows" was declared but never referenced
+            void k_gate_rows(float* sh, const float* gate, int n, int T) {
+                 ^
+
+[3/5] Linking CXX static library libstrata_qwen35.a
+[4/5] Linking CXX executable strata
