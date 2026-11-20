@@ -6,7 +6,7 @@ PY=$HOME/krata-work/strata-prototype/venv-strata/bin/python
 HW=$HOME/krata-work/layer-major-prefill/run
 W=$HOME/krata-work/layer-major-prefill
 mkdir -p "$OUT"
-$PY $HW/cfg.py "$BIN" "$PORT" "$OUT/engine.log" "$OUT/cfg.json" || exit 1
+$PY $HW/${CFGPY:-cfg.py} "$BIN" "$PORT" "$OUT/engine.log" "$OUT/cfg.json" || exit 1
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 STRATA_NUMA_POOL=0
 cd $W/Strata/terminal || exit 1
 exec numactl --cpunodebind=0 --membind=0 $PY serve/server.py --engine strata --config "$OUT/cfg.json" --port "$PORT"
