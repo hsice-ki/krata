@@ -82,3 +82,23 @@ decode-time saving was not split out by path, so the union effect is not measure
 Use `--mtp 2` as the decode baseline for this card in the next whole-model rows (about 18 to 30% faster on the
 four prompts here, with acceptance 54 to 80%). Check greedy text equality and prefill before making it the
 default.
+
+## Follow-up (issue #60 part 2)
+
+Session 3 on the same build, 7 runs per number, GPU 0 lock per server run. Raw: [`bench/mtp/raw/followup/`](bench/mtp/raw/followup/).
+Scripts: `bench/mtp/mtp_full.py` (greedy texts, decode, prefill, long output) and `bench/mtp/mtp_session.sh`.
+
+- **Greedy text.** The non-streamed greedy completion of each of the four prompts (256 tokens) is byte-identical
+  between MTP off and `--mtp 1`, `2`, `3`, `4`. Speculative decoding is exact in this build.
+- **Depths 1 and 3** (bench and code prompts, 7 runs, same session as the off baseline): see the table in
+  `results.md`. Depth 1 is fastest on the benchmark prompt (29.3 tok/s, acceptance 72%). Depth 4 is fastest on code (35.8 tok/s).
+- **Prefill** (2,393 to 2,398 prompt tokens, 7 runs, one output token): off 149.5 tok/s, `--mtp 2` 145.0, `--mtp 4` 145.1.
+  Prefill is about 3% slower with MTP on. Depths 1 and 3 were not run for prefill.
+- **Long output** (1,024 tokens, a story prompt that does not end early): off 23.54 tok/s, `--mtp 2` 27.14 tok/s
+  (+15%), acceptance 56.8%.
+- The first two long prompts stopped at 560 and 851 tokens (end of text) and are kept under `raw/followup/discarded/`.
+  They are not in the table.
+
+Session-to-session spread: the MTP-off baseline was 24.21 and 24.64 in session 1 and 2, and 24.25 in session 3. The
+`--mtp 2` benchmark-prompt number was 28.49 in session 1 and 27.44 in session 3. Differences below about 3% are not
+meaningful.
