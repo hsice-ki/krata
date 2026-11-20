@@ -10,6 +10,9 @@ sections; the RTX 3060 has its own section and covers the kernel only):
 
 Raw output for every number here is in [`bench/`](bench/).
 
+Where a whole-model decode token spends its time (per-token split for llama.cpp and Strata, PCIe and CPU bandwidth,
+routing skew, ranked next steps): [profile.md](profile.md) (issue #55, step 1).
+
 ## Progress
 
 <!-- progress:start -->

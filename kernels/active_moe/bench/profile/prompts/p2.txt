@@ -1,0 +1,7 @@
+<|im_start|>user
+Solve step by step: a train leaves station A at 15:00 at 60 km/h. A second train leaves station B, 300 km away, at 15:30 at 80 km/h towards A. When and where do they meet? Then check the answer.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
