@@ -1,0 +1,23 @@
+{"device": "NVIDIA GeForce RTX 3050", "sms": 20, "max_clock_mhz": 1845}
+{"unit": "tensor", "test": "fp16_fp32acc", "tops": 18.887, "ms": 18.1924}
+{"unit": "tensor", "test": "fp16_fp16acc", "tops": 41.311, "ms": 8.3173}
+{"unit": "tensor", "test": "bf16_fp32acc", "tops": 20.677, "ms": 16.6173}
+{"unit": "tensor", "test": "tf32", "tops": 10.341, "ms": 16.6133}
+{"unit": "tensor", "test": "int8", "tops": 82.596, "ms": 8.3200}
+{"unit": "tensor", "test": "int4", "tops": 165.211, "ms": 8.3190}
+{"unit": "tensor", "test": "sparse_fp16_fp32acc", "tops": 41.347, "ms": 16.6202}
+{"unit": "tensor", "test": "sparse_int8", "tops": 165.029, "ms": 8.3282}
+{"unit": "tensor", "test": "sparse_int4", "tops": 330.017, "ms": 8.3292}
+{"unit": "cuda_core", "test": "fp32_ffma", "tops": 9.892, "ms": 1.0854}
+{"unit": "cuda_core", "test": "fp16_hfma2", "tops": 10.295, "ms": 2.0859}
+{"unit": "cuda_core", "test": "fp64_dfma", "tops": 0.160, "ms": 4.2025}
+{"unit": "cuda_core", "test": "int8_dp4a", "tops": 20.622, "ms": 2.0827}
+{"device": "NVIDIA GeForce RTX 3050", "torch": "2.11.0+cu128"}
+{"unit": "cublas", "test": "fp16", "n": 8192, "tops": 20.439}
+{"unit": "cublas", "test": "bf16", "n": 8192, "tops": 20.429}
+{"unit": "cublas", "test": "tf32", "n": 8192, "tops": 10.196}
+{"unit": "cublas", "test": "fp32", "n": 8192, "tops": 6.271}
+{"unit": "cublas", "test": "int8", "n": 8192, "tops": 20.021}
+{"unit": "cublas", "test": "fp64", "n": 4096, "tops": 0.138}
+{"unit": "cublas", "test": "sparse_fp16", "n": 8192, "tops": 18.041}
+{"unit": "cublas", "test": "sparse_int8", "n": 8192, "error": "SparseSemiStructuredTensorCUSPARSELT only supports a specific set of operations, can't perform requested op (_int_mm.default)"}
