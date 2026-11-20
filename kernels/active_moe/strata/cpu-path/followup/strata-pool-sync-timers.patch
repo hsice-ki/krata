@@ -1,0 +1,45 @@
+diff --git a/engine/include/strata/kernels/cpu/pool.hpp b/engine/include/strata/kernels/cpu/pool.hpp
+index 64c4a6c..492a76d 100644
+--- a/engine/include/strata/kernels/cpu/pool.hpp
++++ b/engine/include/strata/kernels/cpu/pool.hpp
+@@ -252,6 +252,9 @@ public:
+     static constexpr int kMaxSplitMulti = 96;
+     /// run_split_multi's phases, accumulated ms: gate/up rows, the intermediate quantization, down rows.
+     double ms_multi_gu = 0, ms_multi_q = 0, ms_multi_down = 0;
++    /// STRATA_POOL_SYNC=1: per run_phase (mode 5 = gate/up, 6 = down): [0] wait for the workers to park before, [1] the
++    /// work (host drain and the wait for `done`), [2] wait for the re-park after. ms, summed.
++    double sync_ms[2][3] = {{0, 0, 0}, {0, 0, 0}};
+     int64_t multi_bytes = 0;
+ 
+     /// Total `_mm_pause` iterations spent waiting, over all workers, is no longer counted - see the note on the
+diff --git a/engine/src/kernels/cpu/pool.cpp b/engine/src/kernels/cpu/pool.cpp
+index f83f003..029d437 100644
+--- a/engine/src/kernels/cpu/pool.cpp
++++ b/engine/src/kernels/cpu/pool.cpp
+@@ -1274,13 +1274,26 @@ void ExpertPool::drain(int id, ExpertScratch& scratch, uint32_t epoch) {
+ }
+ 
+ void ExpertPool::run_phase(int mode, int n_tasks) {
++    static const bool sync_timing = std::getenv("STRATA_POOL_SYNC") != nullptr;
++    const auto p0 = std::chrono::steady_clock::now();
+     wait_parked("before a phase");
++    const auto p1 = std::chrono::steady_clock::now();
+     mode_ = mode;
+     njobs_ = n_tasks;
+     const uint32_t e = begin_batch(n_tasks);
+     if (host_works_) drain(-1, host_scratch_, e);
+     wait_done(n_tasks);
++    const auto p2 = std::chrono::steady_clock::now();
+     wait_parked("after a phase");
++    const auto p3 = std::chrono::steady_clock::now();
++    if (sync_timing && (mode == 5 || mode == 6)) {
++        auto ms = [](std::chrono::steady_clock::time_point x, std::chrono::steady_clock::time_point y) {
++            return std::chrono::duration<double, std::milli>(y - x).count();
++        };
++        sync_ms[mode - 5][0] += ms(p0, p1);
++        sync_ms[mode - 5][1] += ms(p1, p2);
++        sync_ms[mode - 5][2] += ms(p2, p3);
++    }
+     // Each slice's stamp is stored after its last `done` increment, so `wait_done` can return before it lands; the
+     // thread that stored it has parked again since (it left the park to claim), and that re-park is what the wait
+     // above acquired.  So the stamps are read here, not in `wait_done`.
