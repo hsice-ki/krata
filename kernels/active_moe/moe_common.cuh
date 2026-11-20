@@ -47,114 +47,195 @@ __device__ __forceinline__ void scale_min_k4(int j, const uint8_t* q, int& sc, i
     else { sc = (q[j + 4] & 0xF) | ((q[j - 4] >> 6) << 4); m = (q[j + 4] >> 4) | ((q[j] >> 6) << 4); }
 }
 
+// Activations of one matrix product. Bf16 rows read xs (fp32). Quantized rows read two int8 terms per
+// value, x ~= xq * xd[b] + xr * xd2[b] for block b of 32 values: xq is the value rounded to int8 with
+// scale amax / 127, xr the rounding residual with its own scale. One term alone gives about 1e-2 relative
+// error on real activations; the second term brings it to about 1e-4 and still uses __dp4a.
+struct Vec {
+    const float* xs;
+    const int8_t* xq;
+    const int8_t* xr;
+    const float* xd;
+    const float* xd2;
+};
+
+__device__ __forceinline__ float warp_max(float v) {
+    #pragma unroll
+    for (int o = 16; o > 0; o >>= 1) v = fmaxf(v, __shfl_xor_sync(0xffffffffu, v, o));
+    return v;
+}
+
+// Quantize n fp32 values (n a multiple of 32) in shared memory into the two int8 terms, per block of 32.
+// Every thread of the block calls it; the caller syncs before reading xq, xr, xd or xd2.
+__device__ void quantize_smem(const float* xs, int8_t* xq, int8_t* xr, float* xd, float* xd2, int n) {
+    const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+    for (int b = warp; b < (n >> 5); b += WARPS) {
+        const float v = xs[32 * b + lane];
+        const float amax = warp_max(fabsf(v));
+        const float inv = amax > 0.f ? 127.f / amax : 0.f;
+        const int q1 = __float2int_rn(v * inv);
+        const float r = v - q1 * (amax * (1.f / 127.f));
+        const float amax2 = warp_max(fabsf(r));
+        const float inv2 = amax2 > 0.f ? 127.f / amax2 : 0.f;
+        xq[32 * b + lane] = (int8_t)q1;
+        xr[32 * b + lane] = (int8_t)__float2int_rn(r * inv2);
+        if (lane == 0) {
+            xd[b] = amax * (1.f / 127.f);
+            xd2[b] = amax2 * (1.f / 127.f);
+        }
+    }
+}
+
+// 16 bytes at a 16-byte aligned address, and at a 2-byte aligned address (two halfword loads each).
+__device__ __forceinline__ uint4 ld16a(const uint8_t* p) { return *reinterpret_cast<const uint4*>(p); }
+__device__ __forceinline__ uint4 ld16u(const uint8_t* p) {
+    const uint16_t* h = reinterpret_cast<const uint16_t*>(p);
+    return make_uint4((unsigned)h[0] | ((unsigned)h[1] << 16), (unsigned)h[2] | ((unsigned)h[3] << 16),
+                      (unsigned)h[4] | ((unsigned)h[5] << 16), (unsigned)h[6] | ((unsigned)h[7] << 16));
+}
+
+// Int8 dot product of 16 packed values with 16 packed values.
+__device__ __forceinline__ int dp16(uint4 w, uint4 x) {
+    return __dp4a((int)w.x, (int)x.x, __dp4a((int)w.y, (int)x.y, __dp4a((int)w.z, (int)x.z, __dp4a((int)w.w, (int)x.w, 0))));
+}
+
 // Warp-wide dot of a bf16 row (length n, even) with fp32 xs in shared memory.
 // Two bf16 values per block, read as bf162 pairs with fp32 accumulation.
 struct Bf16Fmt {
     static constexpr int type = T_BF16, bytes = 4, elems = 2;
-    __device__ static float dot_row(const uint8_t* row, const float* xs, int n, int lane) {
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
         const __nv_bfloat162* r2 = reinterpret_cast<const __nv_bfloat162*>(row);
         float acc = 0.f;
         for (int k2 = lane; k2 < (n >> 1); k2 += 32) {
             float2 w = __bfloat1622float2(r2[k2]);
-            acc += w.x * xs[2 * k2] + w.y * xs[2 * k2 + 1];
+            acc += w.x * v.xs[2 * k2] + w.y * v.xs[2 * k2 + 1];
         }
         return warp_sum(acc);
     }
 };
 
-// Warp-wide dot of a quantized row (length n, multiple of 256) with fp32 xs in shared memory.
-// Lane L takes elements [8L, 8L+8) of every 256-element chunk, through F::dot8.
+// Warp-wide dot of a quantized row (length n, multiple of 256 for K-quants) with the int8 activations.
+// A unit is 32 weights; lane L takes units L, L+32, ... F::unit returns the partial dot product of one unit.
 template <class F>
-__device__ float quant_dot_row(const uint8_t* row, const float* xs, int n, int lane) {
-    const int e = lane * 8;
+__device__ float quant_dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
     float acc = 0.f;
-    for (int c = 0; c < (n >> 8); c++) acc += F::dot8(row, c, e, xs + c * 256 + e);
+    for (int u = lane; u < (n >> 5); u += 32) acc += F::unit(row, u, v);
     return warp_sum(acc);
 }
 
+// One 16-value group of a unit: the weights are packed nibbles or bits in w (4 words), the activations
+// are the 16 values at element e (int8 terms xq and xr). Returns sum over the group of q * x and of x,
+// with x = xq * xd + xr * xd2 for the 32-block that holds e.
+struct Group {
+    float dot, sum;  // sum of q * x and of x
+};
+__device__ __forceinline__ Group group_dot(const uint32_t* w, const Vec& v, int e) {
+    const int* x1 = reinterpret_cast<const int*>(v.xq + e);
+    const int* x2 = reinterpret_cast<const int*>(v.xr + e);
+    int d1 = 0, d2 = 0, s1 = 0, s2 = 0;
+    #pragma unroll
+    for (int k = 0; k < 4; k++) {
+        d1 = __dp4a((int)w[k], x1[k], d1);
+        d2 = __dp4a((int)w[k], x2[k], d2);
+        s1 = __dp4a(x1[k], 0x01010101, s1);
+        s2 = __dp4a(x2[k], 0x01010101, s2);
+    }
+    const float a = v.xd[e >> 5], b = v.xd2[e >> 5];
+    return Group{a * d1 + b * d2, a * s1 + b * s2};
+}
+
 // Q4_K (type 12, 144-byte blocks) and Q5_K (type 13, 176-byte blocks).
-// dot8: the 8 weights at elements [e, e+8) of chunk `chunk` of a row, with xs[0..8).
-// e is a multiple of 8, so the 8 weights never straddle a sub-block.
+// Unit u of a row: chunk c = u >> 3 (256 values) and t = u & 7. g = t >> 1: sub-blocks 2g and 2g+1 share the
+// 32 packed bytes qs[32g..32g+32). h = t & 1: bytes 16h..16h+16. The 16 bytes give 16 low-nibble weights of
+// sub-block 2g and 16 high-nibble weights of sub-block 2g+1.
 template <int Type>
 struct KQuant {
     static constexpr int type = Type, bytes = Type == T_Q4_K ? 144 : 176, elems = 256;
-    __device__ static float dot8(const uint8_t* row, int chunk, int e, const float* xs) {
-        float acc = 0.f;
-        const uint8_t* b = row + (size_t)chunk * bytes;
+    __device__ static float unit(const uint8_t* row, int u, const Vec& v) {
+        const int c = u >> 3, t = u & 7, g = t >> 1, h = t & 1;
+        const uint8_t* b = row + (size_t)c * bytes;
         const float d = h2f(b), dmin = h2f(b + 2);
-        const int g = e >> 6, hi = (e & 63) >= 32, l = e & 31;
-        int s, m;
-        scale_min_k4(2 * g + hi, b + 4, s, m);
-        const float ds = d * s, dm = dmin * m;
-        // blocks and rows are 16-byte multiples, so these 8-byte loads are aligned
-        const uint2 q8 = *reinterpret_cast<const uint2*>(b + (Type == T_Q4_K ? 16 : 48) + 32 * g + l);
-        const uint8_t* qb = reinterpret_cast<const uint8_t*>(&q8);
-        if (Type == T_Q4_K) {
-            #pragma unroll
-            for (int k = 0; k < 8; k++) acc += (ds * (hi ? qb[k] >> 4 : qb[k] & 0xF) - dm) * xs[k];
-        } else {
-            const uint2 h8 = *reinterpret_cast<const uint2*>(b + 16 + l);
-            const uint8_t* hb = reinterpret_cast<const uint8_t*>(&h8);
-            const int hbit = 1 << (2 * g + hi);
-            #pragma unroll
-            for (int k = 0; k < 8; k++) {
-                const int q = (hi ? qb[k] >> 4 : qb[k] & 0xF) + ((hb[k] & hbit) ? 16 : 0);
-                acc += (ds * q - dm) * xs[k];
+        int slo, mlo, shi, mhi;
+        scale_min_k4(2 * g, b + 4, slo, mlo);
+        scale_min_k4(2 * g + 1, b + 4, shi, mhi);
+        const uint4 qs = ld16a(b + (Type == T_Q4_K ? 16 : 48) + 32 * g + 16 * h);
+        const uint4 qh = Type == T_Q5_K ? ld16a(b + 16 + 16 * h) : make_uint4(0, 0, 0, 0);
+        const uint32_t* qw = reinterpret_cast<const uint32_t*>(&qs);
+        const uint32_t* hw = reinterpret_cast<const uint32_t*>(&qh);
+        uint32_t lo[4], hi[4];
+        #pragma unroll
+        for (int k = 0; k < 4; k++) {
+            lo[k] = qw[k] & 0x0F0F0F0Fu;
+            hi[k] = (qw[k] >> 4) & 0x0F0F0F0Fu;
+            if (Type == T_Q5_K) {
+                lo[k] |= ((hw[k] >> (2 * g)) & 0x01010101u) << 4;
+                hi[k] |= ((hw[k] >> (2 * g + 1)) & 0x01010101u) << 4;
             }
         }
-        return acc;
+        const int E = c * 256 + 64 * g + 16 * h;  // first element of the low group; the high group is E + 32
+        const Group gl = group_dot(lo, v, E), gh = group_dot(hi, v, E + 32);
+        // weight = (d * sc) * q - (dmin * m) for each sub-block
+        return (d * slo) * gl.dot - (dmin * mlo) * gl.sum + (d * shi) * gh.dot - (dmin * mhi) * gh.sum;
     }
-    __device__ static float dot_row(const uint8_t* row, const float* xs, int n, int lane) {
-        return quant_dot_row<KQuant>(row, xs, n, lane);
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
+        return quant_dot_row<KQuant>(row, v, n, lane);
     }
 };
 using Q4_KFmt = KQuant<T_Q4_K>;
 using Q5_KFmt = KQuant<T_Q5_K>;
 
-// Q6_K (type 14, 210-byte blocks). Byte loads only: the blocks are not 16-byte multiples.
+// Q6_K (type 14, 210-byte blocks, so only 2-byte aligned loads). Unit u: chunk c = u >> 3, t = u & 7:
+// half n = t >> 2 (128 values), j = (t >> 1) & 1, h = t & 1. ql[64n+32j+16h..) gives the low nibbles of
+// values 128n+32j+16h+i (scale 8n+2j+h, high bits at shift 2j) and the high nibbles of the values 64 later
+// (scale 8n+2j+4+h, high bits at shift 2j+4). Values are 6-bit, so the weight is d*sc*(q - 32).
 struct Q6_KFmt {
     static constexpr int type = T_Q6_K, bytes = 210, elems = 256;
-    __device__ static float dot8(const uint8_t* row, int chunk, int e, const float* xs) {
-        float acc = 0.f;
-        const uint8_t* b = row + (size_t)chunk * bytes;
+    __device__ static float unit(const uint8_t* row, int u, const Vec& v) {
+        const int c = u >> 3, t = u & 7, n = t >> 2, j = (t >> 1) & 1, h = t & 1;
+        const uint8_t* b = row + (size_t)c * bytes;
         const float d = h2f(b + 208);
-        const int n = e >> 7, r = e & 127, k4 = r >> 5, l = r & 31;
-        const float dsc = d * reinterpret_cast<const int8_t*>(b + 192)[8 * n + (l >> 4) + 2 * k4];
-        const uint8_t* ql = b + 64 * n + ((k4 & 1) ? 32 : 0) + l;
-        const uint8_t* qh = b + 128 + 32 * n + l;
+        const int8_t* sc = reinterpret_cast<const int8_t*>(b + 192);
+        const uint4 ql = ld16u(b + 64 * n + 32 * j + 16 * h);
+        const uint4 qh = ld16u(b + 128 + 32 * n + 16 * h);
+        const uint32_t* qlw = reinterpret_cast<const uint32_t*>(&ql);
+        const uint32_t* qhw = reinterpret_cast<const uint32_t*>(&qh);
+        uint32_t lo[4], hi[4];
         #pragma unroll
-        for (int k = 0; k < 8; k++) {
-            const int lo = (k4 >= 2) ? (ql[k] >> 4) : (ql[k] & 0xF);
-            acc += dsc * ((lo | (((qh[k] >> (2 * k4)) & 3) << 4)) - 32) * xs[k];
+        for (int k = 0; k < 4; k++) {
+            lo[k] = (qlw[k] & 0x0F0F0F0Fu) | (((qhw[k] >> (2 * j)) & 0x03030303u) << 4);
+            hi[k] = ((qlw[k] >> 4) & 0x0F0F0F0Fu) | (((qhw[k] >> (2 * j + 4)) & 0x03030303u) << 4);
         }
-        return acc;
+        const int E = c * 256 + 128 * n + 32 * j + 16 * h;
+        const Group gl = group_dot(lo, v, E), gh = group_dot(hi, v, E + 64);
+        return d * sc[8 * n + 2 * j + h] * (gl.dot - 32.f * gl.sum) + d * sc[8 * n + 2 * j + 4 + h] * (gh.dot - 32.f * gh.sum);
     }
-    __device__ static float dot_row(const uint8_t* row, const float* xs, int n, int lane) {
-        return quant_dot_row<Q6_KFmt>(row, xs, n, lane);
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
+        return quant_dot_row<Q6_KFmt>(row, v, n, lane);
     }
 };
 
-// Q8_0 (type 8, 34-byte blocks of 32 values). A 256-element chunk is 8 blocks.
+// Q8_0 (type 8, 34-byte blocks of 32 values): unit u is block u, which is also activation block u.
 struct Q8_0Fmt {
     static constexpr int type = T_Q8_0, bytes = 34, elems = 32;
-    __device__ static float dot8(const uint8_t* row, int chunk, int e, const float* xs) {
-        float acc = 0.f;
-        const uint8_t* b = row + (size_t)(chunk * 8 + (e >> 5)) * bytes;
-        const float d = h2f(b);
-        const int8_t* q = reinterpret_cast<const int8_t*>(b + 2 + (e & 31));
-        #pragma unroll
-        for (int k = 0; k < 8; k++) acc += d * q[k] * xs[k];
-        return acc;
+    __device__ static float unit(const uint8_t* row, int u, const Vec& v) {
+        const uint8_t* b = row + (size_t)u * bytes;
+        const uint4 q0 = ld16u(b + 2), q1 = ld16u(b + 18);
+        const uint4 x0 = *reinterpret_cast<const uint4*>(v.xq + 32 * u);
+        const uint4 x1 = *reinterpret_cast<const uint4*>(v.xq + 32 * u + 16);
+        const uint4 r0 = *reinterpret_cast<const uint4*>(v.xr + 32 * u);
+        const uint4 r1 = *reinterpret_cast<const uint4*>(v.xr + 32 * u + 16);
+        const float a = v.xd[u], bb = v.xd2[u];
+        return h2f(b) * (a * (float)(dp16(q0, x0) + dp16(q1, x1)) + bb * (float)(dp16(q0, r0) + dp16(q1, r1)));
     }
-    __device__ static float dot_row(const uint8_t* row, const float* xs, int n, int lane) {
-        return quant_dot_row<Q8_0Fmt>(row, xs, n, lane);
+    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane) {
+        return quant_dot_row<Q8_0Fmt>(row, v, n, lane);
     }
 };
 
 // Any other type id. Rejected by the host checks; never reached on the device.
 struct NoFmt {
     static constexpr int type = -1, bytes = 0, elems = 1;
-    __device__ static float dot_row(const uint8_t*, const float*, int, int) { return 0.f; }
+    __device__ static float dot_row(const uint8_t*, const Vec&, int, int) { return 0.f; }
 };
 
 // The one table of row formats. Adding a format means one struct and one case here.
@@ -177,8 +258,8 @@ struct InfoOp {
     }
 };
 struct RowDot {
-    const uint8_t* row; const float* xs; int n, lane;
-    template <class F> __device__ float operator()(F) const { return F::dot_row(row, xs, n, lane); }
+    const uint8_t* row; Vec v; int n, lane;
+    template <class F> __device__ float operator()(F) const { return F::dot_row(row, v, n, lane); }
 };
 
 // One matrix as the kernel sees it: row r of expert e starts at p + e * expert_stride + r * row_stride.
@@ -188,8 +269,8 @@ struct Mat {
     int type;
 };
 
-__device__ __forceinline__ float row_dot(const Mat& m, int expert, int r, const float* xs, int n, int lane) {
-    return visit_format(m.type, RowDot{m.p + expert * m.expert_stride + r * m.row_stride, xs, n, lane});
+__device__ __forceinline__ float row_dot(const Mat& m, int expert, int r, const Vec& v, int n, int lane) {
+    return visit_format(m.type, RowDot{m.p + expert * m.expert_stride + r * m.row_stride, v, n, lane});
 }
 
 struct Params {
@@ -201,12 +282,18 @@ struct Params {
     float* act;              // [(K+1)*I] scratch
     float* y;                // [H]
     int K, H, I, E;
+    int nf;                  // shared-memory activation slots: max(H, (K+1)*I)
 };
 
 __global__ void __launch_bounds__(THREADS)
 moe_fused(const Params p) {
     cg::grid_group grid = cg::this_grid();
-    extern __shared__ float smem[];
+    // Shared memory: p.nf fp32 activations, then two p.nf int8 terms, then two fp32 scales per 32 values.
+    extern __shared__ __align__(16) float smem[];
+    int8_t* xq = reinterpret_cast<int8_t*>(smem + p.nf);
+    int8_t* xr = xq + p.nf;
+    float* xd = reinterpret_cast<float*>(xr + p.nf);
+    float* xd2 = xd + (p.nf >> 5);
     const int lane = threadIdx.x & 31;
     const int warp = threadIdx.x >> 5;
     const int gw = blockIdx.x * WARPS + warp;
@@ -215,6 +302,9 @@ moe_fused(const Params p) {
 
     for (int k = threadIdx.x; k < p.H; k += THREADS) smem[k] = p.x[k];
     __syncthreads();
+    quantize_smem(smem, xq, xr, xd, xd2, p.H);
+    __syncthreads();
+    const Vec xv{smem, xq, xr, xd, xd2};
 
     // Phase A: gate/up for every active slot, fused SiLU*mul.
     for (int u = gw; u < S * p.I; u += nw) {
@@ -227,8 +317,8 @@ moe_fused(const Params p) {
         }
         const Mat& G = routed ? p.gate : p.sgate;
         const Mat& U = routed ? p.up : p.sup;
-        const float g  = row_dot(G, e, i, smem, p.H, lane);
-        const float up = row_dot(U, e, i, smem, p.H, lane);
+        const float g  = row_dot(G, e, i, xv, p.H, lane);
+        const float up = row_dot(U, e, i, xv, p.H, lane);
         if (lane == 0) p.act[u] = (g / (1.f + __expf(-g))) * up;
     }
     grid.sync();
@@ -236,13 +326,16 @@ moe_fused(const Params p) {
     // Phase C: down projection of all slots, weighted sum, one output row per warp.
     for (int k = threadIdx.x; k < S * p.I; k += THREADS) smem[k] = p.act[k];
     __syncthreads();
+    quantize_smem(smem, xq, xr, xd, xd2, S * p.I);
+    __syncthreads();
     for (int j = gw; j < p.H; j += nw) {
         float acc = 0.f;
         for (int s = 0; s < S; s++) {
             const bool routed = s < p.K;
             const Mat& D = routed ? p.down : p.sdown;
             const int e = routed ? min(max(p.ids[s], 0), p.E - 1) : 0;  // range was checked in phase A
-            acc += p.wts[s] * row_dot(D, e, j, smem + s * p.I, p.I, lane);
+            const Vec vs{smem + s * p.I, xq + s * p.I, xr + s * p.I, xd + s * (p.I >> 5), xd2 + s * (p.I >> 5)};
+            acc += p.wts[s] * row_dot(D, e, j, vs, p.I, lane);
         }
         if (lane == 0) p.y[j] = acc;
     }
@@ -313,7 +406,7 @@ inline int cooperative_grid(int dev, size_t smem, int64_t smem64, int64_t K, int
     int max_optin = 0, sms = 0, bpsm = 0;
     C10_CUDA_CHECK(cudaDeviceGetAttribute(&max_optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev));
     TORCH_CHECK(smem64 <= max_optin, "active_moe: K=", K, " and I=", I, " need ", smem64,
-                " bytes of dynamic shared memory (max(H, (K+1)*I) fp32 values), but this device allows ",
+                " bytes of dynamic shared memory (max(H, (K+1)*I) activation slots, see moe_fused), but this device allows ",
                 max_optin, " per block; reduce K or I");
     C10_CUDA_CHECK(cudaFuncSetAttribute(moe_fused, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
     C10_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
@@ -368,10 +461,13 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     }
     checked_int(H, "H");
     checked_int(I, "I");
+    TORCH_CHECK(H % 32 == 0 && I % 32 == 0, "H and I must be multiples of 32 (int8 activation blocks), got ", H, " and ", I);
     const int Ei = checked_int(E, "E");
     // ids are range-checked on the device (g_moe_err), so the forward path never waits for the GPU.
 
-    const int64_t smem64 = std::max(H, (K + 1) * I) * (int64_t)sizeof(float);
+    // per activation slot: fp32 value, two int8 terms, and two fp32 scales per 32 values
+    const int64_t nf = std::max(H, (K + 1) * I);
+    const int64_t smem64 = nf * 4 + nf * 2 + (nf / 32) * 8;
     int dev;
     C10_CUDA_CHECK(cudaGetDevice(&dev));
     const size_t smem = (size_t)smem64;
@@ -388,7 +484,7 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     p.x = x.data_ptr<float>();
     p.act = act.data_ptr<float>();
     p.y = y.data_ptr<float>();
-    p.K = (int)K; p.H = (int)H; p.I = (int)I; p.E = Ei;
+    p.K = (int)K; p.H = (int)H; p.I = (int)I; p.E = Ei; p.nf = (int)nf;
 
     void* args[] = {(void*)&p};
     C10_CUDA_CHECK(cudaLaunchCooperativeKernel((void*)moe_fused, dim3(grid), dim3(THREADS), args, smem,
