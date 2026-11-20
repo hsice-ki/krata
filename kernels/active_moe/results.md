@@ -1,0 +1,146 @@
+# Results: Qwen3.6-35B-A3B on an RTX 3050
+
+Prefill and decode measurements for three things running the same model file on the same card:
+
+- **Strata**, the whole model, started natively with `strata launch`.
+- **llama.cpp**, the whole model, started with `llama serve`.
+- **The fused kernel** from this folder ([writeup](writeup.md)). It computes the MoE block only, so its rows
+  are the MoE part of a token, not a whole-model speed. Read them with that in mind.
+
+Raw output for every number here is in [`bench/`](bench/).
+
+## Setup
+
+| | |
+| --- | --- |
+| GPU | RTX 3050, 8 GB GDDR6, sm_86. About 240 MB is held by the desktop. |
+| Host | 2 × Xeon E5-2650 v4 (48 threads), 60 GB RAM, NVIDIA driver 580.196.07 |
+| Model | `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` (Unsloth, 22.9 GB). Routed experts: gate and up Q4_K, down Q5_K or Q6_K. Shared expert Q8_0. |
+| Strata | 0.2.13.1, engine 0.1.59. Preset `q36-3050`: `--gpu 0 --context 4k --kv q4_0 --drafting off --mtp off --vision off --parallel 1` |
+| llama.cpp | build 12375 (`9d25e0014`): `-ngl 99 --n-cpu-moe 30 -c 4096 -fa on --parallel 1` |
+| Kernel | `active_moe_q.cu`, built with CUDA 12.8 for sm_86 |
+
+Protocol for all three: one warm-up pass, then the median of 3 passes. Greedy sampling, thinking off,
+speculative decoding off.
+
+- **Decode:** 256 output tokens after a short prompt. Speed is measured from the first to the last token.
+- **Prefill:** a prompt of 2,397 tokens (2,396 for llama.cpp, from its own tokenizer count) and 1 output token.
+  Speed is prompt tokens divided by the time to the first token. Each server run starts with a unique line,
+  so no run can reuse a cached prefix.
+
+## Peak bandwidth of the card
+
+| | GB/s | % of peak |
+| --- | ---: | ---: |
+| Theoretical peak: 7001 MHz memory clock × 2 transfers × 128-bit bus | 224.0 | 100 |
+| Measured: device-to-device copy of 512 MB (read plus write) | 207.5 | 92.6 |
+
+[`bench/bw_peak.py`](bench/bw_peak.py) reads the clock and bus width from the CUDA runtime and runs the copy test.
+The copy result is the practical ceiling for a kernel that only streams memory.
+
+## Decode
+
+| | Decode | Weight bytes per token | Bandwidth | % of 3050 peak |
+| --- | ---: | ---: | ---: | ---: |
+| Strata, whole model | **25.9 tok/s** | 2.81 GB | 72.7 GB/s | not applicable, see below |
+| llama.cpp, whole model | **25.4 tok/s** | 2.81 GB | 71.3 GB/s | not applicable, see below |
+| Kernel, MoE block only, router included | 73.2 tok/s (13.7 ms) | 0.83 GB | 60.8 GB/s | **27.2%** |
+| Kernel, MoE block only, kernel alone | 106.0 tok/s (9.4 ms) | 0.75 GB | 79.2 GB/s | **35.4%** |
+
+- **Strata and llama.cpp are level.** The 0.5 tok/s gap is about 2%. An earlier run of the same settings gave
+  24.5 and 24.7 tok/s, so run-to-run variation is the same size and the order flipped.
+- **Weight bytes per token** come from the GGUF tensor sizes ([`bench/active_bytes.py`](bench/active_bytes.py)):
+  0.63 GB for the 8 routed experts of all 40 layers and 2.18 GB for everything else read per token (shared experts,
+  attention and linear-attention layers, norms, router and output head).
+- **No percentage for the engines:** the model does not fit in 8 GB, so each engine reads part of the weights from
+  GPU memory and part from system RAM through the CPU. Their bandwidth is the sum over two memory systems,
+  and a percentage of the 3050's peak would not mean anything.
+- **Kernel bytes** are the 8 routed experts plus the whole shared expert for each of the 40 layers. The router rows
+  also count the fp32 router weights (2 MB per layer), because the torch router reads them on every token.
+- **The kernel reaches 35% of peak on its own.** On bf16 weights the same structure reaches 61 to 77% (below).
+  The difference is the work of unpacking the quantized rows: each lane decodes 8 weights at a time with scalar
+  integer operations. This, not memory bandwidth, limits the quantized kernel now.
+- **The router costs a third of the time.** Computing the routes beforehand cuts the token from 13.7 ms to
+  9.4 ms. The torch router (matrix-vector product, softmax, top-8) runs as separate small launches between
+  kernel calls.
+
+## Prefill
+
+| | Prefill | Prompt | Notes |
+| --- | ---: | ---: | --- |
+| Strata, whole model | **149 tok/s** | 2,397 tokens | batched prompt processing |
+| llama.cpp, whole model | **164 tok/s** | 2,396 tokens | batched prompt processing |
+| Kernel, MoE block only, router included | 73.3 tok/s (13.6 ms per token) | 2,397 tokens | one token per call, 27.2% of peak |
+
+- llama.cpp prefills about 10% faster than Strata on this card.
+- **The kernel has no batched path.** It takes one token per call, so prefill reads every active expert again for
+  each prompt token and runs at its decode speed. The engines process the prompt in batches: each expert's weights
+  are read once and used for every token in the batch that was routed to it. That reuse is why their prefill is
+  6× their decode, and why bandwidth is not the right measure for batched prefill.
+- A batched version of the kernel would group the batch's tokens by expert and read each expert once. It is the
+  next item for prefill.
+
+## Kernel on bf16 weights, for comparison
+
+From the earlier runs, on the same card, with real Qwen3.6-35B-A3B bf16 weights (layers 0, 20 and 39) and synthetic
+weights of the same shape:
+
+| | Per layer per token | Bandwidth | % of 3050 peak |
+| --- | ---: | ---: | ---: |
+| Real bf16 weights, router included in the time, expert bytes only | 0.412 ms | 137 GB/s | 61% |
+| Synthetic bf16 weights, kernel alone | 0.328 ms | 173 GB/s | 77% |
+
+bf16 rows need no unpacking, so the same kernel gets much closer to the card's bandwidth. A layer's bf16 experts
+are 1.6 GB, though, so all 40 layers (64 GB) cannot be on an 8 GB card.
+
+## Correctness
+
+The quantized kernel matches the same MoE math on weights dequantized by the `gguf` package. The largest relative
+error is 7.1e-7, on layers 0, 20, 34, 38 and 39. Those layers cover every quant type in the file: Q4_K, Q5_K,
+Q6_K and Q8_0.
+
+## llama.cpp offload sweep
+
+`--n-cpu-moe N` keeps the experts of N layers on the CPU. 30 is the lowest value that fits 8 GB at 4k context
+([`bench/llama_sweep.sh`](bench/llama_sweep.sh), [`bench/llama_sweep.txt`](bench/llama_sweep.txt), decode only,
+earlier run):
+
+| `--n-cpu-moe` | Decode | GPU memory |
+| ---: | ---: | ---: |
+| 40 (all experts on the CPU) | 21.1 tok/s | 3.0 GB |
+| 34 | 22.9 tok/s | 5.9 GB |
+| 30 | 24.7 tok/s | 7.7 GB |
+| 29 and lower | out of GPU memory | |
+
+## Strata start-up on 8 GB
+
+Strata did not start at 32k context (out of GPU memory) or at 8k (88 MiB short for the buffers of the experts it
+computes on the CPU). It started at 4k context with the `q4_0` KV cache, keeping 4.4 GiB of weights on the GPU.
+
+## Limits of these numbers
+
+- The kernel rows cover the MoE block only. The engines' rows also include the attention and linear-attention
+  layers, the output head and sampling.
+- The kernel rows assume every layer's experts are on the GPU. They take about 19.5 GB, so each layer was loaded
+  and timed on its own and the times were added up.
+- The kernel's hidden states are synthetic (unit-RMS random). Routing then differs from real text, but each token
+  still reads 8 experts, so the amount of work is the same.
+- One card, one host, one model file.
+
+## Reproducing
+
+On the host, with the toolchain from the [writeup](writeup.md#running-it):
+
+```sh
+cd kernels/active_moe
+python bench/bw_peak.py
+python bench/active_bytes.py /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
+GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 python test_qwen36_gguf.py   # writes kernel_q4.json
+
+strata launch --preset q36-3050 --yes --no-tui
+python3 bench/bench_server.py http://127.0.0.1:8090 strata
+strata launch --stop --preset q36-3050
+
+llama serve -m /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf -ngl 99 --n-cpu-moe 30 -c 4096 -fa on --parallel 1 --port 8091
+python3 bench/bench_server.py http://127.0.0.1:8091 llama.cpp
+```

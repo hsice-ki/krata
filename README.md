@@ -2,6 +2,7 @@
 
 ## Kernels
 
-- [`kernels/active_moe`](kernels/active_moe/README.md): one fused CUDA kernel for the Qwen3.6-35B-A3B
-  MoE decode step (8 routed experts plus the shared expert). Matches the transformers math on real model weights and
-  runs about 5x faster than the transformers bf16 MoE block on an RTX 3050.
+- [`kernels/active_moe`](kernels/active_moe/writeup.md): one fused CUDA kernel for the Qwen3.6-35B-A3B
+  MoE decode step (8 routed experts plus the shared expert), in bf16 and on GGUF quantized experts. Matches the
+  reference math on real model weights. [Results](kernels/active_moe/results.md): prefill and decode on an RTX 3050,
+  bandwidth as a percentage of peak, compared with Strata and llama.cpp.
