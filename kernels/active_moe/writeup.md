@@ -43,9 +43,13 @@ llama.cpp are in [results.md](results.md). In short, on an RTX 3050 with `Qwen3.
 Each matrix is a `Mat` (base pointer, expert stride, row stride, format id). Each row is dotted by a
 warp-wide `row_dot`, which dispatches on the format id through `visit_format`. That is the one table of
 formats: `Bf16Fmt` (ggml type 30, pairs of bf16 values read as `__nv_bfloat162`), and the GGUF block formats
-`Q8_0Fmt` (8), `Q4_KFmt` and `Q5_KFmt` (12, 13), `Q6_KFmt` (14). Each format declares its `type`, `bytes`
+`Q8_0Fmt` (8), `Q4_KFmt` and `Q5_KFmt` (12, 13), `Q6_KFmt` (14), and the IQ formats in `iq_formats.cuh` (`IQ2_XSFmt` 17,
+`IQ3_XXSFmt` 18, `IQ3_SFmt` 21). Each format declares its `type`, `bytes`
 and `elems` per block, and the quantized ones a `dot8` for 8 weights. The host sizes a bank and
 allows its type through the same `visit_format`, so adding a format is one struct and one case in that table.
+`moe_fused` is a template on `IQ`. The Q instantiation (`IQ = false`) is the kernel for bf16 and the four Q types.
+The IQ instantiation adds the three IQ types, and the host uses it only when a bank holds one. The IQ types spill
+registers (128 with spill, against 102 without), so keeping them out of the Q kernel keeps the Q timings unchanged.
 
 Weights reach the kernel through `Bank` objects, which the host checks in C++:
 
@@ -79,6 +83,8 @@ of its tensor (`ext.Q4_K`, `ext.Q5_K`, `ext.Q6_K` or `ext.Q8_0`). `test_rejects.
 ## Files
 
 - `moe_common.cuh`: the kernel, the format table, `Bank`, and the launcher. Shared by every row format.
+- `iq_formats.cuh`: the IQ2_XS, IQ3_XXS and IQ3_S formats, with the ggml grid tables (copied from `ggml-common.h`).
+- `test_iq_formats.py`: the seven types and one mixed case against `gguf` and a port of ggml's IQ3 dequantizer.
 - `active_moe.cu`: the one pybind module (`Bank`, `forward`, the type ids). Includes `moe_common.cuh`.
 - `load_ext.py`: JIT build of `active_moe.cu` with `torch.utils.cpp_extension`. The arch comes from the current GPU.
 - `test_rejects.py`: checks that K = 0, 2-D `ids`, an oversized `I` and an unknown type are rejected with a message.
@@ -152,10 +158,12 @@ on the include path. There, the build used gcc 14 from conda-forge as the host c
   step is the router (`native_router.cu`), expert grouping (`k_group`, `k_route_*`), quantized expert
   GEMMs and the combine with the shared expert (`shared_expert.cu`, `native_moe.cu`). This kernel would
   replace that chain for decode steps whose experts are all on the GPU.
-- **Some quant types only, and only experts on the GPU.** The kernel reads Q4_K, Q5_K, Q6_K and Q8_0,
-  which covers the UD-Q4_K_XL file. Other files Strata offers use more types (IQ2/IQ3 for Qwen3.8-Flash-Next,
-  Q8_0 throughout for Qwen3.6 Q8_0). On a small card most experts stay in system RAM, so an integration also needs
-  a path for the experts that are not on the GPU.
+- **Some quant types only, and only experts on the GPU.** The kernel reads Q4_K, Q5_K, Q6_K, Q8_0 and the IQ2_XS,
+  IQ3_XXS and IQ3_S types, which cover the UD-Q4_K_XL file and the IQ2/IQ3 packs. The IQ types are checked on random
+  valid blocks only, since no local GGUF has IQ2_XS or IQ3_XXS expert tensors, and their kernel time is not measured.
+  The local Qwen3.8 IQ2_XS pack also has IQ2_XXS, IQ2_S, IQ4_XS, IQ4_NL and a type id 42 that gguf does not know,
+  and the kernel rejects all of them. The Qwen3.6 Q8_0 file needs only Q8_0. On a small card most experts stay in
+  system RAM, so an integration also needs a path for the experts that are not on the GPU.
 - **One token at a time.** Batched decode and drafter verification send several tokens. Their expert
   sets overlap, so a batched version would read each expert once for several tokens.
 - **The router runs outside the kernel.** Fusing softmax and top-8 would remove one more launch and
