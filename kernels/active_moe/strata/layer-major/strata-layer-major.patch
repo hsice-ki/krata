@@ -1,5 +1,5 @@
 diff --git a/engine/src/qwen35/q36_engine.cu b/engine/src/qwen35/q36_engine.cu
-index 21183f8..9e5b5ac 100644
+index 21183f8..e1c7659 100644
 --- a/engine/src/qwen35/q36_engine.cu
 +++ b/engine/src/qwen35/q36_engine.cu
 @@ -2373,6 +2373,7 @@ struct Engine {
@@ -18,7 +18,7 @@ index 21183f8..9e5b5ac 100644
          const int b = stream_pos % 2;
          CK(cudaEventRecord(ev_used[b], st));
          if (stream_pos + 2 < (int) stream_seq.size()) stream_kick(stream_pos + 2);
-@@ -2694,6 +2696,96 @@ struct Engine {
+@@ -2694,6 +2696,100 @@ struct Engine {
          return n;
      }
  
@@ -39,6 +39,10 @@ index 21183f8..9e5b5ac 100644
 +            const bool ok = cudaMalloc(&p, b < 3 ? bytes : (size_t) nch * 4) == cudaSuccess;
 +            buf[b] = p;
 +            if (!ok) {
++                size_t fr = 0, tot = 0;
++                cudaMemGetInfo(&fr, &tot);
++                std::fprintf(stderr, "strata-q36: layer-major buffers of %zu bytes do not fit (%zu MiB free): the chunked path runs\n",
++                             b < 3 ? bytes : (size_t) nch * 4, fr >> 20);
 +                cudaGetLastError();
 +                release();
 +                return -1;
@@ -115,7 +119,7 @@ index 21183f8..9e5b5ac 100644
      // ---- batch rows: one decode window for the next token of several sessions
      struct Row { int slot; int32_t tok; };
      long long win_count = 0;
-@@ -3823,7 +3915,17 @@ struct Serve {
+@@ -3823,7 +3919,19 @@ struct Serve {
          const auto t0 = Clock::now();
          const int64_t fresh = (int64_t) (ids.size() - reuse);
          bool cancelled = false;
@@ -130,6 +134,8 @@ index 21183f8..9e5b5ac 100644
 +                        (double) got / std::max(1e-9, ms_since(t0) / 1000.0));
 +            std::fflush(stdout);
 +        }
++        if (lm_env && std::atoi(lm_env) == 1 && got < 0 && (geni || n_active > 0 || fresh <= 1))
++            std::fprintf(stderr, "strata-q36: layer-major not used: pictures, other slots decoding, or a one-token read\n");
 +        if (got < 0) got = E.process(ids.data() + reuse, fresh, [&](int64_t done) -> bool {
              std::printf("PP %lld %lld %.0f %.1f\n", (long long) done, (long long) fresh, ms_since(t0),
                          (double) done / std::max(1e-9, ms_since(t0) / 1000.0));
