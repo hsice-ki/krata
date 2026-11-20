@@ -1,5 +1,6 @@
 """Bad inputs are rejected with a clear message before any launch: K < 1, 2-D ids, out-of-range ids, a wts
-vector of the wrong length, an oversized I and an unknown weight type. Synthetic bf16 banks, small except
+vector of the wrong length, an oversized I and an unknown weight type. Out-of-range ids are not rejected here:
+the device flags them (test_out_of_range_id_sets_device_flag). Synthetic bf16 banks, small except
 for the oversized case.
 
 pytest test_rejects.py   (skipped without CUDA)
@@ -34,12 +35,6 @@ def _reject_cases(ext):
         ("2-D ids", "1-D",
          lambda: ext.forward(x, layer.routed, layer.shared,
                              torch.zeros(2, 1, dtype=torch.int32, device="cuda"), ones2)),
-        ("id = E", "ids entries must lie in [0, E)",
-         lambda: ext.forward(x, layer.routed, layer.shared,
-                             torch.tensor([E], dtype=torch.int32, device="cuda"), ones2)),
-        ("id = -1", "ids entries must lie in [0, E)",
-         lambda: ext.forward(x, layer.routed, layer.shared,
-                             torch.tensor([-1], dtype=torch.int32, device="cuda"), ones2)),
         ("wts too short", "K+1 = 2 entries",
          lambda: ext.forward(x, layer.routed, layer.shared,
                              torch.zeros(1, dtype=torch.int32, device="cuda"), torch.ones(1, device="cuda"))),
@@ -59,10 +54,27 @@ def _expect(name, needle, fn):
     return msg
 
 
-@pytest.mark.parametrize("index", range(7))
+@pytest.mark.parametrize("index", range(5))
 def test_bad_input_rejected(ext, index):
     name, needle, fn = _reject_cases(ext)[index]
     _expect(name, needle, fn)
+
+
+def _device_flag_cases(ext):
+    layer, _ = synthetic_layer(ext, H, I, E, 1)
+    x = _dev_zeros(H)
+    ones2 = torch.ones(2, device="cuda")
+    return [(bad, lambda bad=bad: ext.forward(x, layer.routed, layer.shared,
+                                              torch.tensor([bad], dtype=torch.int32, device="cuda"), ones2))
+            for bad in (E, -1)]
+
+
+def test_out_of_range_id_sets_device_flag(ext):
+    """Out-of-range ids are checked on the device (no host sync): the forward runs and the flag is set."""
+    for bad, fn in _device_flag_cases(ext):
+        ext.moe_error(True)
+        fn()
+        assert ext.moe_error(True), f"id {bad}: device-side flag not set"
 
 
 def main():
@@ -70,6 +82,11 @@ def main():
     ext = load_ext()
     for name, needle, fn in _reject_cases(ext):
         print(f"{name}: rejected: {_expect(name, needle, fn)}")
+    for bad, fn in _device_flag_cases(ext):
+        ext.moe_error(True)
+        fn()
+        assert ext.moe_error(True), f"id {bad}: device-side flag not set"
+        print(f"id {bad}: device-side flag set, forward ran")
     print("PASS")
     return 0
 
