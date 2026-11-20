@@ -39,6 +39,9 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | PR #33: one kernel for bf16 and GGUF | 6be7004 | kernel-moe | 13.65 | 73.3 (+0.1%) |  | 9.07 | 36.8 | same speed; 7-run kernel-alone figure from PR #36 |
 | 2026-11-20 | PR #37: int8 activations, dp4a, no host syncs | 3cbeeb1 | kernel-moe | 10.335 | 96.75 (+32.0%) | 96.83 | 5.629 | 59.3 | 7 runs; max rel err 1.2e-4 |
 | 2026-11-20 | PR #50: router inside the kernel | 0d055ac | kernel-moe | 6.34 | 157.7 (+63.0%) |  | 5.72 | 58.3 | 7 runs; % computed from 747 MB per token / 5.72 ms |
+| 2026-11-20 | Per-token kernel, prefill, same session as the batched rows (baseline for #8) | 1244260 | kernel-moe |  |  | 157.2 |  |  | router in the kernel, one call per token, 2,397 tokens, 40 layers, 7 runs; 15,247 ms per pass |
+| 2026-11-20 | Batched prefill (#8), first version: synchronous loads | a03870e | kernel-moe |  |  | 752.7 (+378.8%) |  |  | counting sort + INT8 mma, 2,397 tokens, 40 layers, 7 runs (751.9 to 753.8); 3,184 ms per pass |
+| 2026-11-20 | Batched prefill (#8): cp.async staging, paired 32-value epilogue | 1244260 | kernel-moe |  |  | 1411.4 (+87.5%) |  |  | 2,397 tokens, 40 layers, 7 runs (1,408 to 1,413); 1,698 ms per pass; 9.0x the per-token kernel; 7.7% of INT8 tensor peak, 17.2% of bandwidth peak for the weights; not merged |
 <!-- progress:end -->
 
 ## Setup
