@@ -28,9 +28,10 @@ llama.cpp are in [results.md](results.md). In short, on an RTX 3050 with `Qwen3.
 
 ## How it works
 
-`active_moe.cu` holds one cooperative kernel with one grid-wide barrier:
+`moe_common.cuh` holds one cooperative kernel with one grid-wide barrier, for both bf16 and GGUF experts.
+`active_moe.cu` is the single pybind module that includes it. `load_ext.py` builds that one `.so`.
 
-1. Every block copies the token's hidden state `x` (2048 values) into shared memory as fp32.
+1. Every block copies the token's hidden state `x` (2048 fp32 values) into shared memory.
 2. **Phase A.** Each warp takes one `(slot, i)` pair. It computes the gate row and the up row against `x`,
    then writes `silu(gate) * up` to an fp32 scratch buffer. Slots 0 to 7 are the routed experts, found
    through `ids` in the full `[256, 1024, 2048]` expert bank, so no weights are copied. Slot 8 is the shared
@@ -39,36 +40,55 @@ llama.cpp are in [results.md](results.md). In short, on an RTX 3050 with `Qwen3.
 4. **Phase C.** Every block loads all 9 × 512 activations into shared memory (18 KB). Each warp then
    produces one output row: `y[j] = Σ_s wts[s] · down_s[j] · act_s`. That is 2048 warp tasks.
 
-Rows are read as `__nv_bfloat162` pairs with fp32 accumulation and a warp shuffle reduction. The grid
-is sized as SM count × resident blocks per SM from the occupancy API, so the cooperative launch never
+Each matrix is a `Mat` (base pointer, expert stride, row stride, format id). Each row is dotted by a
+warp-wide `row_dot`, which dispatches on the format id through `visit_format`. That is the one table of
+formats: `Bf16Fmt` (ggml type 30, pairs of bf16 values read as `__nv_bfloat162`), and the GGUF block formats
+`Q8_0Fmt` (8), `Q4_KFmt` and `Q5_KFmt` (12, 13), `Q6_KFmt` (14). Each format declares its `type`, `bytes`
+and `elems` per block, and the quantized ones a `dot8` for 8 weights. The host sizes a bank and
+allows its type through the same `visit_format`, so adding a format is one struct and one case in that table.
+
+Weights reach the kernel through `Bank` objects, which the host checks in C++:
+
+- `Bank(data, type, rows, cols)` takes a contiguous CUDA tensor, the ggml type id and the per-expert shape.
+  It checks the type, `cols` against the block size, 16-byte alignment and that the bytes hold whole experts.
+  `split_rows(n)` returns two views of one tensor. For bf16 that makes gate and up two views of the
+  `gate_up_proj` tensor, with no copy.
+- `forward(x, routed, shared, ids, wts)` takes `routed` and `shared` as `(gate, up, down)` tuples of banks.
+  The launcher checks that all six banks agree on `H`, `I` and `E`, that `ids` is 1-D with `K >= 1` and holds
+  indices below `E`, that `wts` has `K+1` entries, and that the shared-memory size fits the device. Then it
+  allocates, sizes shared memory, queries occupancy and launches. Its errors name `K` and `I`.
+
+The grid is sized as SM count × resident blocks per SM from the occupancy API, so the cooperative launch never
 asks for more blocks than can be resident at once. Fixed block counts are the deadlock risk the
 dense megakernels have on smaller GPUs.
 
-Inputs follow the Hugging Face tensor layouts without any repacking:
+Inputs follow the Hugging Face and GGUF tensor layouts without any repacking:
 
 | Argument | Shape | Source tensor |
 | --- | --- | --- |
-| `x` | `[2048]` bf16 | the MoE block's input (after the post-attention norm) |
-| `gu_bank` | `[256, 1024, 2048]` bf16 | `mlp.experts.gate_up_proj` (gate rows first, then up) |
-| `dn_bank` | `[256, 2048, 512]` bf16 | `mlp.experts.down_proj` |
-| `sh_gu` | `[1024, 2048]` bf16 | `shared_expert.gate_proj` and `up_proj`, concatenated |
-| `sh_dn` | `[2048, 512]` bf16 | `shared_expert.down_proj` |
+| `x` | `[2048]` fp32 | the MoE block's input (after the post-attention norm), bf16 values converted exactly |
+| `routed` | `(gate, up, down)` banks | bf16: `mlp.experts.gate_up_proj` `[256, 1024, 2048]` split into two `[256, 512, 2048]` views, and `mlp.experts.down_proj` `[256, 2048, 512]`. GGUF: `ffn_{gate,up,down}_exps` |
+| `shared` | `(gate, up, down)` banks | bf16: `shared_expert.gate_proj`, `up_proj` `[512, 2048]`, `down_proj` `[2048, 512]`. GGUF: `ffn_{gate,up,down}_shexp` |
 | `ids` | `[8]` int32 | router top-8 expert indices |
 | `wts` | `[9]` fp32 | renormalized top-8 weights, then `sigmoid(shared_expert_gate · x)` |
 
-The host side checks dtypes, shapes, contiguity, even `H` and `I`, and the range of `ids`, then launches.
+The bf16 and GGUF experts use the same call. A bf16 bank has type `ext.BF16` (30). A GGUF bank has the type id
+of its tensor (`ext.Q4_K`, `ext.Q5_K`, `ext.Q6_K` or `ext.Q8_0`). `test_rejects.py` shows the messages for K = 0,
+2-D `ids`, an oversized `I` and an unknown type.
 
 ## Files
 
-- `active_moe.cu`: the kernel, launcher and torch binding.
-- `load_ext.py`: JIT build with `torch.utils.cpp_extension`. The arch comes from the current GPU.
+- `moe_common.cuh`: the kernel, the format table, `Bank`, and the launcher. Shared by every row format.
+- `active_moe.cu`: the one pybind module (`Bank`, `forward`, the type ids). Includes `moe_common.cuh`.
+- `load_ext.py`: JIT build of `active_moe.cu` with `torch.utils.cpp_extension`. The arch comes from the current GPU.
+- `test_rejects.py`: checks that K = 0, 2-D `ids`, an oversized `I` and an unknown type are rejected with a message.
 - `test_active_moe.py`: synthetic weights. Checks correctness against an fp32 reference and times the
   kernel against a per-expert bf16 loop.
 - `test_qwen36_real.py`: real weights. Downloads only one layer's MoE tensors (about 1.6 GB per layer)
   from the Hugging Face shards with HTTP range requests, caches them in `~/.cache/qwen36_moe_layers`, runs
   the real router and compares against the transformers MoE block math.
-- `active_moe_q.cu`: the same kernel reading GGUF quantized experts (Q4_K, Q5_K, Q6_K, Q8_0) directly.
-- `test_qwen36_gguf.py`: runs `active_moe_q.cu` on a local Qwen3.6-35B-A3B GGUF file. Checks it against the
+- The GGUF path is the same kernel reading quantized experts (Q4_K, Q5_K, Q6_K, Q8_0) directly, with `ffn_*_exps` banks.
+- `test_qwen36_gguf.py`: runs the kernel on a local Qwen3.6-35B-A3B GGUF file. Checks it against the
   `gguf` package's dequantizer, then benchmarks decode, prefill and the kernel alone for all 40 layers.
   Needs `pip install gguf`. Usage:
   `GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 python test_qwen36_gguf.py`.
@@ -102,7 +122,7 @@ on the include path. There, the build used gcc 14 from conda-forge as the host c
   step is the router (`native_router.cu`), expert grouping (`k_group`, `k_route_*`), quantized expert
   GEMMs and the combine with the shared expert (`shared_expert.cu`, `native_moe.cu`). This kernel would
   replace that chain for decode steps whose experts are all on the GPU.
-- **Some quant types only, and only experts on the GPU.** `active_moe_q.cu` reads Q4_K, Q5_K, Q6_K and Q8_0,
+- **Some quant types only, and only experts on the GPU.** The kernel reads Q4_K, Q5_K, Q6_K and Q8_0,
   which covers the UD-Q4_K_XL file. Other files Strata offers use more types (IQ2/IQ3 for Qwen3.8-Flash-Next,
   Q8_0 throughout for Qwen3.6 Q8_0). On a small card most experts stay in system RAM, so an integration also needs
   a path for the experts that are not on the GPU.
