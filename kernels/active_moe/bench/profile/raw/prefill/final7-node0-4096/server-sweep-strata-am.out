@@ -1,0 +1,121 @@
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+[strata] still starting (40 s) - please wait ...
+[strata] still starting (60 s) - please wait ...
+[strata] still starting (80 s) - please wait ...
+[strata] still starting (100 s) - please wait ...
+ready: http://127.0.0.1:8120/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 4096 tokens)
+       open http://127.0.0.1:8120/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 108 of 108 tokens, 1 s so far
+[strata] done: 1 tokens in 1 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,770 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,770 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 1,770 tokens, 10 s so far
+[strata] reading the prompt: 1,770 of 1,770 tokens, 13 s so far
+[strata] done: 1 tokens in 13 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 258 of 258 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 254 of 254 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 258 of 258 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 258 of 258 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 257 of 257 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 256 of 256 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 259 of 259 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 256 of 256 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 110 of 110 tokens, 1 s so far
+[strata] done: 1 tokens in 1 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,774 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,774 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 1,774 tokens, 10 s so far
+[strata] reading the prompt: 1,774 of 1,774 tokens, 13 s so far
+[strata] done: 1 tokens in 13 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,023 tokens, 3 s so far
+[strata] reading the prompt: 1,023 of 1,023 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,025 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,025 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,025 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,025 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,025 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,025 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,023 tokens, 3 s so far
+[strata] reading the prompt: 1,023 of 1,023 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,020 tokens, 3 s so far
+[strata] reading the prompt: 1,020 of 1,020 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,022 tokens, 3 s so far
+[strata] reading the prompt: 1,022 of 1,022 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,021 tokens, 3 s so far
+[strata] reading the prompt: 1,021 of 1,021 tokens, 6 s so far
+[strata] done: 1 tokens in 6 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 107 of 107 tokens, 1 s so far
+[strata] done: 1 tokens in 1 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 1,773 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,773 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 1,773 tokens, 10 s so far
+[strata] reading the prompt: 1,773 of 1,773 tokens, 13 s so far
+[strata] done: 1 tokens in 13 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,394 tokens, 4 s so far
+[strata] reading the prompt: 1,024 of 2,394 tokens, 7 s so far
+[strata] reading the prompt: 1,536 of 2,394 tokens, 11 s so far
+[strata] reading the prompt: 2,048 of 2,394 tokens, 14 s so far
+[strata] reading the prompt: 2,394 of 2,394 tokens, 17 s so far
+[strata] done: 1 tokens in 17 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,399 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,399 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,399 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,399 tokens, 13 s so far
+[strata] reading the prompt: 2,399 of 2,399 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,395 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,395 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,395 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,395 tokens, 13 s so far
+[strata] reading the prompt: 2,395 of 2,395 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,397 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,397 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,397 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,397 tokens, 13 s so far
+[strata] reading the prompt: 2,397 of 2,397 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,397 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,397 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,397 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,397 tokens, 13 s so far
+[strata] reading the prompt: 2,397 of 2,397 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,398 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,398 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,398 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,398 tokens, 13 s so far
+[strata] reading the prompt: 2,398 of 2,398 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,399 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,399 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,399 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,399 tokens, 13 s so far
+[strata] reading the prompt: 2,399 of 2,399 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,398 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,398 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,398 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,398 tokens, 13 s so far
+[strata] reading the prompt: 2,398 of 2,398 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

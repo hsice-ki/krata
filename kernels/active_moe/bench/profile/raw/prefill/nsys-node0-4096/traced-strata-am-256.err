@@ -1,0 +1,3 @@
+target 256: 3 paragraphs (+46 words), 0.0 tokens per paragraph, base 0
+  256: prompt_tokens 261 ttft 3.302 s -> 79.0 tok/s
+{"prompt_tokens": [261], "prefill_tok_s_median": 79.03, "prefill_tok_s_min": 79.03, "prefill_tok_s_max": 79.03}
