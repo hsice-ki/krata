@@ -102,6 +102,9 @@ of its tensor (`ext.Q4_K`, `ext.Q5_K`, `ext.Q6_K` or `ext.Q8_0`). `test_rejects.
 - `bench/bench_server.py`: prefill and decode benchmark for any OpenAI-compatible server. Usage:
   `python3 bench_server.py http://127.0.0.1:8090 strata`.
 - `bench/llama_sweep.sh`: starts `llama serve` with several `--n-cpu-moe` values and benchmarks each one.
+- `bench/progress.py`, `bench/history.jsonl`: the progress log behind the Progress tables at the top of `results.md`.
+  Every benchmark that changes a number appends one row (`python bench/progress.py add series=... change=... commit=... scope=whole|moe decode_tok_s=... `) and the tables regenerate with the change against the previous
+  row and a regression flag (more than 2% worse). The goal is whole-model decode and prefill speed of `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` on the RTX 3050.
 - `bench/bw_peak.py`: the GPU's theoretical peak bandwidth and its measured copy bandwidth.
 - `bench/active_bytes.py`: weight bytes one decode token reads from a GGUF file.
 - `bench/*.json`, `bench/llama_sweep.txt`: raw results behind [results.md](results.md).
