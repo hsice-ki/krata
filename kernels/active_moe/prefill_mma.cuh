@@ -29,16 +29,25 @@ constexpr int TILE = 32;                // pairs per tile (tokens of one expert)
 constexpr int NT = TILE / 8;            // mma n-tiles of 8 tokens per tile
 constexpr int NTHREADS = 128;
 constexpr int RATIO = 254;              // xq carries x / xd; xr the residual in units of xd / RATIO
-constexpr int WSTRIDE = 272;            // smem row stride of one super-block (Q8_0, the largest: 8 x 34 bytes)
 constexpr int QSTRIDE = 272;            // smem row stride of one token's int8 values (256 + 16 pad: no bank conflicts)
 constexpr int SMEM_SC = 2 * TILE * QSTRIDE;               // offset of the group scales
 constexpr int SMEM_W = SMEM_SC + TILE * 16 * 8;           // offset of the weight rows (one float2 per token and group)
-constexpr int SMEM_SROW = SMEM_W + RT * WSTRIDE;          // source row of each tile pair (int32 x TILE)
-constexpr int SMEM_BYTES = SMEM_SROW + TILE * 4;          // 43136 bytes, under the 48 KB default
-static_assert(TILE * 40 % NTHREADS == 0, "activation copies must divide evenly over the threads");
-
 // ggml type ids of the formats the batched path handles
 enum : int { F_Q8_0 = 8, F_Q4_K = 12, F_Q5_K = 13, F_Q6_K = 14 };
+
+#ifndef PM_PAD
+#define PM_PAD 0  // timing builds: extra dynamic shared memory to lower occupancy
+#endif
+
+// Smem row stride of one staged super-block: a multiple of 4 bytes (16 for cp.async copies), and 4 * odd words
+// where it can be, so the 8 rows a warp reads at once fall in different banks.
+__host__ __device__ inline int wstride_of(int fmt) {
+    return fmt == F_Q8_0 ? 272 : fmt == F_Q4_K ? 144 : fmt == F_Q5_K ? 176 : 216;
+}
+// Dynamic shared memory of a launch whose weight rows have stride ws: activations, then weight rows, then srow.
+__host__ __device__ inline int smem_bytes(int ws) { return SMEM_W + RT * ws + TILE * 4 + PM_PAD; }
+static_assert(TILE * 40 % NTHREADS == 0, "activation copies must divide evenly over the threads");
+
 
 // One weight matrix as the kernel sees it: row r of expert e starts at p + e * es + r * rs. A single-expert
 // matrix (the shared expert) has es = 0. fmt is the ggml type id.
@@ -119,11 +128,11 @@ __device__ __forceinline__ void mma_s8(int (&d)[4], uint32_t a0, uint32_t a1, ui
 // Accumulates one super-block of a 64-row weight tile into acc for this warp's 16 rows and the tile's 32 tokens.
 // acc[nt][0..3] is (row g, token 2t), (row g, token 2t+1), (row g+8, token 2t), (row g+8, token 2t+1) of n-tile nt.
 __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8_t* sq1, const int8_t* sq2,
-                                           const float2* ssc, int w, int g, int t, float (&acc)[NT][4]) {
-    const uint8_t* rlo = W + (16 * w + g) * WSTRIDE;
-    const uint8_t* rhi = rlo + 8 * WSTRIDE;
+                                           const float2* ssc, int wst, int w, int g, int t, float (&acc)[NT][4]) {
+    const uint8_t* rlo = W + (16 * w + g) * wst;
+    const uint8_t* rhi = rlo + 8 * wst;
     if (fmt == F_Q6_K) {
-        #pragma unroll 1
+        #pragma unroll 2
         for (int G = 0; G < 16; G++) {
             const uint32_t al = word16(fmt, rlo, G, t), ah = word16(fmt, rhi, G, t);
             float sl, ml, sh, mh;
@@ -149,7 +158,7 @@ __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8
     }
     // Q4_K, Q5_K, Q8_0: groups G and G+1 are one 32-value block (same ws, wm, xd, xd2), so both mma accumulate
     // into one (D1, D2) and cmin is the sum of the two groups' cmin.
-    #pragma unroll 1
+    #pragma unroll 2
     for (int G = 0; G < 16; G += 2) {
         const uint32_t al0 = word16(fmt, rlo, G, t), ah0 = word16(fmt, rhi, G, t);
         const uint32_t al1 = word16(fmt, rlo, G + 1, t), ah1 = word16(fmt, rhi, G + 1, t);
@@ -227,6 +236,8 @@ struct Args {
     const float* wsorted;         // [P] pair weights in sorted order (down only)
     float* out;                   // GU: act [P][outw]; down: out_slot [P][outw] (row of original pair index)
     int E, S, rowlen, outw;
+    int wstride;                  // smem row stride of the staged weights (wstride_of of the launch's largest format)
+    int shared_launch;            // 1: only the shared expert's tiles (tile ids start at tile_ptr[E]); 0: routed experts only
     int gather;                   // 1: activation row = perm[p] / S (token rows); 0: row = p (sorted rows)
 };
 
@@ -241,7 +252,7 @@ __device__ __forceinline__ void cp_wait_all() { asm volatile("cp.async.wait_all;
 // Stages super-block rows [0, RT) of a matrix: `base` points at row 0 of the super-block. 16-byte asynchronous
 // copies when the super-block is a multiple of 16 bytes (Q4_K, Q5_K, Q8_0); Q6_K blocks are 210 bytes, copied in
 // 2-byte units with plain loads.
-__device__ __forceinline__ void stage_rows(const uint8_t* base, long long rs, int sbytes, uint8_t* W, int tid) {
+__device__ __forceinline__ void stage_rows(const uint8_t* base, long long rs, int sbytes, uint8_t* W, int wst, int tid) {
 #ifdef PM_NO_LOAD
     return;  // timing build: no weight loads
 #endif
@@ -249,13 +260,13 @@ __device__ __forceinline__ void stage_rows(const uint8_t* base, long long rs, in
         const int per = sbytes / 16;
         for (int idx = tid; idx < RT * per; idx += NTHREADS) {
             const int r = idx / per, c = idx - r * per;
-            cp_async16(W + r * WSTRIDE + 16 * c, base + r * rs + 16 * c, true);
+            cp_async16(W + r * wst + 16 * c, base + r * rs + 16 * c, true);
         }
     } else {
         const int per = sbytes / 2;
         for (int idx = tid; idx < RT * per; idx += NTHREADS) {
             const int r = idx / per, c = idx - r * per;
-            *reinterpret_cast<uint16_t*>(W + r * WSTRIDE + 2 * c) = *reinterpret_cast<const uint16_t*>(base + r * rs + 2 * c);
+            *reinterpret_cast<uint16_t*>(W + r * wst + 2 * c) = *reinterpret_cast<const uint16_t*>(base + r * rs + 2 * c);
         }
     }
 }
@@ -269,11 +280,13 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
     int8_t* sq2 = sq1 + TILE * QSTRIDE;
     float2* ssc = reinterpret_cast<float2*>(smem + SMEM_SC);
     uint8_t* W = smem + SMEM_W;
-    int* srow = reinterpret_cast<int*>(smem + SMEM_SROW);
+    int* srow = reinterpret_cast<int*>(smem + SMEM_W + RT * a.wstride);
 
     const int nrt = a.outw / RT;  // row tiles of the output (GU: I rows of act; down: H rows)
-    const int tf = blockIdx.x / nrt, rt = blockIdx.x - tf * nrt;
+    const int tb = blockIdx.x / nrt, rt = blockIdx.x - tb * nrt;
     // expert of tile tf: the last e with tile_ptr[e] <= tf (empty experts share their next expert's first tile)
+    const int tbase = a.shared_launch ? a.tile_ptr[a.E] : 0;
+    const int tf = tb + tbase;
     int lo = 0, hi = a.E + 2;
     while (lo < hi) {
         const int mid = (lo + hi) >> 1;
@@ -282,6 +295,7 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
     }
     if (lo == a.E + 2) return;  // tf is past the last tile
     const int e = lo - 1;
+    if ((e == a.E) != (a.shared_launch != 0)) return;  // routed launch: no shared tiles, and the reverse
     const int pend = a.pair_off[e + 1];
     const int pstart = a.pair_off[e] + (tf - a.tile_ptr[e]) * TILE;
 
@@ -325,19 +339,19 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
                 cp_async16(sq2 + j * QSTRIDE + 16 * (c - 16), a.q2 + (size_t)s * a.rowlen + sb * 256 + 16 * (c - 16), ok);
             else cp_async16(reinterpret_cast<float4*>(ssc) + j * 8 + (c - 32), reinterpret_cast<const float4*>(a.qs) + (size_t)s * (a.rowlen / 32) + 8 * sb + (c - 32), ok);
         }
-        stage_rows(m1.p + e1 + (long long)rt * RT * m1.rs + sb * sb1, m1.rs, sb1, W, tid);
+        stage_rows(m1.p + e1 + (long long)rt * RT * m1.rs + sb * sb1, m1.rs, sb1, W, a.wstride, tid);
         cp_wait_all();
         __syncthreads();
 #ifndef PM_NO_COMPUTE
-        compute_sb(W, f1, sq1, sq2, ssc, w, g, t, acc1);
+        compute_sb(W, f1, sq1, sq2, ssc, a.wstride, w, g, t, acc1);
 #endif
         if (GU) {
             __syncthreads();
-            stage_rows(m2.p + e2 + (long long)rt * RT * m2.rs + sb * sb2, m2.rs, sb2, W, tid);
+            stage_rows(m2.p + e2 + (long long)rt * RT * m2.rs + sb * sb2, m2.rs, sb2, W, a.wstride, tid);
             cp_wait_all();
             __syncthreads();
 #ifndef PM_NO_COMPUTE
-            compute_sb(W, f2, sq1, sq2, ssc, w, g, t, acc2);
+            compute_sb(W, f2, sq1, sq2, ssc, a.wstride, w, g, t, acc2);
 #endif
         }
     }
