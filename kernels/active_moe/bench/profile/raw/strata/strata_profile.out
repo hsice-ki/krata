@@ -1,0 +1,5 @@
+cfg args: --native ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0
+ready after 32 s
+cfg args: --native ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0
+ready after 32 s
+done ~/krata-work/profile-whole-model/strata_prof

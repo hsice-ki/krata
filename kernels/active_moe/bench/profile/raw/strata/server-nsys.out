@@ -1,0 +1,14 @@
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+ready: http://127.0.0.1:8097/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 4096 tokens)
+       open http://127.0.0.1:8097/ in a browser to chat; close this window to stop the model
+[strata] answering: 13 of max 128 tokens, 26.0 tok/s, 1 s
+[strata] answering: 37 of max 128 tokens, 24.7 tok/s, 2 s
+[strata] answering: 61 of max 128 tokens, 24.4 tok/s, 3 s
+[strata] answering: 85 of max 128 tokens, 24.2 tok/s, 4 s
+[strata] answering: 109 of max 128 tokens, 24.1 tok/s, 5 s
+[strata] done: 128 tokens in 6 s (24.0 tok/s) (length, cancel=False)
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

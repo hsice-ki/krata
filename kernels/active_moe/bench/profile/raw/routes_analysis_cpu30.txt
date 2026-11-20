@@ -1,0 +1,170 @@
+{
+ "prompts": [
+  "p1",
+  "p2",
+  "p3",
+  "p4",
+  "p5",
+  "p6"
+ ],
+ "complete_tokens_per_prompt": {
+  "p1": 256,
+  "p2": 256,
+  "p3": 256,
+  "p4": 256,
+  "p5": 256,
+  "p6": 159
+ },
+ "total_complete_tokens": 1439
+}
+{
+ "concentration_all_prompts": {
+  "top_16_pairs_share": 0.0135,
+  "top_32_pairs_share": 0.025,
+  "top_64_pairs_share": 0.0446,
+  "top_128_pairs_share": 0.0768,
+  "top_256_pairs_share": 0.13,
+  "top_512_pairs_share": 0.2137,
+  "top_1024_pairs_share": 0.3397,
+  "top_2048_pairs_share": 0.5219,
+  "layer_top_8_of_256_share_mean": 0.1474,
+  "layer_top_8_of_256_share_min": 0.0693,
+  "layer_top_8_of_256_share_max": 0.2004,
+  "layer_top_16_of_256_share_mean": 0.2435,
+  "layer_top_16_of_256_share_min": 0.1247,
+  "layer_top_16_of_256_share_max": 0.3357,
+  "layer_top_32_of_256_share_mean": 0.3883,
+  "layer_top_32_of_256_share_min": 0.2204,
+  "layer_top_32_of_256_share_max": 0.5018,
+  "distinct_pairs_used": 9747,
+  "activations": 460480
+ }
+}
+{
+ "label": "tune p1-p3, test p4-p6",
+ "tune": [
+  "p1",
+  "p2",
+  "p3"
+ ],
+ "test": [
+  "p4",
+  "p5",
+  "p6"
+ ],
+ "test_tokens": 671,
+ "rows": [
+  {
+   "budget_gb": 0.5,
+   "slots": 263,
+   "static_global": 0.0424,
+   "static_layer": 0.0333,
+   "lru_global": 0.3692,
+   "oracle_static_global": 0.2065,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 229.8,
+   "est_ms_saved_per_token_static_global": 1.02,
+   "est_ms_saved_per_token_oracle": 4.96
+  },
+  {
+   "budget_gb": 1.0,
+   "slots": 526,
+   "static_global": 0.0911,
+   "static_layer": 0.0661,
+   "lru_global": 0.4832,
+   "oracle_static_global": 0.3204,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 218.1,
+   "est_ms_saved_per_token_static_global": 2.19,
+   "est_ms_saved_per_token_oracle": 7.69
+  },
+  {
+   "budget_gb": 2.0,
+   "slots": 1052,
+   "static_global": 0.181,
+   "static_layer": 0.1345,
+   "lru_global": 0.6216,
+   "oracle_static_global": 0.4781,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 196.6,
+   "est_ms_saved_per_token_static_global": 4.34,
+   "est_ms_saved_per_token_oracle": 11.48
+  },
+  {
+   "budget_gb": 3.0,
+   "slots": 1578,
+   "static_global": 0.2686,
+   "static_layer": 0.2,
+   "lru_global": 0.7191,
+   "oracle_static_global": 0.5948,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 175.5,
+   "est_ms_saved_per_token_static_global": 6.45,
+   "est_ms_saved_per_token_oracle": 14.28
+  }
+ ]
+}
+{
+ "label": "tune p4-p6, test p1-p3",
+ "tune": [
+  "p4",
+  "p5",
+  "p6"
+ ],
+ "test": [
+  "p1",
+  "p2",
+  "p3"
+ ],
+ "test_tokens": 768,
+ "rows": [
+  {
+   "budget_gb": 0.5,
+   "slots": 263,
+   "static_global": 0.0373,
+   "static_layer": 0.0272,
+   "lru_global": 0.4178,
+   "oracle_static_global": 0.2433,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 231.1,
+   "est_ms_saved_per_token_static_global": 0.89,
+   "est_ms_saved_per_token_oracle": 5.84
+  },
+  {
+   "budget_gb": 1.0,
+   "slots": 526,
+   "static_global": 0.0956,
+   "static_layer": 0.0694,
+   "lru_global": 0.5578,
+   "oracle_static_global": 0.3657,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 217.1,
+   "est_ms_saved_per_token_static_global": 2.29,
+   "est_ms_saved_per_token_oracle": 8.78
+  },
+  {
+   "budget_gb": 2.0,
+   "slots": 1052,
+   "static_global": 0.1883,
+   "static_layer": 0.1432,
+   "lru_global": 0.6953,
+   "oracle_static_global": 0.5214,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 194.8,
+   "est_ms_saved_per_token_static_global": 4.52,
+   "est_ms_saved_per_token_oracle": 12.51
+  },
+  {
+   "budget_gb": 3.0,
+   "slots": 1578,
+   "static_global": 0.2848,
+   "static_layer": 0.2105,
+   "lru_global": 0.785,
+   "oracle_static_global": 0.635,
+   "cpu_expert_activations_per_token": 240.0,
+   "ram_experts_per_token_static_global": 171.6,
+   "est_ms_saved_per_token_static_global": 6.84,
+   "est_ms_saved_per_token_oracle": 15.24
+  }
+ ]
+}
