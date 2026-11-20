@@ -1,0 +1,7 @@
+<|im_start|>user
+Write the opening scene of a mystery novel set aboard a cargo ship crossing the Atlantic in 1923. Use close third person and about 400 words.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
