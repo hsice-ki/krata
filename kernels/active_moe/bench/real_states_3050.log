@@ -1,84 +1,86 @@
+~/krata-work/perf-kernel/test_qwen36_gguf.py:83: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
 device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  capture: ~/krata-work/measure-real-states-3060/capture
-  layer  0: max rel err 2.03e-07
-  layer  1: max rel err 4.11e-07
-  layer  2: max rel err 6.12e-07
-  layer  3: max rel err 1.43e-06
-  layer  4: max rel err 8.11e-07
-  layer  5: max rel err 4.92e-07
-  layer  6: max rel err 4.30e-07
-  layer  7: max rel err 9.10e-07
-  layer  8: max rel err 8.11e-07
-  layer  9: max rel err 3.70e-07
-  layer 10: max rel err 3.62e-07
-  layer 11: max rel err 1.59e-06
-  layer 12: max rel err 4.56e-07
-  layer 13: max rel err 8.80e-07
-  layer 14: max rel err 2.51e-07
-  layer 15: max rel err 7.53e-07
-  layer 16: max rel err 1.68e-06
-  layer 17: max rel err 3.01e-06
-  layer 18: max rel err 2.07e-07
-  layer 19: max rel err 1.46e-06
-  layer 20: max rel err 5.54e-07
-  layer 21: max rel err 9.43e-07
-  layer 22: max rel err 3.98e-07
-  layer 23: max rel err 1.81e-06
-  layer 24: max rel err 6.28e-07
-  layer 25: max rel err 1.31e-06
-  layer 26: max rel err 4.55e-07
-  layer 27: max rel err 8.02e-07
-  layer 28: max rel err 1.00e-06
-  layer 29: max rel err 1.65e-06
-  layer 30: max rel err 3.22e-07
-  layer 31: max rel err 3.48e-07
-  layer 32: max rel err 6.68e-07
-  layer 33: max rel err 1.00e-06
-  layer 34: max rel err 2.10e-07
-  layer 35: max rel err 6.66e-07
-  layer 36: max rel err 7.12e-07
-  layer 37: max rel err 6.38e-07
-  layer 38: max rel err 2.35e-07
-  layer 39: max rel err 2.37e-07
+  layer  0: max rel err 5.23e-05
+  layer  1: max rel err 4.48e-05
+  layer  2: max rel err 5.42e-05
+  layer  3: max rel err 6.40e-05
+  layer  4: max rel err 5.09e-05
+  layer  5: max rel err 7.23e-05
+  layer  6: max rel err 2.62e-05
+  layer  7: max rel err 6.49e-05
+  layer  8: max rel err 5.61e-05
+  layer  9: max rel err 8.21e-05
+  layer 10: max rel err 2.86e-05
+  layer 11: max rel err 5.41e-05
+  layer 12: max rel err 5.14e-05
+  layer 13: max rel err 8.18e-05
+  layer 14: max rel err 2.15e-05
+  layer 15: max rel err 1.33e-04
+  layer 16: max rel err 3.72e-04
+  layer 17: max rel err 1.12e-04
+  layer 18: max rel err 3.48e-05
+  layer 19: max rel err 1.72e-04
+  layer 20: max rel err 7.30e-05
+  layer 21: max rel err 4.76e-05
+  layer 22: max rel err 9.97e-05
+  layer 23: max rel err 1.99e-04
+  layer 24: max rel err 6.54e-05
+  layer 25: max rel err 5.65e-05
+  layer 26: max rel err 5.79e-05
+  layer 27: max rel err 7.10e-05
+  layer 28: max rel err 2.73e-04
+  layer 29: max rel err 2.96e-04
+  layer 30: max rel err 8.06e-05
+  layer 31: max rel err 6.05e-05
+  layer 32: max rel err 8.42e-05
+  layer 33: max rel err 6.79e-05
+  layer 34: max rel err 2.84e-05
+  layer 35: max rel err 1.12e-04
+  layer 36: max rel err 1.34e-04
+  layer 37: max rel err 9.51e-05
+  layer 38: max rel err 8.38e-05
+  layer 39: max rel err 2.04e-05
 routing: 12080/12080 token-layer pairs pick the same 8 experts as llama.cpp
-  layer  0: decode 0.3392 ms/token, kernel only 0.2232 ms/token
-  layer  1: decode 0.3367 ms/token, kernel only 0.2229 ms/token
-  layer  2: decode 0.3363 ms/token, kernel only 0.2230 ms/token
-  layer  3: decode 0.3375 ms/token, kernel only 0.2229 ms/token
-  layer  4: decode 0.3378 ms/token, kernel only 0.2232 ms/token
-  layer  5: decode 0.3372 ms/token, kernel only 0.2229 ms/token
-  layer  6: decode 0.3369 ms/token, kernel only 0.2230 ms/token
-  layer  7: decode 0.3365 ms/token, kernel only 0.2230 ms/token
-  layer  8: decode 0.3365 ms/token, kernel only 0.2229 ms/token
-  layer  9: decode 0.3369 ms/token, kernel only 0.2228 ms/token
-  layer 10: decode 0.3378 ms/token, kernel only 0.2230 ms/token
-  layer 11: decode 0.3370 ms/token, kernel only 0.2232 ms/token
-  layer 12: decode 0.3368 ms/token, kernel only 0.2243 ms/token
-  layer 13: decode 0.3369 ms/token, kernel only 0.2243 ms/token
-  layer 14: decode 0.3371 ms/token, kernel only 0.2246 ms/token
-  layer 15: decode 0.3365 ms/token, kernel only 0.2245 ms/token
-  layer 16: decode 0.3375 ms/token, kernel only 0.2243 ms/token
-  layer 17: decode 0.3379 ms/token, kernel only 0.2246 ms/token
-  layer 18: decode 0.3369 ms/token, kernel only 0.2244 ms/token
-  layer 19: decode 0.3375 ms/token, kernel only 0.2244 ms/token
-  layer 20: decode 0.3371 ms/token, kernel only 0.2245 ms/token
-  layer 21: decode 0.3365 ms/token, kernel only 0.2239 ms/token
-  layer 22: decode 0.3374 ms/token, kernel only 0.2240 ms/token
-  layer 23: decode 0.3375 ms/token, kernel only 0.2242 ms/token
-  layer 24: decode 0.3376 ms/token, kernel only 0.2240 ms/token
-  layer 25: decode 0.3376 ms/token, kernel only 0.2241 ms/token
-  layer 26: decode 0.3370 ms/token, kernel only 0.2243 ms/token
-  layer 27: decode 0.3378 ms/token, kernel only 0.2243 ms/token
-  layer 28: decode 0.3375 ms/token, kernel only 0.2241 ms/token
-  layer 29: decode 0.3367 ms/token, kernel only 0.2243 ms/token
-  layer 30: decode 0.3365 ms/token, kernel only 0.2242 ms/token
-  layer 31: decode 0.3372 ms/token, kernel only 0.2244 ms/token
-  layer 32: decode 0.3378 ms/token, kernel only 0.2243 ms/token
-  layer 33: decode 0.3381 ms/token, kernel only 0.2240 ms/token
-  layer 34: decode 0.3372 ms/token, kernel only 0.2309 ms/token
-  layer 35: decode 0.3376 ms/token, kernel only 0.2245 ms/token
-  layer 36: decode 0.3386 ms/token, kernel only 0.2243 ms/token
-  layer 37: decode 0.3375 ms/token, kernel only 0.2245 ms/token
-  layer 38: decode 0.3381 ms/token, kernel only 0.2308 ms/token
-  layer 39: decode 0.3379 ms/token, kernel only 0.2579 ms/token
-decode {'median': 74.014, 'min': 73.886, 'max': 74.089} tok/s, kernel only {'median': 111.068, 'min': 110.83, 'max': 111.113} tok/s
+  layer  0: decode 0.3362 ms/token, kernel only 0.1396 ms/token
+  layer  1: decode 0.3348 ms/token, kernel only 0.1398 ms/token
+  layer  2: decode 0.3355 ms/token, kernel only 0.1398 ms/token
+  layer  3: decode 0.3369 ms/token, kernel only 0.1398 ms/token
+  layer  4: decode 0.3360 ms/token, kernel only 0.1398 ms/token
+  layer  5: decode 0.3370 ms/token, kernel only 0.1398 ms/token
+  layer  6: decode 0.3354 ms/token, kernel only 0.1398 ms/token
+  layer  7: decode 0.3381 ms/token, kernel only 0.1398 ms/token
+  layer  8: decode 0.3368 ms/token, kernel only 0.1398 ms/token
+  layer  9: decode 0.3371 ms/token, kernel only 0.1397 ms/token
+  layer 10: decode 0.3373 ms/token, kernel only 0.1398 ms/token
+  layer 11: decode 0.3364 ms/token, kernel only 0.1398 ms/token
+  layer 12: decode 0.3372 ms/token, kernel only 0.1398 ms/token
+  layer 13: decode 0.3362 ms/token, kernel only 0.1398 ms/token
+  layer 14: decode 0.3375 ms/token, kernel only 0.1397 ms/token
+  layer 15: decode 0.3368 ms/token, kernel only 0.1398 ms/token
+  layer 16: decode 0.3363 ms/token, kernel only 0.1398 ms/token
+  layer 17: decode 0.3365 ms/token, kernel only 0.1398 ms/token
+  layer 18: decode 0.3366 ms/token, kernel only 0.1397 ms/token
+  layer 19: decode 0.3369 ms/token, kernel only 0.1398 ms/token
+  layer 20: decode 0.3356 ms/token, kernel only 0.1398 ms/token
+  layer 21: decode 0.3372 ms/token, kernel only 0.1398 ms/token
+  layer 22: decode 0.3365 ms/token, kernel only 0.1398 ms/token
+  layer 23: decode 0.3385 ms/token, kernel only 0.1398 ms/token
+  layer 24: decode 0.3366 ms/token, kernel only 0.1398 ms/token
+  layer 25: decode 0.3375 ms/token, kernel only 0.1398 ms/token
+  layer 26: decode 0.3365 ms/token, kernel only 0.1398 ms/token
+  layer 27: decode 0.3376 ms/token, kernel only 0.1398 ms/token
+  layer 28: decode 0.3375 ms/token, kernel only 0.1398 ms/token
+  layer 29: decode 0.3363 ms/token, kernel only 0.1398 ms/token
+  layer 30: decode 0.3371 ms/token, kernel only 0.1398 ms/token
+  layer 31: decode 0.3366 ms/token, kernel only 0.1398 ms/token
+  layer 32: decode 0.3380 ms/token, kernel only 0.1398 ms/token
+  layer 33: decode 0.3372 ms/token, kernel only 0.1397 ms/token
+  layer 34: decode 0.3375 ms/token, kernel only 0.1475 ms/token
+  layer 35: decode 0.3376 ms/token, kernel only 0.1398 ms/token
+  layer 36: decode 0.3373 ms/token, kernel only 0.1398 ms/token
+  layer 37: decode 0.3368 ms/token, kernel only 0.1398 ms/token
+  layer 38: decode 0.3365 ms/token, kernel only 0.1474 ms/token
+  layer 39: decode 0.3381 ms/token, kernel only 0.1524 ms/token
+decode {'median': 74.144, 'min': 74.051, 'max': 74.22} tok/s, kernel only {'median': 177.471, 'min': 177.239, 'max': 177.971} tok/s
 PASS
