@@ -1,14 +1,17 @@
 """IQ2_XS, IQ3_XXS and IQ3_S experts in the fused kernel, against the same MoE math on dequantized weights.
 
-Reference weights: gguf.quants.dequantize for IQ2_XS. The gguf package has no IQ3 dequantizer, so IQ3_XXS and
-IQ3_S use `dequant_iq3`, a numpy port of ggml's dequantize_row_iq3_xxs and dequantize_row_iq3_s (ggml-quants.c).
+Reference weights: gguf.quants.dequantize for every type except IQ3_XXS and IQ3_S, which the gguf package does not
+have. Those use `dequant_iq3`, a numpy port of ggml's dequantize_row_iq3_xxs and dequantize_row_iq3_s (ggml-quants.c).
 Its grid tables are read from iq_formats.cuh, the same tables the kernel uses.
 
-Rows are random bytes with each block's fp16 scale set to a finite value. Every other bit pattern is a valid IQ
-block, so this covers all grid entries and sign patterns. test_qwen36_gguf.py covers real rows of the Q formats.
+The kernel takes the IQ instantiation whenever a bank holds an IQ type, so the mixed case (IQ and Q banks in one call)
+runs the IQ instantiation with Q types too.
+
+Rows are random bytes with each block's fp16 scales set to finite values. Every other bit pattern is a valid block,
+so this covers all grid entries and sign patterns. test_qwen36_gguf.py covers real Q rows.
 
 pytest test_iq_formats.py   (needs CUDA)
-python test_iq_formats.py   prints the relative error per type
+python test_iq_formats.py   prints the relative error per case
 """
 import os
 import re
@@ -27,19 +30,26 @@ H, I, E, K = 2048, 512, 8, 4
 TOKENS = 8
 DEV = "cuda"
 
-# ggml type id, block bytes (ggml-common.h), gguf type for the dequantizer (None: no gguf dequantizer)
+# name: (ggml type id, block bytes, fp16 scale offsets in a block, gguf type or None when gguf has no dequantizer,
+#        values per block)
 TYPES = {
-    "IQ2_XS": (17, 74, GGMLQuantizationType.IQ2_XS),
-    "IQ3_XXS": (18, 98, None),
-    "IQ3_S": (21, 110, None),
+    "Q8_0": (8, 34, (0,), GGMLQuantizationType.Q8_0, 32),
+    "Q4_K": (12, 144, (0, 2), GGMLQuantizationType.Q4_K, 256),
+    "Q5_K": (13, 176, (0, 2), GGMLQuantizationType.Q5_K, 256),
+    "Q6_K": (14, 210, (208,), GGMLQuantizationType.Q6_K, 256),
+    "IQ2_XS": (17, 74, (0,), GGMLQuantizationType.IQ2_XS, 256),
+    "IQ3_XXS": (18, 98, (0,), None, 256),
+    "IQ3_S": (21, 110, (0,), None, 256),
 }
+IQ_TYPES = [n for n in TYPES if n.startswith("IQ")]
 
 _CUDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "iq_formats.cuh")
 
 
 def grid_tables():
     """The grid and sign tables from iq_formats.cuh, as numpy arrays."""
-    text = open(_CUDA).read()
+    with open(_CUDA) as f:
+        text = f.read()
     out = {}
     for m in re.finditer(r"__constant__ const (uint64_t|uint32_t|uint8_t) (\w+)\[(\d+)\] = \{([^}]*)\};", text):
         ctype, name, size, body = m.group(1), m.group(2), int(m.group(3)), m.group(4)
@@ -80,45 +90,43 @@ def dequant_iq3(blocks, kind, T):
 
 
 def dequant_matrix(raw, name, rows, cols, T):
-    """fp32 [rows, cols] from raw uint8 [rows, row_bytes] of one IQ type."""
-    _, nbytes, gguf_type = TYPES[name]
+    """fp32 [rows, cols] from raw uint8 [rows, row_bytes] of one type."""
+    _, nbytes, _, gguf_type, _ = TYPES[name]
     if gguf_type is not None:
         return dequantize(raw, gguf_type).astype(np.float32).reshape(rows, cols)
     blocks = raw.reshape(rows * cols // 256, nbytes)
     return dequant_iq3(blocks, name, T).reshape(rows, cols)
 
 
-def random_rows(rng, n_rows, cols, nbytes):
-    """Random uint8 [n_rows, cols // 256 * nbytes] rows with finite fp16 block scales."""
-    nb = cols // 256
+def random_rows(rng, n_rows, cols, name):
+    """Random uint8 [n_rows, cols // elems * nbytes] rows with finite fp16 scales at the type's scale offsets."""
+    _, nbytes, offsets, _, elems = TYPES[name]
+    nb = cols // elems
     raw = rng.integers(0, 256, size=(n_rows, nb, nbytes), dtype=np.uint8)
-    d = (rng.uniform(0.5, 1.5, (n_rows, nb)) * rng.choice([-1.0, 1.0], (n_rows, nb)) * 0.02).astype(np.float16)
-    raw[:, :, 0:2] = d.view(np.uint8).reshape(n_rows, nb, 2)
+    for off in offsets:
+        d = (rng.uniform(0.5, 1.5, (n_rows, nb)) * rng.choice([-1.0, 1.0], (n_rows, nb)) * 0.02).astype(np.float16)
+        raw[:, :, off:off + 2] = d.view(np.uint8).reshape(n_rows, nb, 2)
     return raw.reshape(n_rows, nb * nbytes)
 
 
-def max_rel_err(ext, name, seed=0):
-    """Max over tokens of max|y_kernel - y_ref| / max|y_ref| for one random MoE block of this IQ type."""
-    tid, nbytes, _ = TYPES[name]
+def max_rel_err(ext, routed_names, shared_names, seed=0):
+    """Max over tokens of max|y_kernel - y_ref| / max|y_ref| for one random MoE block. routed_names and
+    shared_names are (gate, up, down) type names; a name repeated three times is a uniform block."""
     T = grid_tables()
     rng = np.random.default_rng(seed)
     shapes = {"gate": (I, H), "up": (I, H), "down": (H, I)}
-    raws = {}
-    for part, (r, c) in shapes.items():
-        raws[part] = random_rows(rng, E * r, c, nbytes).reshape(E, r * (c // 256 * nbytes))
-        raws["s_" + part] = random_rows(rng, r, c, nbytes)
-    banks = {}
-    for part, (r, c) in shapes.items():
-        banks[part] = torch.from_numpy(raws[part].reshape(-1).copy()).to(DEV)
-        banks["s_" + part] = torch.from_numpy(raws["s_" + part].reshape(-1).copy()).to(DEV)
-    routed = tuple(ext.Bank(banks[p], tid, r, c) for p, (r, c) in shapes.items())
-    shared = tuple(ext.Bank(banks["s_" + p], tid, r, c) for p, (r, c) in shapes.items())
-    # fp32 weights of the same bytes, for the reference
-    deq = {}
-    for part, (r, c) in shapes.items():
-        deq[part] = torch.from_numpy(np.stack([dequant_matrix(raws[part][e].reshape(r, -1), name, r, c, T)
+    routed, shared, deq = [], [], {}
+    for part, name in zip(shapes, routed_names):
+        r, c = shapes[part]
+        raw = random_rows(rng, E * r, c, name).reshape(E, -1)
+        routed.append(ext.Bank(torch.from_numpy(raw.reshape(-1).copy()).to(DEV), TYPES[name][0], r, c))
+        deq[part] = torch.from_numpy(np.stack([dequant_matrix(raw[e].reshape(r, -1), name, r, c, T)
                                                for e in range(E)])).to(DEV)
-        deq["s_" + part] = torch.from_numpy(dequant_matrix(raws["s_" + part], name, r, c, T)).to(DEV)
+    for part, name in zip(shapes, shared_names):
+        r, c = shapes[part]
+        raw = random_rows(rng, r, c, name)
+        shared.append(ext.Bank(torch.from_numpy(raw.reshape(-1).copy()).to(DEV), TYPES[name][0], r, c))
+        deq["s_" + part] = torch.from_numpy(dequant_matrix(raw, name, r, c, T)).to(DEV)
 
     def slot_weights(ids):
         def weights(s):
@@ -133,7 +141,7 @@ def max_rel_err(ext, name, seed=0):
     for t in range(TOKENS):
         ids = torch.randperm(E, device=DEV)[:K].to(torch.int32)
         wts = torch.cat([torch.softmax(torch.randn(K, device=DEV), 0), torch.sigmoid(torch.randn(1, device=DEV))]).float()
-        y = ext.forward(xs[t], routed, shared, ids, wts)
+        y = ext.forward(xs[t], tuple(routed), tuple(shared), ids, wts)
         ref = ref_moe(xs[t], wts, slot_weights(ids.tolist()), torch.float32)
         worst = max(worst, ((y - ref).abs().max() / ref.abs().max()).item())
     torch.cuda.synchronize()
@@ -141,27 +149,34 @@ def max_rel_err(ext, name, seed=0):
 
 
 @pytest.mark.parametrize("name", list(TYPES))
-def test_iq_type_matches_dequantized(ext, name):
-    rel = max_rel_err(ext, name)
+def test_type_matches_dequantized(ext, name):
+    rel = max_rel_err(ext, (name,) * 3, (name,) * 3)
     assert rel < REL_TOL, f"{name}: relative error {rel:.3e} against the dequantized weights"
+
+
+def test_mixed_iq_and_q_banks(ext):
+    """An IQ bank and Q banks in one call: the IQ instantiation must handle every type."""
+    rel = max_rel_err(ext, ("IQ2_XS", "Q6_K", "IQ3_S"), ("Q4_K", "IQ3_XXS", "Q8_0"))
+    assert rel < REL_TOL, f"mixed banks: relative error {rel:.3e} against the dequantized weights"
 
 
 def test_bank_rejects_partial_block(ext):
     """A row that is not a whole number of 256-value blocks is rejected, for every IQ type."""
-    for name, (tid, _, _) in TYPES.items():
+    for name in IQ_TYPES:
         with pytest.raises(RuntimeError, match="multiple of 256"):
-            ext.Bank(torch.zeros(1024, dtype=torch.uint8, device=DEV), tid, 2, 128)
+            ext.Bank(torch.zeros(1024, dtype=torch.uint8, device=DEV), TYPES[name][0], 2, 128)
 
 
 def main():
     from load_ext import load_ext
     ext = load_ext()
+    cases = [(n, (n,) * 3, (n,) * 3) for n in TYPES]
+    cases.append(("mixed", ("IQ2_XS", "Q6_K", "IQ3_S"), ("Q4_K", "IQ3_XXS", "Q8_0")))
     worst = 0.0
-    for name in TYPES:
-        rel = max_rel_err(ext, name)
+    for label, rn, sn in cases:
+        rel = max_rel_err(ext, rn, sn)
         worst = max(worst, rel)
-        ref = "gguf.quants.dequantize" if TYPES[name][2] is not None else "numpy port of ggml dequantize_row"
-        print(f"{name:8s} max relative error {rel:.3e} (reference: {ref})")
+        print(f"{label:8s} max relative error {rel:.3e}")
     print("PASS" if worst < REL_TOL else "FAIL")
     return 0 if worst < REL_TOL else 1
 
