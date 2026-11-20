@@ -39,6 +39,9 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | PR #33: one kernel for bf16 and GGUF | 6be7004 | kernel-moe | 13.65 | 73.3 (+0.1%) |  | 9.07 | 36.8 | same speed; 7-run kernel-alone figure from PR #36 |
 | 2026-11-20 | PR #37: int8 activations, dp4a, no host syncs | 3cbeeb1 | kernel-moe | 10.335 | 96.75 (+32.0%) | 96.83 | 5.629 | 59.3 | 7 runs; max rel err 1.2e-4 |
 | 2026-11-20 | PR #50: router inside the kernel | 0d055ac | kernel-moe | 6.34 | 157.7 (+63.0%) |  | 5.72 | 58.3 | 7 runs; % computed from 747 MB per token / 5.72 ms |
+| 2026-11-20 | Per-token kernel, prefill, same session as the batched rows (baseline for #8) | 1244260 | kernel-moe |  |  | 157.2 |  |  | router in the kernel, one call per token, 2,397 tokens, 40 layers, 7 runs; 15,247 ms per pass |
+| 2026-11-20 | Batched prefill (#8), first version: synchronous loads | a03870e | kernel-moe |  |  | 752.7 (+378.8%) |  |  | counting sort + INT8 mma, 2,397 tokens, 40 layers, 7 runs (751.9 to 753.8); 3,184 ms per pass |
+| 2026-11-20 | Batched prefill (#8): cp.async staging, paired 32-value epilogue | 1244260 | kernel-moe |  |  | 1411.4 (+87.5%) |  |  | 2,397 tokens, 40 layers, 7 runs (1,408 to 1,413); 1,698 ms per pass; 9.0x the per-token kernel; 7.7% of INT8 tensor peak, 17.2% of bandwidth peak for the weights; not merged |
 <!-- progress:end -->
 
 ## Setup
@@ -204,14 +207,65 @@ with CUDA events; a timing build without phase C gives the phase A share):
 | Strata, whole model | **149 tok/s** | 149.2 to 149.4 (3 runs) | 2,397 tokens | batched prompt processing |
 | llama.cpp, whole model | **164 tok/s** | 164.1 to 165.0 (3 runs) | 2,396 tokens | batched prompt processing |
 | Kernel, MoE block only, router included | 96.8 tok/s (10.33 ms per token) | 96.8 to 96.9 (7 runs) | 2,397 tokens | one token per call, 35.9% of peak |
+| Kernel, MoE block only, router included, batched (#8) | **1,411 tok/s** (1,698 ms per pass) | 1,408 to 1,413 (7 runs) | 2,397 tokens | INT8 tensor cores, 7.7% of the INT8 peak; see [Batched prefill](#batched-prefill-8) |
 
 - llama.cpp prefills about 10% faster than Strata on this card.
-- **The kernel has no batched path.** It takes one token per call, so prefill reads every active expert again for
-  each prompt token and runs at its decode speed. The engines process the prompt in batches: each expert's weights
+- **The per-token kernel has no batched path.** It takes one token per call, so prefill reads every active expert again
+  for each prompt token and runs at its decode speed. The engines process the prompt in batches: each expert's weights
   are read once and used for every token in the batch that was routed to it. That reuse is why their prefill is
   6× their decode, and why bandwidth is not the right measure for batched prefill.
-- A batched version of the kernel would group the batch's tokens by expert and read each expert once. It is the
-  next item for prefill.
+- The batched kernel (#8) is the batch path. It is a new op in `prefill_mma.cu`; decode still uses the per-token kernel.
+
+## Batched prefill (#8)
+
+The batched path groups the prompt's (token, slot) pairs by expert with a stable counting sort, then runs an INT8
+tensor-core GEMM per expert (`mma.sync.m16n8k16.s8`, two int8 activation terms as in the per-token kernel). The
+shared expert runs in the same launch as expert 256. Weights stay in their GGUF formats: Q4_K, Q5_K, Q6_K, Q8_0.
+Other formats fall back to the per-token kernel. Raw results: [`bench/prefill_mma_final.json`](bench/prefill_mma_final.json),
+log: [`bench/prefill_mma_final.log`](bench/prefill_mma_final.log).
+
+**Prefill, RTX 3050, Qwen3.6-35B-A3B-UD-Q4_K_XL, 2,397 tokens, 40 layers, MoE block only, router included.** One warm-up
+pass, then 7 runs (`bench/prefill_mma_bench.py`, wall clock with a sync at the end, same protocol as the per-token row):
+
+| Path | Pass (40 layers) | Tok/s | Min to max over runs | Notes |
+| --- | ---: | ---: | ---: | --- |
+| Per-token kernel, router in the kernel, same session | 15,247 ms | 157.2 | 157.2 to 157.2 | 6.36 ms per token |
+| Batched, first version (synchronous loads) | 3,184 ms | 752.7 | 751.9 to 753.8 | [`bench/prefill_mma_v1_sync_staging.log`](bench/prefill_mma_v1_sync_staging.log), commit a03870e |
+| Batched, final | 1,698 ms | **1,411** | 1,408 to 1,413 | 9.0× the per-token kernel; min and max are over whole passes |
+
+Efficiency of the final batched path (per pass):
+
+| Quantity | Value |
+| --- | ---: |
+| Useful operations (2 per multiply-add over 9 slots × 3 matrices × 40 layers) | 5.44 T, 3.20 TOPS |
+| INT8 tensor operations executed (two int8 terms per activation value) | 10.9 T, 6.39 TOPS = **7.7%** of the 82.6 TOPS INT8 peak |
+| Weight bytes staged by the tiles (each tile of 32 pairs streams its expert's rows) | 65.5 GB, 38.6 GB/s = **17.2%** of the 224 GB/s peak |
+| Activation bytes (fp32 outputs written and read, quantized activations) | about 20 GB, so 22.6% of the peak with the weights |
+| CUTLASS INT8 GEMM at the same shapes, one term (see below) | 24 to 36 TOPS |
+
+Reading: the path is not limited by memory or by the tensor pipe. Each phase waits for its loads, and the unpack, the
+scale epilogue and the sum over slots run as separate passes. Two blocks fit per SM (43 KB of shared memory), so
+latency is hidden poorly. The next steps are a double-buffered weight and activation pipeline and a 64-token tile;
+both need more shared memory per block, so they change the occupancy trade-off and are not done here.
+
+**Ceiling (#46).** [`bench/cutlass_int8_gemm.cu`](bench/cutlass_int8_gemm.cu) with [`bench/cutlass_int8_gemm.txt`](bench/cutlass_int8_gemm.txt)
+runs CUTLASS 3.x `GemmBatched` (int8 × int8 to int32, 128×128×64 tile, `mma` 16×8×32, 3 stages) on the same card.
+At the MoE shapes (M = 75 or 150 tokens per expert, N = 512 or 2048, K = 2048 or 512) with 256 experts per launch it
+reaches 19 to 36 TOPS with one int8 term per value. A single 8192³ GEMM reaches 38 TOPS, so the library is not at the
+82.6 TOPS peak either. The batched kernel's useful rate is 3.2 TOPS, 9 to 17% of those figures. Its executed rate is
+6.4 TOPS because it runs two int8 terms per value.
+
+**Correctness.**
+- Real hidden states (302 prompt tokens, all 40 layers, [`bench/capture`](bench/capture)): against the per-token
+  kernel on the same routes, max rel err 4.5e-6. Against the `gguf` dequantizer on 8 tokens per layer, max rel err 3.7e-4.
+- The expert set of every token-layer pair matches llama.cpp's choice: 12,080 of 12,080.
+- Tests on real layers (`test_prefill_mma.py`): layers 0, 20, 34, 38 and 39 (Q4_K/Q5_K/Q6_K down projections, Q8_0
+  shared expert), 64 tokens each: max rel err 5e-6 against the per-token kernel. One token and five tokens pass
+  too. A bf16 bank takes the per-token fallback and matches the fp32 reference.
+
+Earlier steps of the same path, quick timing (batched only, 40 layers, 7 runs), for the record: cp.async staging,
+2,315 ms per pass (1,035 tok/s); the paired 32-value epilogue on top, 1,683 ms per pass (1,424 tok/s). The final row
+is the full bench run after both.
 
 ## Whole model with the fused step (#13)
 

@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/megakernels/prototype/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/krata-work/batched-prefill/active_moe
+configfile: pytest.ini
+collecting ... collected 3 items
+
+test_prefill_mma.py::test_prefill_matches_per_token_on_gguf_layers PASSED [ 33%]
+test_prefill_mma.py::test_prefill_small_batches PASSED                   [ 66%]
+test_prefill_mma.py::test_prefill_bf16_fallback_matches_reference PASSED [100%]
+
+============================== 3 passed in 14.18s ==============================

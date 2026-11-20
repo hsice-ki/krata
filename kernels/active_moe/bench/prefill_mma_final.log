@@ -1,0 +1,136 @@
+/home/runner/krata-work/batched-prefill/active_moe/test_prefill_mma.py:26: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  shape: {'H': 2048, 'I': 512, 'E': 256, 'K': 8, 'layers': 40}
+  layer  0: vs per-token 2.12e-06, vs gguf (8 tokens) 5.15e-05
+  layer  1: vs per-token 2.66e-06, vs gguf (8 tokens) 4.52e-05
+  layer  2: vs per-token 1.19e-06, vs gguf (8 tokens) 5.40e-05
+  layer  3: vs per-token 1.19e-06, vs gguf (8 tokens) 6.30e-05
+  layer  4: vs per-token 1.63e-06, vs gguf (8 tokens) 5.11e-05
+  layer  5: vs per-token 1.79e-06, vs gguf (8 tokens) 7.11e-05
+  layer  6: vs per-token 1.03e-06, vs gguf (8 tokens) 2.64e-05
+  layer  7: vs per-token 3.08e-07, vs gguf (8 tokens) 6.53e-05
+  layer  8: vs per-token 4.40e-06, vs gguf (8 tokens) 5.61e-05
+  layer  9: vs per-token 2.82e-06, vs gguf (8 tokens) 8.03e-05
+  layer 10: vs per-token 1.78e-06, vs gguf (8 tokens) 2.87e-05
+  layer 11: vs per-token 1.21e-06, vs gguf (8 tokens) 5.43e-05
+  layer 12: vs per-token 2.72e-06, vs gguf (8 tokens) 5.14e-05
+  layer 13: vs per-token 1.24e-06, vs gguf (8 tokens) 8.17e-05
+  layer 14: vs per-token 1.02e-06, vs gguf (8 tokens) 2.16e-05
+  layer 15: vs per-token 1.65e-06, vs gguf (8 tokens) 1.27e-04
+  layer 16: vs per-token 1.05e-06, vs gguf (8 tokens) 3.71e-04
+  layer 17: vs per-token 1.37e-06, vs gguf (8 tokens) 1.12e-04
+  layer 18: vs per-token 8.49e-07, vs gguf (8 tokens) 3.46e-05
+  layer 19: vs per-token 8.03e-07, vs gguf (8 tokens) 1.69e-04
+  layer 20: vs per-token 9.52e-07, vs gguf (8 tokens) 7.32e-05
+  layer 21: vs per-token 1.32e-06, vs gguf (8 tokens) 5.34e-05
+  layer 22: vs per-token 1.63e-06, vs gguf (8 tokens) 9.99e-05
+  layer 23: vs per-token 1.37e-06, vs gguf (8 tokens) 1.99e-04
+  layer 24: vs per-token 3.01e-06, vs gguf (8 tokens) 6.69e-05
+  layer 25: vs per-token 6.51e-07, vs gguf (8 tokens) 5.62e-05
+  layer 26: vs per-token 2.10e-06, vs gguf (8 tokens) 5.74e-05
+  layer 27: vs per-token 1.09e-06, vs gguf (8 tokens) 7.32e-05
+  layer 28: vs per-token 2.44e-06, vs gguf (8 tokens) 2.84e-04
+  layer 29: vs per-token 4.54e-06, vs gguf (8 tokens) 2.97e-04
+  layer 30: vs per-token 1.45e-06, vs gguf (8 tokens) 8.05e-05
+  layer 31: vs per-token 1.57e-06, vs gguf (8 tokens) 6.16e-05
+  layer 32: vs per-token 6.69e-07, vs gguf (8 tokens) 8.36e-05
+  layer 33: vs per-token 1.11e-06, vs gguf (8 tokens) 6.76e-05
+  layer 34: vs per-token 7.47e-07, vs gguf (8 tokens) 2.81e-05
+  layer 35: vs per-token 3.23e-06, vs gguf (8 tokens) 1.15e-04
+  layer 36: vs per-token 1.42e-06, vs gguf (8 tokens) 1.32e-04
+  layer 37: vs per-token 3.95e-06, vs gguf (8 tokens) 9.52e-05
+  layer 38: vs per-token 1.63e-06, vs gguf (8 tokens) 8.41e-05
+  layer 39: vs per-token 1.51e-06, vs gguf (8 tokens) 2.02e-05
+  layer  0 timed: batched 41.444 ms
+  layer  1 timed: batched 41.520 ms
+  layer  2 timed: batched 41.486 ms
+  layer  3 timed: batched 41.498 ms
+  layer  4 timed: batched 41.697 ms
+  layer  5 timed: batched 41.688 ms
+  layer  6 timed: batched 41.664 ms
+  layer  7 timed: batched 41.679 ms
+  layer  8 timed: batched 41.682 ms
+  layer  9 timed: batched 41.672 ms
+  layer 10 timed: batched 41.653 ms
+  layer 11 timed: batched 41.688 ms
+  layer 12 timed: batched 41.682 ms
+  layer 13 timed: batched 41.665 ms
+  layer 14 timed: batched 41.707 ms
+  layer 15 timed: batched 41.921 ms
+  layer 16 timed: batched 41.911 ms
+  layer 17 timed: batched 41.924 ms
+  layer 18 timed: batched 41.911 ms
+  layer 19 timed: batched 41.926 ms
+  layer 20 timed: batched 41.904 ms
+  layer 21 timed: batched 41.929 ms
+  layer 22 timed: batched 41.919 ms
+  layer 23 timed: batched 41.919 ms
+  layer 24 timed: batched 41.912 ms
+  layer 25 timed: batched 41.921 ms
+  layer 26 timed: batched 41.909 ms
+  layer 27 timed: batched 41.905 ms
+  layer 28 timed: batched 41.909 ms
+  layer 29 timed: batched 41.924 ms
+  layer 30 timed: batched 41.905 ms
+  layer 31 timed: batched 42.137 ms
+  layer 32 timed: batched 42.129 ms
+  layer 33 timed: batched 42.164 ms
+  layer 34 timed: batched 49.144 ms
+  layer 35 timed: batched 42.136 ms
+  layer 36 timed: batched 42.151 ms
+  layer 37 timed: batched 42.140 ms
+  layer 38 timed: batched 49.206 ms
+  layer 39 timed: batched 49.727 ms
+{
+ "prefill_batched": {
+  "median": 1411.36203245228,
+  "min": 1408.0474986441857,
+  "max": 1413.4274851485939
+ },
+ "prefill_per_token": {
+  "median": 157.20833256935774,
+  "min": 157.16309115879568,
+  "max": 157.24646404070228
+ }
+}
+{
+ "weight_bytes_staged_per_pass": 65538867200.0,
+ "tiles_per_pass": 31945,
+ "weight_bytes_all_experts_once": 19769327616,
+ "activation_bytes_est_per_pass": 20323491840,
+ "useful_tops": {
+  "median": 3.196627965807873,
+  "min": 3.1891207981067833,
+  "max": 3.2013060595210914,
+  "runs": 7
+ },
+ "imma_tops_executed": {
+  "median": 6.393255931615746,
+  "min": 6.378241596213567,
+  "max": 6.402612119042183,
+  "runs": 7
+ },
+ "pct_int8_tensor_peak": {
+  "median": 7.74,
+  "min": 7.72,
+  "max": 7.75
+ },
+ "weight_gb_s": {
+  "median": 38.58951556779811,
+  "min": 38.4988894555417,
+  "max": 38.645989255729525,
+  "runs": 7
+ },
+ "pct_mem_peak_weights": {
+  "median": 17.23,
+  "min": 17.19,
+  "max": 17.25
+ },
+ "pct_mem_peak_weights_and_act": {
+  "median": 22.57,
+  "min": 22.6,
+  "max": 22.52
+ }
+}
+PASS
+EXIT 0
