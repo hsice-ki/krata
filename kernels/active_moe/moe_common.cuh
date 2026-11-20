@@ -259,6 +259,8 @@ struct Q8_0Fmt {
     }
 };
 
+#include "iq_formats.cuh"
+
 // Any other type id. Rejected by the host checks; never reached on the device.
 struct NoFmt {
     static constexpr int type = -1, bytes = 0, elems = 1;
@@ -274,6 +276,9 @@ __host__ __device__ auto visit_format(int t, Op op) -> decltype(op(Bf16Fmt{})) {
         case T_Q4_K: return op(Q4_KFmt{});
         case T_Q5_K: return op(Q5_KFmt{});
         case T_Q6_K: return op(Q6_KFmt{});
+        case T_IQ2_XS:  return op(IQ2_XSFmt{});
+        case T_IQ3_XXS: return op(IQ3_XXSFmt{});
+        case T_IQ3_S:   return op(IQ3_SFmt{});
         default:     return op(NoFmt{});
     }
 }
