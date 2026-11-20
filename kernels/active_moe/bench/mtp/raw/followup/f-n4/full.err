@@ -1,0 +1,7 @@
+greedy bench 256
+greedy code 256
+greedy prose 256
+greedy list 256
+decode bench 25.3
+decode code 35.8
+prefill 145.1 [2393, 2394, 2395, 2396, 2397]
