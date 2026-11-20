@@ -1,0 +1,5 @@
+The text describes a mixture-of-experts layer architecture where a router selects and weights the outputs of the best-performing feed-forward networks for each token.
+
+Here are three facts from the text:
+1. A mixture-of-experts layer contains many feed-forward networks.
+2. A small router scores every expert for
