@@ -8,8 +8,6 @@ For a window of k consecutive tokens of one prompt, the CPU runs each distinct (
 Only the CPU layers (0-29) are counted, as llama.cpp --n-cpu-moe 30 places them.
 Usage: python reuse_routes.py routes_dir [cpu_layers]
 """
-import glob
-import os
 import sys
 
 from analyze_routes import load, tokens_of
