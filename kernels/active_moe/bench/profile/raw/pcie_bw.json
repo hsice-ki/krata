@@ -1,0 +1,101 @@
+{
+ "gpu": "NVIDIA GeForce RTX 3050",
+ "link_before_test": "1, 8, 3, 16",
+ "runs": 50,
+ "warmup": 5,
+ "results": [
+  {
+   "size_mb": 2,
+   "host_memory": "pinned",
+   "direction": "host_to_device",
+   "ms_median": 0.3894,
+   "ms_min": 0.3754,
+   "ms_max": 0.4308,
+   "gb_s_median": 5.386,
+   "gb_s_min": 4.867,
+   "gb_s_max": 5.587
+  },
+  {
+   "size_mb": 2,
+   "host_memory": "pinned",
+   "direction": "device_to_host",
+   "ms_median": 0.3538,
+   "ms_min": 0.3498,
+   "ms_max": 0.5086,
+   "gb_s_median": 5.927,
+   "gb_s_min": 4.123,
+   "gb_s_max": 5.995
+  },
+  {
+   "size_mb": 2,
+   "host_memory": "pageable",
+   "direction": "host_to_device",
+   "ms_median": 0.4685,
+   "ms_min": 0.4633,
+   "ms_max": 0.5022,
+   "gb_s_median": 4.477,
+   "gb_s_min": 4.176,
+   "gb_s_max": 4.527
+  },
+  {
+   "size_mb": 2,
+   "host_memory": "pageable",
+   "direction": "device_to_host",
+   "ms_median": 0.5094,
+   "ms_min": 0.4948,
+   "ms_max": 0.5391,
+   "gb_s_median": 4.117,
+   "gb_s_min": 3.89,
+   "gb_s_max": 4.239
+  },
+  {
+   "size_mb": 64,
+   "host_memory": "pinned",
+   "direction": "host_to_device",
+   "ms_median": 11.0448,
+   "ms_min": 11.009,
+   "ms_max": 11.1855,
+   "gb_s_median": 6.076,
+   "gb_s_min": 6.0,
+   "gb_s_max": 6.096
+  },
+  {
+   "size_mb": 64,
+   "host_memory": "pinned",
+   "direction": "device_to_host",
+   "ms_median": 10.2455,
+   "ms_min": 10.2224,
+   "ms_max": 11.2198,
+   "gb_s_median": 6.55,
+   "gb_s_min": 5.981,
+   "gb_s_max": 6.565
+  },
+  {
+   "size_mb": 64,
+   "host_memory": "pageable",
+   "direction": "host_to_device",
+   "ms_median": 11.4473,
+   "ms_min": 11.3644,
+   "ms_max": 15.1593,
+   "gb_s_median": 5.862,
+   "gb_s_min": 4.427,
+   "gb_s_max": 5.905
+  },
+  {
+   "size_mb": 64,
+   "host_memory": "pageable",
+   "direction": "device_to_host",
+   "ms_median": 10.6546,
+   "ms_min": 10.4412,
+   "ms_max": 12.0866,
+   "gb_s_median": 6.299,
+   "gb_s_min": 5.552,
+   "gb_s_max": 6.427
+  }
+ ],
+ "link_samples_during_copies": [
+  "3, 8, 1845, 6801",
+  "3, 8, 1845, 7001",
+  "3, 8, 2025, 6801"
+ ]
+}

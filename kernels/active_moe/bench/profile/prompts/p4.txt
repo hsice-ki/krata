@@ -1,0 +1,7 @@
+<|im_start|>user
+Explain how photosynthesis differs in C3, C4 and CAM plants. Give one crop example for each and say why the differences matter in hot, dry climates.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

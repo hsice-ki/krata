@@ -1,0 +1,7 @@
+<|im_start|>user
+Produce a JSON array of 8 fictional books. Each object has title, author, year, genre and rating (1 to 5). Output only the JSON.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
