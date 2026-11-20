@@ -120,6 +120,53 @@ report. No hot-expert set was started; the issue asks for it only after a measur
   Failed lock attempts before a run started: sc-n0 twice, sc-n2 four times, f-n0-base twice (each 120 s wait). Listed in
   `bench/vram/evidence/runs/queue2.log`.
 
+## 6. What is in the 5,000 MiB of weights (issue #82)
+
+Measured with the allocation trace (`strata/vram/strata-vram-trace.patch`, `STRATA_VRAM_TRACE=1`): every `cudaMalloc` in `load()` is logged
+with its size, the device memory it added (`cudaMemGetInfo` before and after), its call site and its tensor name. One start, MTP 1, 11 workers.
+Table from `bench/vram/alloc_table.py` on [`evidence/load-alloc-trace.txt`](strata/gpu-weights/evidence/load-alloc-trace.txt).
+
+| Role | Tensors | Requested MiB | Device MiB | Read in decode | Read in prefill | Class |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| A. GGUF-layout copy of a Q8_0 matrix that has a packed twin (attn_qkv, attn_gate, ssm_out, attn_q, attn_output, eh_proj, output.weight) | 114 | 1,824.3 | 1,974 | no (decode uses the twin) | yes (dequantized) | prefill-only |
+| B. Packed decode copy of the same matrices (`STRATA_Q8_PACKED`, on by default) | 114 | 1,824.3 | 1,974 | yes (MMVQ, MTP verify) | no | decode-only, duplicate of A |
+| C. GGUF-layout Q8_0 without a twin (shared expert, attn_k, attn_v) | 145 | 154.1 | 288 | yes | yes | needed |
+| E. token_embd.weight (Q8_0) | 1 | 515.3 | 516 | yes | yes | needed (issue #81) |
+| F. router, f32 | 41 | 82.0 | 82 | no (fused gate uses router_ext) | yes | needed; first 256 rows of router_ext (see below) |
+| F'. router_ext: router plus shared-gate row, f32 | 41 | 82.3 | 164 | yes | no | needed for decode |
+| G. norms, SSM f32, biases | 329 | 19.8 | 2 | yes | yes | needed |
+| Rounding: device memory of 2 MiB granularity | | | 498 | | | removable (one slab) |
+| **Total** | **785** | **4,502.1** | **5,000.0** | | | equals the checkpoint delta, residual 0.00 MiB |
+
+Answer to the question in the issue: the extra is group B, the packed decode copies (1.93 GiB of device memory, 1.78 GiB of data), plus 498 MiB of
+allocation rounding (the "494 MiB"). Group B is a second copy, and it is for decode: the prompt path reads group A. No large tensor is widened
+(the router is f32 in the file, the BF16 tensors are small). The MTP block's experts are placed after load, not in it, and the engine's buffers
+(1,110 MiB) and the placement (1,196 MiB) are outside this table.
+
+Decode and prefill use per group (`q36_engine.cu`): decode `mm` and `mmq` call `native_mmvq`, which takes the packed twin when one is registered
+(`native_q8_0_mmvq`); prompt chunks of more than 8 tokens call `gemm.native` on the GGUF-layout blocks (`apply`). So A is prefill-only while its twin
+exists, and B is decode-only.
+
+### Freeing group B (`STRATA_Q36_FREE_PACKED=1`, default off)
+
+The switch gives the packed copies back before the expert placement, so the VRAM goes to the expert slots or the resident layers. Measured in
+section 3 terms (paired, reliable, node 0, details in [`strata/gpu-weights/NOTES.md`](strata/gpu-weights/NOTES.md)):
+
+| Variant | Decode tok/s, A mean to B | Prefill tok/s, A mean to B | Greedy text |
+| --- | ---: | ---: | --- |
+| packed freed, placement pinned at 0 slots (`--expert-vram 0`) | 32.53 to 33.24 (+2.2%) | 145.8 to 145.7 (-0.1%) | identical |
+| packed freed, auto: 18 of 256 experts per layer in VRAM (1.32 GiB) | 32.34 to 49.33 (+52.5%) | 145.9 to 144.5 (-1.0%) | changes |
+| packed freed, 5 layers fully resident (2.27 GiB), `STRATA_Q36_GPU_EXPERT_LAYERS=5` | 32.47 to 37.73 (+16.2%) | 145.8 to 155.4 (+6.6%) | changes |
+
+Per GiB, the expert slots on every layer gave far more than five resident layers. Both change the expert split and so the greedy text (the
+requirement "greedy output identical" holds only for the pinned variant). Start time is unchanged (25 to 26 s). Group A stays: freeing it needs
+a re-upload before every prompt or a packed prompt kernel, neither done.
+
+### Next freeing options from this table (not done)
+
+- Allocation rounding, 498 MiB: one slab with exact offsets for the small and mid-size tensors.
+- Router copy, 82 MiB: point the prompt path at `router_ext` (same first 256 rows; not tested).
+
 ## Files
 
 - `bench/vram/run/job.sh`: one serve, greedy, bench (full or `SCREEN=1`), nvidia-smi probes before, after load and after the bench.
@@ -127,5 +174,8 @@ report. No hot-expert set was started; the issue asks for it only after a measur
 - `bench/vram/bench_screen.py`: screening benchmark (1 warm-up, 3 runs, decode only), uses `kernels/active_moe/bench/bench_server.py`.
 - `bench/vram/greedy.py`: greedy completion, copied from the cpu-path work.
 - `bench/vram/gguf_sizes.py`: tensor sizes from the GGUF header.
-- `kernels/active_moe/strata/vram/strata-vram-trace.patch`: the trace checkpoints.
+- `kernels/active_moe/strata/vram/strata-vram-trace.patch`: the trace checkpoints and the per-allocation lines of `load()`.
 - `bench/vram/evidence/`: bench JSON, probes, engine and server logs, greedy text and md5s.
+- `bench/vram/alloc_table.py`: the section 6 table from a traced engine log.
+- `bench/bench_greedy.py`: `paired.py` bench command that also records the greedy md5.
+- `kernels/active_moe/strata/gpu-weights/`: the `STRATA_Q36_FREE_PACKED` patch, its notes and the evidence of section 6.

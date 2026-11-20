@@ -1,0 +1,42 @@
+== engine-A.log (the file is appended by every start; placement lines of each start, in order)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.5 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.7 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 16.5 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.5 s
+strata-q36: warmed up in 3.7 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.5 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.5 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 17.3 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.3 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.3 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.0 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+
+== engine-B.log (the file is appended by every start; placement lines of each start, in order)
+strata-q36: the packed Q8_0 decode copies (1.78 GiB) given back (STRATA_Q36_FREE_PACKED=1: the VRAM goes to resident expert layers)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 16.48 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (0.55 GiB staging); 15.3 s
+strata-q36: split (STRATA_Q36_GPU_EXPERT_LAYERS): 5 of 40 main layers keep every routed expert in VRAM (2.27 GiB); the other layers have 0 of 256 experts per layer in VRAM
+strata-q36: warmed up in 3.3 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: the packed Q8_0 decode copies (1.78 GiB) given back (STRATA_Q36_FREE_PACKED=1: the VRAM goes to resident expert layers)
+strata-q36: hybrid experts: 18 of 256 per layer in VRAM (1.32 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.8 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: the packed Q8_0 decode copies (1.78 GiB) given back (STRATA_Q36_FREE_PACKED=1: the VRAM goes to resident expert layers)
+strata-q36: hybrid experts: 18 of 256 per layer in VRAM (1.32 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 15.1 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+
+== engine-C.log (the file is appended by every start; placement lines of each start, in order)
+strata-q36: the packed Q8_0 decode copies (1.78 GiB) given back (STRATA_Q36_FREE_PACKED=1: the VRAM goes to resident expert layers)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.7 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata-q36: the packed Q8_0 decode copies (1.78 GiB) given back (STRATA_Q36_FREE_PACKED=1: the VRAM goes to resident expert layers)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.4 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+
