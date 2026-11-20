@@ -13,6 +13,10 @@ dn = (torch.randn(E, H, I, device=dev, dtype=torch.bfloat16) * I ** -0.5)
 shgu = (torch.randn(2 * I, H, device=dev, dtype=torch.bfloat16) * H ** -0.5)
 shdn = (torch.randn(H, I, device=dev, dtype=torch.bfloat16) * I ** -0.5)
 ids = torch.randperm(E, device=dev)[:K].to(torch.int32)
+# Banks are built once: (gate, up, down) for the routed experts and for the shared expert.
+routed = (*ext.Bank(gu, ext.BF16, 2 * I, H).split_rows(I), ext.Bank(dn, ext.BF16, H, I))
+shared = (*ext.Bank(shgu, ext.BF16, 2 * I, H).split_rows(I), ext.Bank(shdn, ext.BF16, H, I))
+xf = x.float()  # the kernel takes fp32 x; bf16 values convert exactly
 w = torch.softmax(torch.randn(K, device=dev), 0)
 wts = torch.cat([w, torch.sigmoid(torch.randn(1, device=dev))]).float()
 
@@ -37,7 +41,7 @@ def reference():
     return y
 
 def fused():
-    return ext.active_moe_forward(x, gu, dn, shgu, shdn, ids, wts)
+    return ext.forward(xf, routed, shared, ids, wts)
 
 ref = reference()
 out = fused()
