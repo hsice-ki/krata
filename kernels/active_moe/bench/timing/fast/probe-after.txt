@@ -1,0 +1,8 @@
+== after 15:09:15
+2017 MHz, 6801 MHz, 34.95 W, 31, 7750 MiB
+ 15:09:15 up 20:37,  6 users,  load average: 2.66, 2.35, 4.49
+node 0 free: 1943 MB
+node 1 free: 10676 MB
+MemFree:        12922108 kB
+Cached:         25144560 kB
+SwapTotal:             0 kB
