@@ -1,0 +1,35 @@
+{
+ "engine": "l-off",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "runs": 7,
+ "greedy_bytes": {
+  "bench": 1483,
+  "code": 1128,
+  "prose": 1088,
+  "list": 1172
+ },
+ "decode": {},
+ "long1024": {
+  "decode_tok_s": 24.45,
+  "min": 24.23,
+  "max": 24.49,
+  "runs": [
+   24.48,
+   24.46,
+   24.45,
+   24.49,
+   24.45,
+   24.44,
+   24.23
+  ],
+  "completion_tokens": [
+   851,
+   851,
+   851,
+   851,
+   851,
+   851,
+   851
+  ]
+ }
+}

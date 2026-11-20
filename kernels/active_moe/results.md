@@ -34,6 +34,13 @@ directly comparable; see the note on each.
 | 2026-11-20 | MTP on, --mtp 4 (GGUF draft block), 7 runs, bench prompt; acceptance 39% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 4 (#60) | 24.13 |  | code 33.16, prose 21.55, list 25.61 tok/s; acceptance code 68%, prose 31%, list 42%; 4k context, same VRAM as off |
 | 2026-11-20 | MTP on, --mtp 2 (GGUF draft block), 7 runs, bench prompt; acceptance 55% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 2 (#60) | 28.49 |  | code 34.79, prose 28.90, list 31.54 tok/s; acceptance code 80%, prose 54%, list 65%; 4k context, same VRAM as off |
 | 2026-11-20 | MTP off, 7 runs, repeat in a later session (session 2) | 80510e1 | Strata 0.1.62 source build, MTP off (#60) | 24.64 (+1.8%) |  | code 24.41, prose 24.63, list 24.50 tok/s; host load 19 to 23 during the run |
+| 2026-11-20 | MTP off, session 3 (follow-up) | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), off | 24.25 | 149.5 | bench prompt, 7 runs. code 24.19; prefill 2,393 to 2,397 prompt tokens, 7 runs; greedy text is the reference for the byte compares |
+| 2026-11-20 | MTP --mtp 1, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 1 | 29.26 |  | bench prompt, 7 runs. code 31.35 tok/s; acceptance bench 71.8%, code 86.9%; greedy text identical to off on 4 prompts |
+| 2026-11-20 | MTP --mtp 2, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 2 | 27.44 | 145 | bench prompt, 7 runs. code 33.62 tok/s; acceptance bench 55.4%, code 80.1%; prefill 145.0 is 3% under off; greedy identical on 4 prompts |
+| 2026-11-20 | MTP --mtp 3, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 3 | 26.39 |  | bench prompt, 7 runs. code 35.05 tok/s; acceptance bench 45.0%, code 74.7%; greedy identical on 4 prompts |
+| 2026-11-20 | MTP --mtp 4, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 4 | 25.3 | 145.1 | bench prompt, 7 runs. code 35.8 tok/s; acceptance bench 39.2%, code 68.1%; prefill 145.1; greedy identical on 4 prompts |
+| 2026-11-20 | MTP off, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), long 1024, off | 23.54 |  | story prompt (new long prompt, the bench prompt stops at 560 tokens); 1,024 tokens every run |
+| 2026-11-20 | MTP --mtp 2, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), long 1024, depth 2 | 27.14 |  | acceptance over the 7 runs 56.8%; 1,024 tokens every run; +15% against off in the same session |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
@@ -514,6 +521,26 @@ in the same session as the MTP rows.
 
 - The GGUF's MTP block loads with or without drafting: `1.27 GiB of VRAM free` in every run, 7750 MiB used after load.
 - The front end's `--mtp <folder>` form is ignored by this engine. `--mtp N` (drafts per step) is the working form.
+
+### MTP follow-up: exactness, depths, prefill, long output (#60 part 2)
+
+Session 3 (same build, same method). Decode is the benchmark prompt, 7 runs. Acceptance is accepted / offered drafts
+from the engine log.
+
+| Setting | Bench decode | Code decode | Bench acceptance | Code acceptance | Prefill, 2,393 to 2,398 tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MTP off | 24.25 tok/s | 24.19 | | | 149.5 tok/s |
+| `--mtp 1` | 29.26 tok/s | 31.35 | 71.8% | 86.9% | not run |
+| `--mtp 2` | 27.44 tok/s | 33.62 | 55.4% | 80.1% | 145.0 tok/s |
+| `--mtp 3` | 26.39 tok/s | 35.05 | 45.0% | 74.7% | not run |
+| `--mtp 4` | 25.30 tok/s | 35.80 | 39.2% | 68.1% | 145.1 tok/s |
+
+- **Greedy text is identical** to MTP off for all four prompts (bench 1,483 bytes, code 1,128, prose 1,088, list
+  1,172) at depths 1, 2, 3 and 4. Compared with `cmp`-equal byte strings of the non-streamed greedy completions.
+- **Prefill is about 3% slower with MTP on** (145 against 149.5 tok/s, depths 2 and 4).
+- **Long output (1,024 tokens, a story prompt):** MTP off 23.54 tok/s (23.47 to 23.83), `--mtp 2` 27.14 tok/s
+  (27.08 to 27.14), acceptance 56.8% over the 7 runs. Acceptance holds at the 256-token value (55%).
+- The benchmark prompt ends at about 560 tokens and the first long prompt at 851, so neither reached 1,024.
 
 ## Limits of these numbers
 
