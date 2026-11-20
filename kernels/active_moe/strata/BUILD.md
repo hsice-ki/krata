@@ -67,3 +67,11 @@ Scripts (copies in `run/`): `serve_one.sh` (one serve, greedy and bench run, und
 `run_all.sh` (the three runs in order: flag on, flag off, unmodified). `bench_server.py` is
 `kernels/active_moe/bench/bench_server.py`, copied to the host unchanged. The source front end needs a venv:
 `python3 -m venv venv-strata && venv-strata/bin/pip install -r Strata/terminal/requirements.txt`.
+
+## Split mode (#11): one layer's experts in VRAM
+
+    flock /tmp/krata-gpu0.lock ./run/run_split.sh <binary> <label> <ACTIVE_MOE flag 0|1> <N>
+
+`run/run_split.sh` exports `STRATA_Q36_GPU_EXPERT_LAYERS=<N>` and calls `serve_one.sh` with the binary, label and flag. `run/run_split_c.sh`
+is the interleaved session used for the table in results.md (unmodified, then N=1 on, then N=1 off). The patch in this
+folder includes the split code; the binary for it is built from the same tree.
