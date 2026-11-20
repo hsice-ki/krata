@@ -27,6 +27,7 @@ from load_ext import load_ext
 
 GGUF = os.environ["GGUF"]
 TOKENS, PREFILL_TOKENS, RUNS, K, N_LAYERS = 256, 2397, 3, 8, 40
+H, I = 2048, 512  # hidden size and expert width of Qwen3.6-35B-A3B
 PEAK = float(os.environ.get("PEAK_GB_S", "224"))
 OUT = os.environ.get("OUT", "kernel_q4.json")
 
@@ -54,13 +55,18 @@ def route(x, w):
     return idx.to(torch.int32), torch.cat([top / top.sum(), sg]).contiguous()
 
 
+def make_banks(ext, w):
+    """(gate, up, down) Banks for routed and shared experts, built once per layer."""
+    def bank(name, rows, cols):
+        t, typ = w[name]
+        return ext.Bank(t, typ, rows, cols)
+    routed = (bank("gate_exps", I, H), bank("up_exps", I, H), bank("down_exps", H, I))
+    shared = (bank("gate_shexp", I, H), bank("up_shexp", I, H), bank("down_shexp", H, I))
+    return routed, shared
+
+
 def fused(ext, x, w, ids, wts):
-    a = []
-    for part in ("gate", "up", "down"):
-        a += list(w[f"{part}_exps"])
-    for part in ("gate", "up", "down"):
-        a += list(w[f"{part}_shexp"])
-    return ext.active_moe_q_forward(x, *a, ids, wts, 256, 512)
+    return ext.forward(x, w["routed"], w["shared"], ids, wts)
 
 
 def reference(T, L, x, ids, wts, dev):
@@ -79,7 +85,7 @@ def reference(T, L, x, ids, wts, dev):
 
 def main():
     dev = "cuda"
-    ext = load_ext("active_moe_q")
+    ext = load_ext()
     T = tensors(GGUFReader(GGUF))
     torch.manual_seed(0)
     xs = torch.randn(TOKENS, 2048, device=dev)
@@ -94,6 +100,7 @@ def main():
     worst = 0.0
     for L in check:
         w = load_layer(T, L, dev)
+        w["routed"], w["shared"] = make_banks(ext, w)
         err = 0.0
         for t in range(8):
             ids, wts = route(xs[t], w)
@@ -122,6 +129,7 @@ def main():
     dec, pre, kern, kbytes, rbytes = [], [], [], [], []
     for L in range(N_LAYERS):
         w = load_layer(T, L, dev)
+        w["routed"], w["shared"] = make_banks(ext, w)
         # weight bytes one call reads: 8 routed experts plus the whole shared expert
         kb = sum(w[f"{p}_exps"][0].numel() * K // 256 + w[f"{p}_shexp"][0].numel() for p in ("gate", "up", "down"))
         rb = (w["router"].numel() + w["shgate"].numel()) * 4  # fp32 router weights
