@@ -395,26 +395,33 @@ inline Mat as_mat(const Bank& b) {
     return Mat{b.bytes.data_ptr<uint8_t>() + b.offset, b.expert_stride, b.row_stride, b.type};
 }
 
-// Launcher: checks, scratch allocation, shared memory, occupancy and the cooperative launch.
-// Grid size of the cooperative launch for (device, smem): every block co-resident, so
-// blocks = SMs * blocks per SM. Occupancy and the attribute are queried once per key.
+// Grid size of the cooperative launch for (device, smem): every block co-resident, so blocks = SMs * blocks
+// per SM. Occupancy is queried once per (device, smem). The dynamic smem limit of moe_fused is set whenever
+// it differs from the last launch's size on this device.
 inline int cooperative_grid(int dev, size_t smem, int64_t smem64, int64_t K, int64_t I) {
-    static std::map<std::pair<int, size_t>, int> cache;
+    static std::map<std::pair<int, size_t>, int> grids;
+    static std::map<int, size_t> attr_smem;  // smem limit currently set on moe_fused, per device
+    auto set_attr = [&]() {
+        if (attr_smem[dev] == smem) return;
+        C10_CUDA_CHECK(cudaFuncSetAttribute(moe_fused, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
+        attr_smem[dev] = smem;
+    };
     const auto key = std::make_pair(dev, smem);
-    const auto it = cache.find(key);
-    if (it != cache.end()) return it->second;
-    int max_optin = 0, sms = 0, bpsm = 0;
-    C10_CUDA_CHECK(cudaDeviceGetAttribute(&max_optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev));
-    TORCH_CHECK(smem64 <= max_optin, "active_moe: K=", K, " and I=", I, " need ", smem64,
-                " bytes of dynamic shared memory (max(H, (K+1)*I) activation slots, see moe_fused), but this device allows ",
-                max_optin, " per block; reduce K or I");
-    C10_CUDA_CHECK(cudaFuncSetAttribute(moe_fused, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
-    C10_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
-    C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&bpsm, moe_fused, THREADS, smem));
-    const int grid = sms * bpsm;
-    TORCH_CHECK(grid > 0, "kernel does not fit on this device");
-    cache[key] = grid;
-    return grid;
+    if (grids.count(key) == 0) {
+        int max_optin = 0, sms = 0, bpsm = 0;
+        C10_CUDA_CHECK(cudaDeviceGetAttribute(&max_optin, cudaDevAttrMaxSharedMemoryPerBlockOptin, dev));
+        TORCH_CHECK(smem64 <= max_optin, "active_moe: K=", K, " and I=", I, " need ", smem64,
+                    " bytes of dynamic shared memory (max(H, (K+1)*I) activation slots, see moe_fused), but this device allows ",
+                    max_optin, " per block; reduce K or I");
+        set_attr();
+        C10_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
+        C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&bpsm, moe_fused, THREADS, smem));
+        const int grid = sms * bpsm;
+        TORCH_CHECK(grid > 0, "kernel does not fit on this device");
+        grids[key] = grid;
+    }
+    set_attr();
+    return grids[key];
 }
 
 // Device-side id check result since the last clear: true if a routed id was out of range.
