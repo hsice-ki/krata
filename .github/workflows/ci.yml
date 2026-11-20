@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  cpu:
+    name: lint and CPU-only tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kernels/active_moe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: kernels/active_moe/requirements.txt
+      - name: Install torch (CPU build, same version as requirements.txt)
+        run: pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install the rest of the requirements
+        run: pip install -r requirements.txt
+      - name: Compile every Python file
+        run: python -m py_compile *.py bench/*.py
+      - name: Lint (ruff, config in ruff.toml)
+        run: ruff check .
+      - name: Import the shared helpers
+        run: python -c "import moe_testlib, test_qwen36_gguf, test_qwen36_real, test_cpu"
+      - name: CPU-only tests (GPU tests skip without CUDA)
+        run: pytest -v

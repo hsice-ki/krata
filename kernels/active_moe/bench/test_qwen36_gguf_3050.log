@@ -1,0 +1,49 @@
+device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  shape: {'H': 2048, 'I': 512, 'E': 256, 'K': 8, 'layers': 40}
+correctness layers: [0, 20, 34, 38, 39]
+  layer  0 ('Q4_K', 'Q4_K', 'Q5_K'): max rel err 4.18e-07
+  layer 20 ('Q4_K', 'Q4_K', 'Q5_K'): max rel err 7.68e-07
+  layer 34 ('Q4_K', 'Q4_K', 'Q6_K'): max rel err 5.00e-07
+  layer 38 ('Q4_K', 'Q4_K', 'Q6_K'): max rel err 4.63e-07
+  layer 39 ('Q5_K', 'Q5_K', 'Q6_K'): max rel err 8.18e-07
+  layer  0 timed
+  layer  1 timed
+  layer  2 timed
+  layer  3 timed
+  layer  4 timed
+  layer  5 timed
+  layer  6 timed
+  layer  7 timed
+  layer  8 timed
+  layer  9 timed
+  layer 10 timed
+  layer 11 timed
+  layer 12 timed
+  layer 13 timed
+  layer 14 timed
+  layer 15 timed
+  layer 16 timed
+  layer 17 timed
+  layer 18 timed
+  layer 19 timed
+  layer 20 timed
+  layer 21 timed
+  layer 22 timed
+  layer 23 timed
+  layer 24 timed
+  layer 25 timed
+  layer 26 timed
+  layer 27 timed
+  layer 28 timed
+  layer 29 timed
+  layer 30 timed
+  layer 31 timed
+  layer 32 timed
+  layer 33 timed
+  layer 34 timed
+  layer 35 timed
+  layer 36 timed
+  layer 37 timed
+  layer 38 timed
+  layer 39 timed
+{"engine": "fused kernel (MoE block only)", "file": "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "device": "NVIDIA GeForce RTX 3050", "peak_gb_s": 224.0, "runs": 7, "warmup": 1, "statistic": "median over runs; min and max over runs (whole passes over all layers)", "max_rel_err": 8.18e-07, "bytes_per_token_40_layers": {"kernel": 747307008, "router": 84213760}, "decode": {"tokens": 256, "ms_per_token_40_layers": {"median": 13.544, "min": 13.535, "max": 13.557}, "tok_s": {"median": 73.832, "min": 73.76, "max": 73.883}, "gb_s": {"median": 61.392, "min": 61.333, "max": 61.436}, "pct_of_peak": {"median": 27.407, "min": 27.381, "max": 27.427}, "runs_ms": [13.537, 13.5459, 13.5443, 13.5516, 13.5349, 13.5363, 13.5575]}, "prefill": {"prompt_tokens": 2397, "ms_per_token_40_layers": {"median": 13.519, "min": 13.511, "max": 13.522}, "tok_s": {"median": 73.97, "min": 73.954, "max": 74.013}, "gb_s": {"median": 61.507, "min": 61.495, "max": 61.543}, "pct_of_peak": {"median": 27.459, "min": 27.453, "max": 27.475}, "runs_ms": [13.5199, 13.519, 13.5218, 13.5112, 13.5202, 13.5164, 13.5117]}, "kernel_only": {"tokens": 256, "ms_per_token_40_layers": {"median": 9.064, "min": 9.059, "max": 9.069}, "tok_s": {"median": 110.325, "min": 110.268, "max": 110.389}, "gb_s": {"median": 82.447, "min": 82.404, "max": 82.494}, "pct_of_peak": {"median": 36.807, "min": 36.788, "max": 36.828}, "runs_ms": [9.0656, 9.0591, 9.0688, 9.0641, 9.0589, 9.0663, 9.0595]}, "per_layer_ms": {"decode": [0.3366, 0.3374, 0.3368, 0.3372, 0.3373, 0.3372, 0.3383, 0.3392, 0.3382, 0.3391, 0.3389, 0.3381, 0.3376, 0.3389, 0.3395, 0.3381, 0.338, 0.3378, 0.3372, 0.3375, 0.3364, 0.3372, 0.3379, 0.3386, 0.3392, 0.3389, 0.3392, 0.3367, 0.3372, 0.3391, 0.3384, 0.3387, 0.3386, 0.3388, 0.3386, 0.3381, 0.3385, 0.3386, 0.3375, 0.3368], "prefill": [0.3369, 0.3379, 0.3363, 0.3372, 0.3368, 0.3368, 0.3381, 0.3385, 0.3382, 0.3388, 0.3387, 0.338, 0.3372, 0.3387, 0.3384, 0.3385, 0.3387, 0.3376, 0.337, 0.3366, 0.337, 0.337, 0.3373, 0.3379, 0.339, 0.3384, 0.3384, 0.3367, 0.3379, 0.3387, 0.3386, 0.3385, 0.3385, 0.3381, 0.3388, 0.3384, 0.3387, 0.3385, 0.3371, 0.3365], "kernel": [0.2238, 0.2243, 0.2251, 0.2253, 0.2248, 0.2252, 0.2253, 0.2251, 0.2252, 0.2252, 0.2252, 0.2253, 0.2249, 0.2251, 0.2254, 0.2252, 0.2251, 0.2253, 0.2253, 0.2251, 0.2251, 0.2252, 0.2252, 0.2253, 0.2254, 0.2252, 0.2249, 0.2252, 0.2251, 0.2252, 0.2253, 0.2253, 0.2251, 0.2252, 0.2325, 0.2265, 0.2265, 0.2263, 0.2327, 0.2609]}}
+PASS
