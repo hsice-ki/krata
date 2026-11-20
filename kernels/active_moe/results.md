@@ -116,8 +116,9 @@ plus the router weights for the rows that run the router.
   per-call overhead was already small. The graph replay matches eager calls exactly on all 40 layers (largest
   difference 0.0, `graph_vs_eager_max_abs` in the JSON).
 - **The ids match torch on every test token.** On the 256 decode tokens of each layer (10,240 token-layer pairs), the
-  kernel's ids equal `torch.route`'s ids in order, with 0 differences. On the 8 correctness tokens per layer (320 pairs),
-  all 40 layers also match, and the max relative error of the router path is 9.99e-5 against the `gguf` dequantizer.
+  kernel's ids equal `torch.route`'s ids in order, with 0 differences. On the 8 correctness tokens of each correctness layer
+  (layers 0, 20, 34, 38 and 39: 40 pairs), all ids match, and the max relative error of the router path is 9.99e-5
+  against the `gguf` dequantizer.
 - **Real states:** routing against llama.cpp stays at 12,080 of 12,080 token-layer pairs for the torch router, and the
   kernel's router picks the same set on 12,080 of 12,080 and the same order as `torch.route` on 12,080 of 12,080.
 - **Not measured:** the RTX 3060 (the change was run on the 3050 only), and the bf16 real-weights check, which keeps the
