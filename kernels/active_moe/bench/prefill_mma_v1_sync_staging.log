@@ -1,0 +1,135 @@
+~/krata-work/batched-prefill/active_moe/test_prefill_mma.py:26: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  shape: {'H': 2048, 'I': 512, 'E': 256, 'K': 8, 'layers': 40}
+  layer  0: vs per-token 1.93e-06, vs gguf (8 tokens) 5.14e-05
+  layer  1: vs per-token 3.31e-06, vs gguf (8 tokens) 4.47e-05
+  layer  2: vs per-token 1.14e-06, vs gguf (8 tokens) 5.45e-05
+  layer  3: vs per-token 7.65e-07, vs gguf (8 tokens) 6.49e-05
+  layer  4: vs per-token 2.94e-06, vs gguf (8 tokens) 5.09e-05
+  layer  5: vs per-token 1.82e-06, vs gguf (8 tokens) 7.27e-05
+  layer  6: vs per-token 8.37e-07, vs gguf (8 tokens) 2.74e-05
+  layer  7: vs per-token 3.22e-07, vs gguf (8 tokens) 6.51e-05
+  layer  8: vs per-token 2.48e-06, vs gguf (8 tokens) 5.62e-05
+  layer  9: vs per-token 3.91e-06, vs gguf (8 tokens) 8.01e-05
+  layer 10: vs per-token 1.87e-06, vs gguf (8 tokens) 2.85e-05
+  layer 11: vs per-token 2.59e-06, vs gguf (8 tokens) 5.43e-05
+  layer 12: vs per-token 2.87e-06, vs gguf (8 tokens) 5.14e-05
+  layer 13: vs per-token 9.75e-07, vs gguf (8 tokens) 8.17e-05
+  layer 14: vs per-token 8.36e-07, vs gguf (8 tokens) 2.15e-05
+  layer 15: vs per-token 5.05e-06, vs gguf (8 tokens) 1.37e-04
+  layer 16: vs per-token 1.68e-06, vs gguf (8 tokens) 3.72e-04
+  layer 17: vs per-token 1.42e-06, vs gguf (8 tokens) 1.12e-04
+  layer 18: vs per-token 1.62e-06, vs gguf (8 tokens) 3.49e-05
+  layer 19: vs per-token 1.52e-06, vs gguf (8 tokens) 1.71e-04
+  layer 20: vs per-token 1.27e-06, vs gguf (8 tokens) 7.25e-05
+  layer 21: vs per-token 3.83e-06, vs gguf (8 tokens) 5.38e-05
+  layer 22: vs per-token 1.47e-06, vs gguf (8 tokens) 9.79e-05
+  layer 23: vs per-token 2.78e-06, vs gguf (8 tokens) 2.01e-04
+  layer 24: vs per-token 1.83e-06, vs gguf (8 tokens) 6.51e-05
+  layer 25: vs per-token 9.51e-07, vs gguf (8 tokens) 5.62e-05
+  layer 26: vs per-token 1.31e-06, vs gguf (8 tokens) 5.71e-05
+  layer 27: vs per-token 2.42e-06, vs gguf (8 tokens) 7.14e-05
+  layer 28: vs per-token 1.21e-06, vs gguf (8 tokens) 2.84e-04
+  layer 29: vs per-token 2.38e-06, vs gguf (8 tokens) 2.96e-04
+  layer 30: vs per-token 1.43e-06, vs gguf (8 tokens) 8.06e-05
+  layer 31: vs per-token 1.60e-06, vs gguf (8 tokens) 5.74e-05
+  layer 32: vs per-token 1.78e-06, vs gguf (8 tokens) 8.24e-05
+  layer 33: vs per-token 1.23e-06, vs gguf (8 tokens) 6.79e-05
+  layer 34: vs per-token 7.40e-07, vs gguf (8 tokens) 2.82e-05
+  layer 35: vs per-token 5.31e-06, vs gguf (8 tokens) 1.12e-04
+  layer 36: vs per-token 1.33e-06, vs gguf (8 tokens) 1.34e-04
+  layer 37: vs per-token 6.59e-06, vs gguf (8 tokens) 9.10e-05
+  layer 38: vs per-token 1.61e-06, vs gguf (8 tokens) 8.41e-05
+  layer 39: vs per-token 1.38e-06, vs gguf (8 tokens) 2.04e-05
+  layer  0 timed: batched 78.809 ms, per-token 0.2 ms
+  layer  1 timed: batched 78.714 ms, per-token 0.2 ms
+  layer  2 timed: batched 78.628 ms, per-token 0.2 ms
+  layer  3 timed: batched 78.502 ms, per-token 0.2 ms
+  layer  4 timed: batched 79.050 ms, per-token 0.2 ms
+  layer  5 timed: batched 78.606 ms, per-token 0.2 ms
+  layer  6 timed: batched 79.136 ms, per-token 0.2 ms
+  layer  7 timed: batched 78.610 ms, per-token 0.2 ms
+  layer  8 timed: batched 78.799 ms, per-token 0.2 ms
+  layer  9 timed: batched 78.778 ms, per-token 0.2 ms
+  layer 10 timed: batched 78.874 ms, per-token 0.2 ms
+  layer 11 timed: batched 79.299 ms, per-token 0.2 ms
+  layer 12 timed: batched 78.924 ms, per-token 0.2 ms
+  layer 13 timed: batched 79.229 ms, per-token 0.2 ms
+  layer 14 timed: batched 79.287 ms, per-token 0.2 ms
+  layer 15 timed: batched 79.108 ms, per-token 0.2 ms
+  layer 16 timed: batched 79.336 ms, per-token 0.2 ms
+  layer 17 timed: batched 79.051 ms, per-token 0.2 ms
+  layer 18 timed: batched 79.077 ms, per-token 0.2 ms
+  layer 19 timed: batched 78.965 ms, per-token 0.2 ms
+  layer 20 timed: batched 79.121 ms, per-token 0.2 ms
+  layer 21 timed: batched 79.198 ms, per-token 0.2 ms
+  layer 22 timed: batched 79.414 ms, per-token 0.2 ms
+  layer 23 timed: batched 79.038 ms, per-token 0.2 ms
+  layer 24 timed: batched 78.957 ms, per-token 0.2 ms
+  layer 25 timed: batched 78.995 ms, per-token 0.2 ms
+  layer 26 timed: batched 79.437 ms, per-token 0.2 ms
+  layer 27 timed: batched 78.785 ms, per-token 0.2 ms
+  layer 28 timed: batched 79.317 ms, per-token 0.2 ms
+  layer 29 timed: batched 79.399 ms, per-token 0.2 ms
+  layer 30 timed: batched 79.246 ms, per-token 0.2 ms
+  layer 31 timed: batched 79.059 ms, per-token 0.2 ms
+  layer 32 timed: batched 79.410 ms, per-token 0.2 ms
+  layer 33 timed: batched 78.942 ms, per-token 0.2 ms
+  layer 34 timed: batched 83.805 ms, per-token 0.2 ms
+  layer 35 timed: batched 78.888 ms, per-token 0.2 ms
+  layer 36 timed: batched 79.233 ms, per-token 0.2 ms
+  layer 37 timed: batched 79.417 ms, per-token 0.2 ms
+  layer 38 timed: batched 83.872 ms, per-token 0.2 ms
+  layer 39 timed: batched 87.145 ms, per-token 0.2 ms
+{
+ "prefill_batched": {
+  "median": 752.7043787433379,
+  "min": 751.851777750605,
+  "max": 753.7897157767076
+ },
+ "prefill_per_token": {
+  "median": 377043.12868533697,
+  "min": 376978.93504564156,
+  "max": 377175.8540976219
+ }
+}
+{
+ "weight_bytes_staged_per_pass": 65496686592.0,
+ "tiles_per_pass": 31924,
+ "weight_bytes_all_experts_once": 19769327616,
+ "activation_bytes_est_per_pass": 20323491840,
+ "useful_tops": {
+  "median": 1.7048183327535764,
+  "min": 1.7028872561662955,
+  "max": 1.7072765388221982,
+  "runs": 7
+ },
+ "imma_tops_executed": {
+  "median": 3.409636665507153,
+  "min": 3.405774512332591,
+  "max": 3.4145530776443964,
+  "runs": 7
+ },
+ "pct_int8_tensor_peak": {
+  "median": 4.13,
+  "min": 4.12,
+  "max": 4.13
+ },
+ "weight_gb_s": {
+  "median": 20.567226863153305,
+  "min": 20.543930017091952,
+  "max": 20.596883091572703,
+  "runs": 7
+ },
+ "pct_mem_peak_weights": {
+  "median": 9.18,
+  "min": 9.17,
+  "max": 9.2
+ },
+ "pct_mem_peak_weights_and_act": {
+  "median": 12.03,
+  "min": 12.05,
+  "max": 12.02
+ }
+}
+PASS

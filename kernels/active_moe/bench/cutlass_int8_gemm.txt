@@ -1,0 +1,11 @@
+# bench/cutlass_int8_gemm.cu on RTX 3050 (GPU 0, sm_86), CUTLASS main at clone time, GemmBatched 128x128x64, 64x64x64 warp, 16x8x32 mma, 3 stages
+# one line per shape: median, min, max of 7 timed loops of 20 calls, and TOPS (2*M*N*K*batch / median)
+{"M": 8192, "N": 8192, "K": 8192, "batch": 1, "ms_median": 28.6659, "ms_min": 28.5911, "ms_max": 28.7550, "tops": 38.36}
+{"M": 75, "N": 512, "K": 2048, "batch": 1, "ms_median": 0.0203, "ms_min": 0.0202, "ms_max": 0.0204, "tops": 7.76}
+{"M": 75, "N": 2048, "K": 512, "batch": 1, "ms_median": 0.0118, "ms_min": 0.0105, "ms_max": 0.0124, "tops": 13.30}
+{"M": 75, "N": 512, "K": 2048, "batch": 256, "ms_median": 1.6737, "ms_min": 1.6720, "ms_max": 1.6748, "tops": 24.06}
+{"M": 75, "N": 2048, "K": 512, "batch": 256, "ms_median": 2.1133, "ms_min": 2.1126, "ms_max": 2.1136, "tops": 19.05}
+{"M": 150, "N": 512, "K": 2048, "batch": 1, "ms_median": 0.0222, "ms_min": 0.0221, "ms_max": 0.0222, "tops": 14.16}
+{"M": 150, "N": 2048, "K": 512, "batch": 1, "ms_median": 0.0161, "ms_min": 0.0159, "ms_max": 0.0164, "tops": 19.57}
+{"M": 150, "N": 512, "K": 2048, "batch": 256, "ms_median": 2.2094, "ms_min": 2.1979, "ms_max": 2.2179, "tops": 36.45}
+{"M": 150, "N": 2048, "K": 512, "batch": 256, "ms_median": 2.9260, "ms_min": 2.9259, "ms_max": 2.9264, "tops": 27.52}
