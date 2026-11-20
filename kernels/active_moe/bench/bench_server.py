@@ -6,12 +6,16 @@ Prefill: a long prompt (about 2,000 tokens) and 1 output token. Prefill tokens/s
 count (from the server's usage report) divided by the time to the first token. Each prefill run starts
 with a unique line, so the server cannot reuse a cached prefix from an earlier run.
 
-Each test: one warm-up run, then the median of 3 runs.
+Each test: one warm-up run, then 7 runs. The output has the median of the runs and their min and max.
 Usage: python3 bench_server.py http://127.0.0.1:8090 strata
 """
-import json, sys, time, urllib.request, uuid
+import json
+import sys
+import time
+import urllib.request
+import uuid
 
-RUNS, DECODE_TOKENS = 3, 256
+RUNS, DECODE_TOKENS = 7, 256
 DECODE_PROMPT = ("Write a detailed technical explanation of how a mixture-of-experts transformer layer "
                  "routes each token to its experts, including the router, top-k selection, the shared "
                  "expert, and how the outputs are combined. Use several paragraphs.")
@@ -62,8 +66,12 @@ def prefill(url, model):
     return r
 
 
-def median(xs):
-    return sorted(xs)[len(xs) // 2]
+def spread(xs):
+    """Median, min and max of the run results."""
+    xs = sorted(xs)
+    mid = len(xs) // 2
+    med = xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
+    return {"median": med, "min": xs[0], "max": xs[-1]}
 
 
 def prefill_prompt():
@@ -78,12 +86,22 @@ def main():
     prefill(url, model)  # warm-up
     pre = [prefill(url, model) for _ in range(RUNS)]
     prompt_tokens = pre[0][2]
-    print(json.dumps({"engine": label, "model": model,
-                      "decode_tokens": dec[0][3], "decode_tok_s": round(median([r[1] for r in dec]), 2),
+    dec_tps = spread([r[1] for r in dec])
+    pre_tps = spread([r[2] / r[0] for r in pre])
+    ttft = spread([r[0] for r in dec])
+    print(json.dumps({"engine": label, "model": model, "runs": RUNS,
+                      "decode_tokens": dec[0][3],
+                      "decode_tok_s": round(dec_tps["median"], 2),
+                      "decode_tok_s_min": round(dec_tps["min"], 2),
+                      "decode_tok_s_max": round(dec_tps["max"], 2),
                       "decode_runs_tok_s": [round(r[1], 2) for r in dec],
-                      "decode_ttft_s": round(median([r[0] for r in dec]), 3),
+                      "decode_ttft_s": round(ttft["median"], 3),
+                      "decode_ttft_s_min": round(ttft["min"], 3),
+                      "decode_ttft_s_max": round(ttft["max"], 3),
                       "prefill_prompt_tokens": prompt_tokens,
-                      "prefill_tok_s": round(median([r[2] / r[0] for r in pre]), 1),
+                      "prefill_tok_s": round(pre_tps["median"], 1),
+                      "prefill_tok_s_min": round(pre_tps["min"], 1),
+                      "prefill_tok_s_max": round(pre_tps["max"], 1),
                       "prefill_runs_tok_s": [round(r[2] / r[0], 1) for r in pre]}))
 
 

@@ -1,0 +1,10 @@
+# Lint scope for CI: real errors only (syntax, undefined and unused names, closure-in-loop bugs).
+# E741 is off on purpose: I is the expert width in the kernel's notation.
+line-length = 120
+[lint]
+select = ["E4", "E9", "F", "B023"]
+
+[lint.per-file-ignores]
+# Pre-existing one-line imports in bench scripts outside this change's scope.
+"bench/active_bytes.py" = ["E401"]
+"bench/bw_peak.py" = ["E401"]
