@@ -1,6 +1,7 @@
-# Results: Qwen3.6-35B-A3B on an RTX 3050
+# Results: Qwen3.6-35B-A3B on an RTX 3050 and an RTX 3060
 
-Prefill and decode measurements for three things running the same model file on the same card:
+Prefill and decode measurements for three things running the same model file on the same card (the RTX 3050
+sections; the RTX 3060 has its own section and covers the kernel only):
 
 - **Strata**, the whole model, started natively with `strata launch`.
 - **llama.cpp**, the whole model, started with `llama serve`.
@@ -80,6 +81,81 @@ The copy result is the practical ceiling for a kernel that only streams memory.
 - A batched version of the kernel would group the batch's tokens by expert and read each expert once. It is the
   next item for prefill.
 
+## RTX 3060
+
+Same kernel, same GGUF file, same protocol as the 3050 sections above. The 3060 is GPU 2 on the same host
+(`CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2`), run under `/tmp/krata-gpu2.lock`, with nothing else on that
+GPU. Each percentage is of the 3060's own peak. The 3060 numbers come from `test_qwen36_gguf.py` with
+`PEAK_GB_S=360.0`, which is the peak measured by `bench/bw_peak.py`.
+
+| | GB/s | % of 3060 peak |
+| --- | ---: | ---: |
+| Theoretical peak: 7501 MHz memory clock × 2 transfers × 192-bit bus | 360.0 | 100 |
+| Measured: device-to-device copy of 512 MB (read plus write) | 331.3 | 92.0 |
+
+Source: [`bench/bw_peak_rtx3060.json`](bench/bw_peak_rtx3060.json).
+
+| Card | Run | Speed | ms per token (40 layers) | Bandwidth | % of own peak |
+| --- | --- | ---: | ---: | ---: | ---: |
+| RTX 3050 (peak 224.0 GB/s) | decode, router included | 73.2 tok/s | 13.67 | 60.8 GB/s | 27.2% |
+| RTX 3050 | kernel alone | 106.0 tok/s | 9.437 | 79.2 GB/s | 35.4% |
+| RTX 3050 | prefill, router included | 73.3 tok/s | 13.642 | 61.0 GB/s | 27.2% |
+| **RTX 3060** (peak 360.0 GB/s) | decode, router included | **67.4 tok/s** | **14.846** | **56.0 GB/s** | **15.6%** |
+| **RTX 3060** | kernel alone | **132.9 tok/s** | **7.527** | **99.3 GB/s** | **27.6%** |
+| **RTX 3060** | prefill, router included | **68.0 tok/s** | **14.712** | **56.5 GB/s** | **15.7%** |
+
+Sources: 3050 from [`bench/kernel_q4.json`](bench/kernel_q4.json) (`decode`, `kernel_only`, `prefill`), 3060 from
+[`bench/kernel_q4_rtx3060.json`](bench/kernel_q4_rtx3060.json) (same keys). Log: [`bench/test_qwen36_gguf_rtx3060.log`](bench/test_qwen36_gguf_rtx3060.log).
+
+- **Correct on the 3060:** max relative error 7.08e-07 against the `gguf` dequantizer, on layers 0, 20, 34, 38 and 39.
+- **Faster in absolute time, lower share of peak.** The kernel alone takes 7.53 ms per token on the 3060 against
+  9.44 ms on the 3050, but the 3060 has 360 GB/s of peak against 224 GB/s. So the kernel reaches 27.6% of the
+  3060's peak, against 35.4% of the 3050's. The JSON does not show why the kernel gains less than the peak does.
+- **The router takes a bigger share on the 3060.** Router-included decode minus kernel alone is 7.32 ms of 14.85 ms
+  on the 3060 (49%), and 4.23 ms of 13.67 ms on the 3050 (31%).
+- **Prefill is still decode speed.** The kernel has no batched path, so prefill equals decode within 1%, as on the 3050.
+- Real hidden states were not run on the 3060; the real-states section below is the 3050 only.
+
+## Kernel on real hidden states
+
+The synthetic rows above use unit-RMS random inputs. This section runs the same kernel on the MoE-block inputs that a
+real prompt produces.
+
+**How the inputs were captured.** llama.cpp build 12375 (commit `9d25e0014`, the build behind the `llama` tool), CPU
+backend (`-ngl 0`, no CUDA in that build), on the same Q4_K_XL GGUF file. The prompt is
+[`bench/capture/prompt.txt`](bench/capture/prompt.txt), 302 tokens of English prose. The eval-callback example is
+replaced by [`bench/capture/dump_moe_inputs.cpp`](bench/capture/dump_moe_inputs.cpp), which writes for every layer:
+
+- `attn_post_norm-<L>`: the MoE block input, the RMS-normed attention output, f32 `[302, 2048]`;
+- `ffn_moe_topk-<L>`: the eight expert ids the router chose for each token, i32 `[302, 8]`.
+
+Every token is marked as an output in the batch. Without that, llama.cpp keeps only the last token's rows in the final
+layer. [`bench/capture/capture.sh`](bench/capture/capture.sh) builds and runs it; the log is
+[`bench/capture/capture.log`](bench/capture/capture.log). The bf16 model is not on the host, so the transformers route
+was not used. All 40 layers are in the capture.
+
+**Result on the RTX 3050** ([`bench/real_states_bench.py`](bench/real_states_bench.py), log and JSON:
+[`bench/real_states_3050.log`](bench/real_states_3050.log), [`bench/real_states_3050.json`](bench/real_states_3050.json)):
+
+| Check | Result |
+| --- | --- |
+| Routing: our router (softmax, top-8) picks the same eight experts as llama.cpp | 12,080 of 12,080 token-layer pairs (302 tokens × 40 layers) |
+| Correctness, 8 tokens per layer, all 40 layers, against the `gguf` dequantizer | max relative error 3.01e-06 (layer 17). Synthetic inputs: 7.08e-07 |
+| Layers 0, 20 and 39 alone | 2.03e-07, 5.54e-07, 2.37e-07 |
+
+| Inputs | Decode, router included | Kernel alone |
+| --- | ---: | ---: |
+| Real hidden states, 256 tokens per layer | 72.6 tok/s, 13.78 ms, 60.3 GB/s, 26.9% | 106.4 tok/s, 9.399 ms, 79.5 GB/s, 35.5% |
+| Synthetic (the rows above) | 73.2 tok/s, 13.67 ms, 60.8 GB/s, 27.2% | 106.0 tok/s, 9.437 ms, 79.2 GB/s, 35.4% |
+
+- Real sources: [`bench/real_states_3050.json`](bench/real_states_3050.json) for the real rows, and
+  [`bench/kernel_q4.json`](bench/kernel_q4.json) for the synthetic rows. Decode uses the first 256 of the 302 captured
+  tokens. Per-layer decode times for layers 0, 20 and 39 are 0.3464, 0.3463 and 0.3486 ms (`per_layer_ms.decode`).
+- Real routing does not change the time. The kernel reads the same eight experts per token either way, and all 40
+  layers are on the GPU here. The expert-cache effect that issue #14 mentions is not measured: that needs experts
+  held in RAM.
+- The 3060 was not run on the captured inputs.
+
 ## Kernel on bf16 weights, for comparison
 
 From the earlier runs, on the same card, with real Qwen3.6-35B-A3B bf16 weights (layers 0, 20 and 39) and synthetic
@@ -123,8 +199,8 @@ computes on the CPU). It started at 4k context with the `q4_0` KV cache, keeping
   layers, the output head and sampling.
 - The kernel rows assume every layer's experts are on the GPU. They take about 19.5 GB, so each layer was loaded
   and timed on its own and the times were added up.
-- The kernel's hidden states are synthetic (unit-RMS random). Routing then differs from real text, but each token
-  still reads 8 experts, so the amount of work is the same.
+- The synthetic rows use unit-RMS random hidden states. The real-states section repeats correctness and decode on
+  captured inputs of one 302-token prompt, and gives the same timing.
 - One card, one host, one model file.
 
 ## Reproducing
@@ -136,6 +212,14 @@ cd kernels/active_moe
 python bench/bw_peak.py
 python bench/active_bytes.py /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
 GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 python test_qwen36_gguf.py   # writes kernel_q4.json
+
+# RTX 3060 (GPU 2): the peak, then the kernel benchmark with that peak
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2 python bench/bw_peak.py
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2 GGUF=/path/to/...gguf PEAK_GB_S=360.0 OUT=kernel_q4_rtx3060.json python test_qwen36_gguf.py
+
+# Real MoE inputs (CPU capture, then the 3050 benchmark on them)
+sh bench/capture/capture.sh /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf /path/to/capture
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 CAPTURE=/path/to/capture GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 OUT=real_states_3050.json python bench/real_states_bench.py
 
 strata launch --preset q36-3050 --yes --no-tui
 python3 bench/bench_server.py http://127.0.0.1:8090 strata
