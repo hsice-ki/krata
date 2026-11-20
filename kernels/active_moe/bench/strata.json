@@ -1,1 +1,1 @@
-{"engine": "strata", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "tokens": 256, "ttft_s": 0.499, "decode_tok_s": 24.52, "runs_tok_s": [24.52, 24.51, 24.53]}
+{"engine": "strata", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "decode_tokens": 256, "decode_tok_s": 25.87, "decode_runs_tok_s": [25.68, 25.87, 25.91], "decode_ttft_s": 0.502, "prefill_prompt_tokens": 2397, "prefill_tok_s": 149.3, "prefill_runs_tok_s": [149.3, 149.2, 149.4]}

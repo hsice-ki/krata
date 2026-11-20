@@ -1,0 +1,1 @@
+{"engine": "llama.cpp n-cpu-moe=30", "model": "/home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "decode_tokens": 256, "decode_tok_s": 25.37, "decode_runs_tok_s": [25.31, 25.37, 25.42], "decode_ttft_s": 0.154, "prefill_prompt_tokens": 2396, "prefill_tok_s": 164.1, "prefill_runs_tok_s": [164.1, 164.1, 165.0]}
