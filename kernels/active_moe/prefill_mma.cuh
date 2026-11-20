@@ -3,8 +3,9 @@
 //
 // The batch's (token, slot) pairs are sorted by expert, so each expert's pairs are contiguous. A block computes
 // RT = 64 weight rows (4 warps of 16 rows) for one tile of TILE = 32 pairs of one expert. Weight rows are the mma
-// M dimension and tokens the N dimension. Each 256-value super-block is staged in shared memory, then 16 groups
-// of 16 values are multiplied. Quantized weights are unpacked from the same bytes as the per-token dp4a path.
+// M dimension and tokens the N dimension. Each 256-value super-block is staged in shared memory with cp.async,
+// then 16 groups of 16 values are multiplied. Quantized weights are unpacked from the same bytes as the per-token
+// dp4a path.
 //
 // Activations are int8 in two terms per value, x ~= xq * xd + xr * xd2 per 32-value block, as in the per-token
 // kernel, so each group takes two mma (xq and xr). A group weight is ws * q - wm, with ws = d * scale and
@@ -12,6 +13,10 @@
 //   sum_k w x = ws * (xd * D1 + xd2 * D2) - wm * cmin,   cmin = xd * S1 + xd2 * S2,
 // where D1, D2 are the int32 dots with xq, xr over the group and S1, S2 the sums of xq, xr over the group. cmin
 // is computed once per (token, group) when the activations are quantized.
+//
+// Q4_K, Q5_K and Q8_0 use 32-value scale blocks, so their two groups of 16 share ws, wm and xd, xd2: the two
+// groups' mma results accumulate into one (D1, D2) and the scale is applied once per 32 values. Q6_K has a scale
+// per 16 values and applies it per group.
 #pragma once
 #include <cuda_runtime.h>
 #include <cuda_fp16.h>
@@ -27,7 +32,9 @@ constexpr int WSTRIDE = 272;            // smem row stride of one super-block (Q
 constexpr int QSTRIDE = 272;            // smem row stride of one token's int8 values (256 + 16 pad: no bank conflicts)
 constexpr int SMEM_SC = 2 * TILE * QSTRIDE;               // offset of the group scales
 constexpr int SMEM_W = SMEM_SC + TILE * 16 * 16;          // offset of the weight rows
-constexpr int SMEM_BYTES = SMEM_W + RT * WSTRIDE;         // 43008 bytes, under the 48 KB default
+constexpr int SMEM_SROW = SMEM_W + RT * WSTRIDE;          // source row of each tile pair (int32 x TILE)
+constexpr int SMEM_BYTES = SMEM_SROW + TILE * 4;          // 43136 bytes, under the 48 KB default
+static_assert(TILE * 48 % NTHREADS == 0, "activation copies must divide evenly over the threads");
 
 // ggml type ids of the formats the batched path handles
 enum : int { F_Q8_0 = 8, F_Q4_K = 12, F_Q5_K = 13, F_Q6_K = 14 };
@@ -59,36 +66,42 @@ __device__ __forceinline__ void scale_min_k4(int j, const uint8_t* q, int& sc, i
     else { sc = (q[j + 4] & 0xF) | ((q[j - 4] >> 6) << 4); m = (q[j + 4] >> 4) | ((q[j] >> 6) << 4); }
 }
 
-// Group g (16 values, elements 16g..16g+15 of the super-block) for the 4 lanes of a quad: lane part t holds
-// elements 4t..4t+3 of the group, packed into one word as int8 values (unsigned 0..63 for K-quants, signed for
-// Q8_0). b is the super-block in shared memory, 4-byte aligned in its rows.
-__device__ __forceinline__ void unpack16(int fmt, const uint8_t* b, int G, int t,
-                                         uint32_t& w, float& ws, float& wm) {
-    if (fmt == F_Q8_0) {
-        const uint8_t* blk = b + 34 * (G >> 1);  // 8 blocks of 32 values, 34 bytes each: fp16 d, 32 int8
-        ws = h2f(blk);
-        wm = 0.f;
-        w = ld32u(blk + 2 + 16 * (G & 1) + 4 * t);
-    } else if (fmt == F_Q4_K || fmt == F_Q5_K) {
-        const int s = G >> 1;  // 32-value sub-block; sub-blocks 2p and 2p+1 share the 32 bytes qs[32p..]
-        const float d = h2f(b), dmin = h2f(b + 2);
-        int sc, m;
-        scale_min_k4(s, b + 4, sc, m);
-        ws = d * sc;
-        wm = dmin * m;
+// Four int8 values of group G (16 values, elements 16G..16G+15 of the super-block) for lane part t (elements
+// 4t..4t+3 of the group), packed in one word: unsigned 0..63 for K-quants, signed for Q8_0. b is the super-block
+// in shared memory.
+__device__ __forceinline__ uint32_t word16(int fmt, const uint8_t* b, int G, int t) {
+    if (fmt == F_Q8_0) {  // 8 blocks of 32 values, 34 bytes each: fp16 d, 32 int8
+        return ld32u(b + 34 * (G >> 1) + 2 + 16 * (G & 1) + 4 * t);
+    }
+    if (fmt == F_Q4_K || fmt == F_Q5_K) {  // sub-block s = G>>1; sub-blocks 2p and 2p+1 share qs[32p..32p+32)
+        const int s = G >> 1;
         uint32_t q = ld32u(b + (fmt == F_Q4_K ? 16 : 48) + 32 * (s >> 1) + 16 * (G & 1) + 4 * t);
         q = (s & 1) ? ((q >> 4) & 0x0F0F0F0Fu) : (q & 0x0F0F0F0Fu);
         if (fmt == F_Q5_K) q |= ((ld32u(b + 16 + 16 * (G & 1) + 4 * t) >> s) & 0x01010101u) << 4;
-        w = q;
-    } else {  // Q6_K: values 0..63 with weight d * sc * (q - 32); the 16 values of group G share scale G
-        const int n = G >> 3, qd = (G >> 1) & 3, h = G & 1;
-        const float d = h2f(b + 208);
-        ws = d * (float)(int8_t)b[192 + G];
+        return q;
+    }
+    // Q6_K: quadrant qd of half n, low nibble from ql (qd < 2) or high nibble (qd >= 2), two high bits from qh
+    const int n = G >> 3, qd = (G >> 1) & 3, h = G & 1;
+    const uint32_t ql = ld32u(b + 64 * n + 32 * (qd & 1) + 16 * h + 4 * t);
+    const uint32_t qh = ld32u(b + 128 + 32 * n + 16 * h + 4 * t);
+    const uint32_t lo = (qd >> 1) ? ((ql >> 4) & 0x0F0F0F0Fu) : (ql & 0x0F0F0F0Fu);
+    return lo | (((qh >> (2 * qd)) & 0x03030303u) << 4);
+}
+
+// Scale ws and min wm of group G, weight = ws * q - wm.
+__device__ __forceinline__ void scale16(int fmt, const uint8_t* b, int G, float& ws, float& wm) {
+    if (fmt == F_Q8_0) {
+        ws = h2f(b + 34 * (G >> 1));
+        wm = 0.f;
+    } else if (fmt == F_Q4_K || fmt == F_Q5_K) {
+        const int s = G >> 1;
+        int sc, m;
+        scale_min_k4(s, b + 4, sc, m);
+        ws = h2f(b) * sc;
+        wm = h2f(b + 2) * m;
+    } else {  // Q6_K: the 16 values of group G share scale G, values are q - 32
+        ws = h2f(b + 208) * (float)(int8_t)b[192 + G];
         wm = 32.f * ws;
-        const uint32_t ql = ld32u(b + 64 * n + 32 * (qd & 1) + 16 * h + 4 * t);
-        const uint32_t qh = ld32u(b + 128 + 32 * n + 16 * h + 4 * t);
-        const uint32_t lo = (qd >> 1) ? ((ql >> 4) & 0x0F0F0F0Fu) : (ql & 0x0F0F0F0Fu);
-        w = lo | (((qh >> (2 * qd)) & 0x03030303u) << 4);
     }
 }
 
@@ -103,26 +116,60 @@ __device__ __forceinline__ void mma_s8(int (&d)[4], uint32_t a0, uint32_t a1, ui
 // acc[nt][0..3] is (row g, token 2t), (row g, token 2t+1), (row g+8, token 2t), (row g+8, token 2t+1) of n-tile nt.
 __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8_t* sq1, const int8_t* sq2,
                                            const float4* ssc, int w, int g, int t, float (&acc)[NT][4]) {
+    const uint8_t* rlo = W + (16 * w + g) * WSTRIDE;
+    const uint8_t* rhi = rlo + 8 * WSTRIDE;
+    if (fmt == F_Q6_K) {
+        #pragma unroll 1
+        for (int G = 0; G < 16; G++) {
+            const uint32_t al = word16(fmt, rlo, G, t), ah = word16(fmt, rhi, G, t);
+            float sl, ml, sh, mh;
+            scale16(fmt, rlo, G, sl, ml);
+            scale16(fmt, rhi, G, sh, mh);
+            #pragma unroll
+            for (int nt = 0; nt < NT; nt++) {
+                const int n = nt * 8 + g;
+                const uint32_t b1 = *reinterpret_cast<const uint32_t*>(sq1 + n * QSTRIDE + 16 * G + 4 * t);
+                const uint32_t b2 = *reinterpret_cast<const uint32_t*>(sq2 + n * QSTRIDE + 16 * G + 4 * t);
+                int d1[4] = {0, 0, 0, 0}, d2[4] = {0, 0, 0, 0};
+                mma_s8(d1, al, ah, b1);
+                mma_s8(d2, al, ah, b2);
+                const float4 s0 = ssc[(nt * 8 + 2 * t) * 16 + G];
+                const float4 s1 = ssc[(nt * 8 + 2 * t + 1) * 16 + G];
+                acc[nt][0] += sl * (s0.x * d1[0] + s0.y * d2[0]) - ml * s0.z;
+                acc[nt][1] += sl * (s1.x * d1[1] + s1.y * d2[1]) - ml * s1.z;
+                acc[nt][2] += sh * (s0.x * d1[2] + s0.y * d2[2]) - mh * s0.z;
+                acc[nt][3] += sh * (s1.x * d1[3] + s1.y * d2[3]) - mh * s1.z;
+            }
+        }
+        return;
+    }
+    // Q4_K, Q5_K, Q8_0: groups G and G+1 are one 32-value block (same ws, wm, xd, xd2), so both mma accumulate
+    // into one (D1, D2) and cmin is the sum of the two groups' cmin.
     #pragma unroll 1
-    for (int G = 0; G < 16; G++) {
-        uint32_t al, ah;
+    for (int G = 0; G < 16; G += 2) {
+        const uint32_t al0 = word16(fmt, rlo, G, t), ah0 = word16(fmt, rhi, G, t);
+        const uint32_t al1 = word16(fmt, rlo, G + 1, t), ah1 = word16(fmt, rhi, G + 1, t);
         float sl, ml, sh, mh;
-        unpack16(fmt, W + (16 * w + g) * WSTRIDE, G, t, al, sl, ml);
-        unpack16(fmt, W + (16 * w + g + 8) * WSTRIDE, G, t, ah, sh, mh);
+        scale16(fmt, rlo, G, sl, ml);
+        scale16(fmt, rhi, G, sh, mh);
         #pragma unroll
         for (int nt = 0; nt < NT; nt++) {
             const int n = nt * 8 + g;
-            const uint32_t b1 = *reinterpret_cast<const uint32_t*>(sq1 + n * QSTRIDE + 16 * G + 4 * t);
-            const uint32_t b2 = *reinterpret_cast<const uint32_t*>(sq2 + n * QSTRIDE + 16 * G + 4 * t);
+            const uint32_t b1a = *reinterpret_cast<const uint32_t*>(sq1 + n * QSTRIDE + 16 * G + 4 * t);
+            const uint32_t b1b = *reinterpret_cast<const uint32_t*>(sq1 + n * QSTRIDE + 16 * (G + 1) + 4 * t);
+            const uint32_t b2a = *reinterpret_cast<const uint32_t*>(sq2 + n * QSTRIDE + 16 * G + 4 * t);
+            const uint32_t b2b = *reinterpret_cast<const uint32_t*>(sq2 + n * QSTRIDE + 16 * (G + 1) + 4 * t);
             int d1[4] = {0, 0, 0, 0}, d2[4] = {0, 0, 0, 0};
-            mma_s8(d1, al, ah, b1);
-            mma_s8(d2, al, ah, b2);
-            const float4 s0 = ssc[(nt * 8 + 2 * t) * 16 + G];
-            const float4 s1 = ssc[(nt * 8 + 2 * t + 1) * 16 + G];
-            acc[nt][0] += sl * (s0.x * d1[0] + s0.y * d2[0]) - ml * s0.z;
-            acc[nt][1] += sl * (s1.x * d1[1] + s1.y * d2[1]) - ml * s1.z;
-            acc[nt][2] += sh * (s0.x * d1[2] + s0.y * d2[2]) - mh * s0.z;
-            acc[nt][3] += sh * (s1.x * d1[3] + s1.y * d2[3]) - mh * s1.z;
+            mma_s8(d1, al0, ah0, b1a);
+            mma_s8(d1, al1, ah1, b1b);
+            mma_s8(d2, al0, ah0, b2a);
+            mma_s8(d2, al1, ah1, b2b);
+            const float4 s0a = ssc[(nt * 8 + 2 * t) * 16 + G], s0b = ssc[(nt * 8 + 2 * t) * 16 + G + 1];
+            const float4 s1a = ssc[(nt * 8 + 2 * t + 1) * 16 + G], s1b = ssc[(nt * 8 + 2 * t + 1) * 16 + G + 1];
+            acc[nt][0] += sl * (s0a.x * d1[0] + s0a.y * d2[0]) - ml * (s0a.z + s0b.z);
+            acc[nt][1] += sl * (s1a.x * d1[1] + s1a.y * d2[1]) - ml * (s1a.z + s1b.z);
+            acc[nt][2] += sh * (s0a.x * d1[2] + s0a.y * d2[2]) - mh * (s0a.z + s0b.z);
+            acc[nt][3] += sh * (s1a.x * d1[3] + s1a.y * d2[3]) - mh * (s1a.z + s1b.z);
         }
     }
 }
@@ -180,17 +227,30 @@ struct Args {
     int gather;                   // 1: activation row = perm[p] / S (token rows); 0: row = p (sorted rows)
 };
 
-// Stages super-block rows [0, RT) of a matrix: `base` points at row 0 of the super-block. Copies in 4-byte units
-// when the super-block size allows it, else 2-byte units (Q6_K blocks are 210 bytes).
+// 16-byte asynchronous copy global -> shared (cp.async.cg). valid = false zero-fills the destination.
+__device__ __forceinline__ void cp_async16(void* dst, const void* src, bool valid) {
+    const unsigned d = (unsigned)__cvta_generic_to_shared(dst);
+    const int n = valid ? 16 : 0;
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\n" ::"r"(d), "l"(src), "r"(n) : "memory");
+}
+__device__ __forceinline__ void cp_wait_all() { asm volatile("cp.async.wait_all;\n" ::: "memory"); }
+
+// Stages super-block rows [0, RT) of a matrix: `base` points at row 0 of the super-block. 16-byte asynchronous
+// copies when the super-block is a multiple of 16 bytes (Q4_K, Q5_K, Q8_0); Q6_K blocks are 210 bytes, copied in
+// 2-byte units with plain loads.
 __device__ __forceinline__ void stage_rows(const uint8_t* base, long long rs, int sbytes, uint8_t* W, int tid) {
-    const int U = (sbytes & 3) ? 2 : 4;
-    const int per = sbytes / U;
-    for (int idx = tid; idx < RT * per; idx += NTHREADS) {
-        const int r = idx / per, c = idx - r * per;
-        const uint8_t* s = base + r * rs + c * U;
-        uint8_t* d = W + r * WSTRIDE + c * U;
-        if (U == 4) *reinterpret_cast<uint32_t*>(d) = *reinterpret_cast<const uint32_t*>(s);
-        else *reinterpret_cast<uint16_t*>(d) = *reinterpret_cast<const uint16_t*>(s);
+    if (sbytes % 16 == 0) {
+        const int per = sbytes / 16;
+        for (int idx = tid; idx < RT * per; idx += NTHREADS) {
+            const int r = idx / per, c = idx - r * per;
+            cp_async16(W + r * WSTRIDE + 16 * c, base + r * rs + 16 * c, true);
+        }
+    } else {
+        const int per = sbytes / 2;
+        for (int idx = tid; idx < RT * per; idx += NTHREADS) {
+            const int r = idx / per, c = idx - r * per;
+            *reinterpret_cast<uint16_t*>(W + r * WSTRIDE + 2 * c) = *reinterpret_cast<const uint16_t*>(base + r * rs + 2 * c);
+        }
     }
 }
 
@@ -203,6 +263,7 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
     int8_t* sq2 = sq1 + TILE * QSTRIDE;
     float4* ssc = reinterpret_cast<float4*>(smem + SMEM_SC);
     uint8_t* W = smem + SMEM_W;
+    int* srow = reinterpret_cast<int*>(smem + SMEM_SROW);
 
     const int nrt = a.outw / RT;  // row tiles of the output (GU: I rows of act; down: H rows)
     const int tf = blockIdx.x / nrt, rt = blockIdx.x - tf * nrt;
@@ -233,31 +294,35 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
         #pragma unroll
         for (int c = 0; c < 4; c++) { acc1[nt][c] = 0.f; acc2[nt][c] = 0.f; }
 
+    // Source row of each pair of the tile (-1 past the end of the expert: zero-filled, contributes nothing).
+    if (tid < TILE) {
+        const int p = pstart + tid;
+        srow[tid] = p < pend ? (a.gather ? a.perm[p] / a.S : p) : -1;
+    }
+
     for (int sb = 0; sb < nsb; sb++) {
-        __syncthreads();
-        for (int idx = tid; idx < TILE * 48; idx += NTHREADS) {
+        __syncthreads();  // srow is ready, and the previous compute is done with the buffers
+        // activations of the tile: 48 copies per token (16 xq, 16 xr, 16 group scales), all issued at once
+        #pragma unroll
+        for (int it = 0; it < TILE * 48 / NTHREADS; it++) {
+            const int idx = tid + it * NTHREADS;
             const int j = idx / 48, c = idx - j * 48;
-            const int p = pstart + j;
-            const bool ok = p < pend;
-            const int src = ok ? (a.gather ? a.perm[p] / a.S : p) : 0;
-            if (c < 32) {
-                const int8_t* base = c < 16 ? a.q1 : a.q2;
-                const int cc = c & 15;
-                uint4 v = make_uint4(0, 0, 0, 0);
-                if (ok) v = *reinterpret_cast<const uint4*>(base + (size_t)src * a.rowlen + sb * 256 + 16 * cc);
-                *reinterpret_cast<uint4*>((c < 16 ? sq1 : sq2) + j * QSTRIDE + 16 * cc) = v;
-            } else {
-                float4 v = make_float4(0.f, 0.f, 0.f, 0.f);
-                if (ok) v = a.qs[(size_t)src * (a.rowlen / 16) + 16 * sb + (c - 32)];
-                ssc[j * 16 + (c - 32)] = v;
-            }
+            const int src = srow[j];
+            const bool ok = src >= 0;
+            const int s = ok ? src : 0;
+            if (c < 16) cp_async16(sq1 + j * QSTRIDE + 16 * c, a.q1 + (size_t)s * a.rowlen + sb * 256 + 16 * c, ok);
+            else if (c < 32)
+                cp_async16(sq2 + j * QSTRIDE + 16 * (c - 16), a.q2 + (size_t)s * a.rowlen + sb * 256 + 16 * (c - 16), ok);
+            else cp_async16(ssc + j * 16 + (c - 32), a.qs + (size_t)s * (a.rowlen / 16) + 16 * sb + (c - 32), ok);
         }
         stage_rows(m1.p + e1 + (long long)rt * RT * m1.rs + sb * sb1, m1.rs, sb1, W, tid);
+        cp_wait_all();
         __syncthreads();
         compute_sb(W, f1, sq1, sq2, ssc, w, g, t, acc1);
         if (GU) {
             __syncthreads();
             stage_rows(m2.p + e2 + (long long)rt * RT * m2.rs + sb * sb2, m2.rs, sb2, W, tid);
+            cp_wait_all();
             __syncthreads();
             compute_sb(W, f2, sq1, sq2, ssc, w, g, t, acc2);
         }
