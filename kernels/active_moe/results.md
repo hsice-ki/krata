@@ -93,6 +93,14 @@ directly comparable; see the note on each.
 | 2026-11-20 | #82 paired, placement pinned, A1 | 690afa1 | current (node 0) | 32.54 (+0.2%) | 145.8 (+0.0%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
 | 2026-11-20 | #82 paired, placement pinned, B | 690afa1 | freed-0slots (node 0) | 33.24 | 145.7 | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
 | 2026-11-20 | #82 paired, placement pinned, A2 | 690afa1 | current (node 0) | 32.51 (-0.1%) | 145.8 (+0.0%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
+| 2026-11-20 | paired A 2,397 prompt tokens (issue #84 baseline) | 58ee322+cpu-path+fast-load+layer-major | chunked 2397 prompt (node 0) |  | 145.25 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 145.30, A2 145.20, drift 0.07% |
+| 2026-11-20 | paired B 2,397 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 2397 prompt (node 0) |  | 753.2 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; drift of A 0.07%; greedy md5 identical |
+| 2026-11-20 | paired A 1,024 prompt tokens (issue #84 baseline) | 58ee322+cpu-path+fast-load+layer-major | chunked 1024 prompt (node 0) |  | 126.9 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 127.10, A2 126.70, drift 0.31% |
+| 2026-11-20 | paired B 1,024 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 1024 prompt (node 0) |  | 357.3 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; drift of A 0.31% |
+| 2026-11-20 | paired A 256 prompt tokens (issue #84 baseline) | 58ee322+cpu-path+fast-load+layer-major | chunked 256 prompt (node 0) |  | 112.05 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 112.40, A2 111.70, drift 0.62% |
+| 2026-11-20 | paired B 256 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 256 prompt (node 0) |  | 111.5 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; one chunk, same work as A; -0.49% inside drift |
+| 2026-11-20 | paired A decode 256 tokens (issue #84 check) | 58ee322+cpu-path+fast-load+layer-major | chunked decode 256 (node 0) | 32.36 |  | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 32.38, A2 32.33, drift 0.15% |
+| 2026-11-20 | paired B decode 256 tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84 check) | 58ee322+cpu-path+fast-load+layer-major | layer-major decode 256 (node 0) | 32.49 |  | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; decode path unchanged, +0.42% inside drift |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
@@ -607,6 +615,22 @@ from the engine log.
 - The synthetic rows use unit-RMS random hidden states. The real-states section repeats correctness and decode on
   captured inputs of one 302-token prompt, and gives the same timing.
 - One card, one host, one model file.
+
+## Layer-major prompt prefill (#84)
+
+Behind `STRATA_Q36_LAYER_MAJOR=1` (default off). Each hybrid layer's experts are streamed once per prompt instead of once
+per 512-token chunk. Node 0, RTX 3050, paired A-B-A (`bench/paired.py`, fast protocol), drift and gate reported in the
+progress rows above. Full design, VRAM, PCIe and what is not done: [`layer_major.md`](layer_major.md).
+
+| Test | Chunked (A1 / A2) | Layer-major (B) | Change | Verdict |
+| --- | ---: | ---: | ---: | --- |
+| Prefill 2,397 tokens | 145.30 / 145.20 tok/s | 753.20 tok/s | +418.6% | reliable (drift 0.07%) |
+| Prefill 1,024 tokens | 127.10 / 126.70 | 357.30 | +181.6% | reliable (drift 0.31%) |
+| Prefill 256 tokens | 112.40 / 111.70 | 111.50 | -0.49% | reliable, one chunk (same work) |
+| Decode 256 tokens | 32.38 / 32.33 | 32.49 | +0.42% | reliable, decode path unchanged |
+
+Greedy text on a 2,847-token prompt is identical on both paths (md5 `1d47f215`). Raw data:
+`strata/layer-major/evidence/`. Host 1-minute load was 4.36 for the 1,024 and 256 pairs (indicative).
 
 ## Reproducing
 
