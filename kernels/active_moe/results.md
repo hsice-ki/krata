@@ -395,3 +395,39 @@ strata launch --stop --preset q36-3050
 llama serve -m /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf -ngl 99 --n-cpu-moe 30 -c 4096 -fa on --parallel 1 --port 8091
 python3 bench/bench_server.py http://127.0.0.1:8091 llama.cpp
 ```
+
+## IQ2_XS, IQ3_XXS and IQ3_S (#12)
+
+Correctness on the RTX 3050 (GPU 0): `python test_iq_formats.py`, the same MoE block with H = 2048, I = 512, E = 8,
+K = 4 and 8 tokens. Max over tokens of max|y_kernel - y_ref| / max|y_ref|. Weights are random bytes with finite
+fp16 scales (every bit pattern is a valid block). The reference is `gguf.quants.dequantize` for every type except
+IQ3_XXS and IQ3_S, which use a numpy port of ggml's `dequantize_row_iq3_xxs` and `dequantize_row_iq3_s`. That port
+matches the ggml C code, compiled from the vendored `ggml-quants.c`, with max relative difference 0.
+
+| Case | Max relative error |
+| --- | --- |
+| Q8_0 | 4.33e-05 |
+| Q4_K | 6.64e-05 |
+| Q5_K | 4.50e-05 |
+| Q6_K | 4.35e-05 |
+| IQ2_XS | 3.95e-05 |
+| IQ3_XXS | 4.10e-05 |
+| IQ3_S | 4.25e-05 |
+| mixed (IQ2_XS, Q6_K, IQ3_S gate/up/down; Q4_K, IQ3_XXS, Q8_0 shared) | 3.91e-05 |
+
+Registers of `moe_fused` (`ptxas -v`, sm_86): the Q instantiation uses 102 registers and no spill, the same as
+the kernel on origin/main. The IQ instantiation uses 128 registers with 92 bytes of spill stores and 136 bytes of
+spill loads. The host picks the IQ instantiation only when a bank holds an IQ type.
+
+Kernel time, Q instantiation, medians of 200 calls per run, K = 8, H = 2048, I = 512, rounds interleaved on the 3050
+(`bench_ab.py`, not committed):
+
+| Type | origin/main (ms) | this change (ms) |
+| --- | --- | --- |
+| Q8_0 | 0.1646 to 0.1667 | 0.1644 to 0.1667 |
+| Q4_K | 0.1411 to 0.1420 | 0.1419 to 0.1420 |
+| Q5_K | 0.1515 | 0.1514 to 0.1521 |
+| Q6_K | 0.1691 to 0.1692 | 0.1691 |
+
+The IQ instantiation has no timing yet. Its bytes per block are lower than Q4_K's, but its per-unit work is larger
+and its register spill is not tuned. The timing rounds above cover the Q types only.

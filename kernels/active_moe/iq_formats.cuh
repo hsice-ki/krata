@@ -300,3 +300,6 @@ struct IQ3_SFmt {
         return quant_dot_row<IQ3_SFmt>(row, v, n, lane, G);
     }
 };
+
+// True for the three IQ type ids. The host picks the IQ kernel instantiation when any bank has one of them.
+inline bool iq_type(int t) { return t == T_IQ2_XS || t == T_IQ3_XXS || t == T_IQ3_S; }

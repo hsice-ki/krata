@@ -267,8 +267,9 @@ struct NoFmt {
     __device__ static float dot_row(const uint8_t*, const Vec&, int, int, int) { return 0.f; }
 };
 
-// The one table of row formats. Adding a format means one struct and one case here.
-template <class Op>
+// The one table of row formats. Adding a format means one struct and one case here. IQ = false is the Q
+// set (bf16 and the four Q types, the code the kernel had before the IQ formats); IQ = true adds the IQ types.
+template <bool IQ, class Op>
 __host__ __device__ auto visit_format(int t, Op op) -> decltype(op(Bf16Fmt{})) {
     switch (t) {
         case T_BF16: return op(Bf16Fmt{});
@@ -276,11 +277,17 @@ __host__ __device__ auto visit_format(int t, Op op) -> decltype(op(Bf16Fmt{})) {
         case T_Q4_K: return op(Q4_KFmt{});
         case T_Q5_K: return op(Q5_KFmt{});
         case T_Q6_K: return op(Q6_KFmt{});
-        case T_IQ2_XS:  return op(IQ2_XSFmt{});
-        case T_IQ3_XXS: return op(IQ3_XXSFmt{});
-        case T_IQ3_S:   return op(IQ3_SFmt{});
-        default:     return op(NoFmt{});
+        default: break;
     }
+    if constexpr (IQ) {
+        switch (t) {
+            case T_IQ2_XS:  return op(IQ2_XSFmt{});
+            case T_IQ3_XXS: return op(IQ3_XXSFmt{});
+            case T_IQ3_S:   return op(IQ3_SFmt{});
+            default: break;
+        }
+    }
+    return op(NoFmt{});
 }
 
 struct FormatInfo { bool known; int bytes, elems; };
@@ -302,8 +309,9 @@ struct Mat {
 };
 
 // Dot of row r of expert `expert`, over a group of G lanes (lane = index within the group).
+template <bool IQ>
 __device__ __forceinline__ float row_dot(const Mat& m, int expert, int r, const Vec& v, int n, int lane, int G) {
-    return visit_format(m.type, RowDot{m.p + expert * m.expert_stride + r * m.row_stride, v, n, lane, G});
+    return visit_format<IQ>(m.type,RowDot{m.p + expert * m.expert_stride + r * m.row_stride, v, n, lane, G});
 }
 
 struct Params {
@@ -367,6 +375,7 @@ __device__ void route_block(const Params& p, float* sprob, float* swts, int* sid
     __syncthreads();
 }
 
+template <bool IQ>
 __global__ void __launch_bounds__(THREADS)
 moe_fused(const Params p) {
     cg::grid_group grid = cg::this_grid();
@@ -432,8 +441,8 @@ moe_fused(const Params p) {
         }
         const Mat& G = routed ? p.gate : p.sgate;
         const Mat& U = routed ? p.up : p.sup;
-        const float g  = row_dot(G, e, i, xv, p.H, lane, 32);
-        const float up = row_dot(U, e, i, xv, p.H, lane, 32);
+        const float g  = row_dot<IQ>(G, e, i, xv, p.H, lane, 32);
+        const float up = row_dot<IQ>(U, e, i, xv, p.H, lane, 32);
         if (lane == 0) p.act[u] = (g / (1.f + __expf(-g))) * up;
     }
     grid.sync();
@@ -455,7 +464,7 @@ moe_fused(const Params p) {
             const int e = routed ? min(max(sids[sc], 0), p.E - 1) : 0;  // range was checked in phase A
             const Vec vs{p.f32 ? xs + sc * p.I : nullptr, xq + sc * p.I, xr + sc * p.I, xd + sc * (p.I >> 5),
                          xd2 + sc * (p.I >> 5)};
-            acc += (s < S ? swts[sc] : 0.f) * row_dot(D, e, j, vs, p.I, glane, 8);
+            acc += (s < S ? swts[sc] : 0.f) * row_dot<IQ>(D, e, j, vs, p.I, glane, 8);
         }
         acc += __shfl_xor_sync(0xffffffffu, acc, 8);
         acc += __shfl_xor_sync(0xffffffffu, acc, 16);
@@ -483,9 +492,9 @@ struct Bank {
     Bank(torch::Tensor t, int type_, int64_t rows_, int64_t cols_)
         : type(type_), rows(rows_), cols(cols_), offset(0) {
         TORCH_CHECK(t.is_cuda() && t.is_contiguous(), "Bank: weights must be a contiguous CUDA tensor");
-        const FormatInfo fi = visit_format(type, InfoOp{});
+        const FormatInfo fi = visit_format<true>(type, InfoOp{});
         TORCH_CHECK(fi.known, "Bank: unsupported ggml type ", type,
-                    " (supported: BF16=30, Q8_0=8, Q4_K=12, Q5_K=13, Q6_K=14)");
+                    " (supported: BF16=30, Q8_0=8, Q4_K=12, Q5_K=13, Q6_K=14, IQ2_XS=17, IQ3_XXS=18, IQ3_S=21)");
         TORCH_CHECK(rows > 0 && cols > 0, "Bank: rows and cols must be positive, got ", rows, " x ", cols);
         TORCH_CHECK(cols % fi.elems == 0, "Bank: cols = ", cols, " must be a multiple of ", fi.elems,
                     " for type ", type);
@@ -520,12 +529,13 @@ inline Mat as_mat(const Bank& b) {
 // Grid size of the cooperative launch for (device, smem): every block co-resident, so blocks = SMs * blocks
 // per SM. Occupancy is queried once per (device, smem). The dynamic smem limit of moe_fused is set whenever
 // it differs from the last launch's size on this device.
+template <bool IQ>
 inline int cooperative_grid(int dev, size_t smem, int64_t smem64, int64_t K, int64_t I) {
     static std::map<std::pair<int, size_t>, int> grids;
     static std::map<int, size_t> attr_smem;  // smem limit currently set on moe_fused, per device
     auto set_attr = [&]() {
         if (attr_smem[dev] == smem) return;
-        C10_CUDA_CHECK(cudaFuncSetAttribute(moe_fused, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
+        C10_CUDA_CHECK(cudaFuncSetAttribute(moe_fused<IQ>, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem));
         attr_smem[dev] = smem;
     };
     const auto key = std::make_pair(dev, smem);
@@ -537,7 +547,7 @@ inline int cooperative_grid(int dev, size_t smem, int64_t smem64, int64_t K, int
                     max_optin, " per block; reduce K or I");
         set_attr();
         C10_CUDA_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
-        C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&bpsm, moe_fused, THREADS, smem));
+        C10_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&bpsm, moe_fused<IQ>, THREADS, smem));
         const int grid = sms * bpsm;
         TORCH_CHECK(grid > 0, "kernel does not fit on this device");
         grids[key] = grid;
@@ -605,7 +615,11 @@ inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
     int dev;
     C10_CUDA_CHECK(cudaGetDevice(&dev));
     const size_t smem = (size_t)smem64;
-    const int grid = cooperative_grid(dev, smem, smem64, K, I);
+    // The IQ instantiation is used only when a bank holds an IQ type; the Q instantiation is the Q-only kernel.
+    const bool iq = iq_type(gate.type) || iq_type(up.type) || iq_type(down.type) || iq_type(sgate.type) ||
+                    iq_type(sup.type) || iq_type(sdown.type);
+    const int grid = iq ? cooperative_grid<true>(dev, smem, smem64, K, I) : cooperative_grid<false>(dev, smem, smem64, K, I);
+    void* kernel = iq ? (void*)moe_fused<true> : (void*)moe_fused<false>;
 
     auto act = torch::empty({(K + 1) * I}, x.options());
     auto y = torch::empty({H}, x.options());
@@ -634,7 +648,7 @@ inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
     }
 
     void* args[] = {(void*)&p};
-    C10_CUDA_CHECK(cudaLaunchCooperativeKernel((void*)moe_fused, dim3(grid), dim3(THREADS), args, smem,
+    C10_CUDA_CHECK(cudaLaunchCooperativeKernel(kernel, dim3(grid), dim3(THREADS), args, smem,
                                                at::cuda::getCurrentCUDAStream()));
     return {y, out_ids, out_wts};
 }
