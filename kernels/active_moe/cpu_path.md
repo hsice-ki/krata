@@ -67,3 +67,89 @@ hashes: [`strata/cpu-path/evidence/SUMMARY.md`](strata/cpu-path/evidence/SUMMARY
   their share is unknown.
 - Router-id wait (0.18 ms per layer) is GPU time; it needs a GPU-side change, not a CPU one.
 - No Strata test was run or changed; the patch touches only `engine/src/qwen35/q36_engine.cu`.
+
+## Follow-up (cpu-path-followup): interleave, llama.cpp settings, MTP, pool sync
+
+All runs: 3050 (GPU 0) under `flock` on `/tmp/krata-gpu0.lock`, 7 runs of 256 decode tokens (`bench_server.py`), plus two
+greedy runs per server start. Same-session baselines. Logs: [`strata/cpu-path/followup/`](strata/cpu-path/followup/).
+Host drift is large: the unmodified build measured 24.3, 26.9 and 26.4 tok/s in three sessions, so only same-session
+rows are compared.
+
+### 1. `numactl` on the unmodified build (session s1)
+
+| Run | Decode tok/s (min to max) | Prefill tok/s |
+| --- | ---: | ---: |
+| unmodified, first | 24.26 (24.15 to 24.27) | 149.5 |
+| `numactl --interleave=all` | 35.46 (35.25 to 35.48) | 149.4 |
+| `numactl --cpunodebind=0,1 --interleave=all` | 35.12 (35.10 to 35.13) | 149.5 |
+| patched (NUMA first touch), same session | 39.90 (39.88 to 39.92) | 147.1 |
+| unmodified, last in the session | 26.86 (26.80 to 27.31) | 148.6 |
+
+Interleaving the pages alone gives +40% to +46% over the unmodified build of the same session and reaches about 89%
+of the patched speed. It is a one-line user-level change that needs no code, but it does not reach the patched build,
+so the patch stays worth having.
+
+### 2. llama.cpp settings (`--n-cpu-moe 30`, same host, `llama serve`, 9d25e0014 build)
+
+| Setting | Decode tok/s (min to max) | Prefill tok/s |
+| --- | ---: | ---: |
+| default | 26.70 (26.60 to 26.74) | 217.8 |
+| `--numa distribute` | 26.21 (26.13 to 26.23) | 169.9 |
+| `numactl --interleave=all` | 26.54 (26.53 to 26.56) | 206.4 |
+| `-t 12 -tb 12` | **27.44** (27.43 to 27.46) | 218.1 |
+| `-t 24 -tb 24` | 26.64 (26.59 to 26.72) | 218.6 |
+| `-t 48 -tb 48` | 19.70 (14.71 to 24.58) | 217.6 |
+
+Best llama.cpp setting: `-t 12 -tb 12` at 27.44 tok/s. Default NUMA placement and thread count 24 are within 3% of it,
+and 48 threads is unstable. The earlier 25.4 tok/s figure was a lower session, so the fair llama.cpp number is 27.4.
+Strata patched is 38 to 40 tok/s in the same host state (about 1.4 times llama.cpp at its best).
+
+### 3. Stack with MTP (`--mtp 1`, drafting on, patched build)
+
+| Run (same session) | Decode tok/s (min to max) | Prefill tok/s | Notes |
+| --- | ---: | ---: | --- |
+| patched, MTP off | 38.30 (37.95 to 38.32) | 149.1 | |
+| patched, MTP 1 | **44.48** (44.19 to 44.56) | 145.5 | drafts accepted 107 of 149 in the sampled decode lines (72%) |
+| unmodified, MTP off | 26.35 (26.12 to 26.38) | 148.4 | |
+
+MTP 1 gives +16% on top of the patch. Greedy text of the benchmark prompt is identical for patched+MTP and patched
+without MTP (same md5 `23bd6edb`, both greedy runs of both). Two details for anyone repeating it: the launch config needs
+`drafting` set to `mtp` (the `--mtp 1` argument alone gave `drafts accepted 0 of 0`), and the engine log line
+`MTP block loaded` appears with drafting off too.
+
+### 4. The two pool synchronisations per layer
+
+`STRATA_POOL_SYNC=1` (env-gated timers in `ExpertPool::run_phase`, same binary family as the patch), averaged per CPU
+layer call over 102,480 calls:
+
+| Phase | Wait for workers to park before | Work (host drain and wait for done) | Re-park after |
+| --- | ---: | ---: | ---: |
+| 5, gate/up rows | 0.0001 ms | 0.1868 ms | 0.0003 ms |
+| 6, down rows | 0.0002 ms | 0.1270 ms | 0.0003 ms |
+
+The synchronisation part is about 0.001 ms per layer, far below the 0.05 ms threshold, so no spin-wait variant was
+tried. The remaining 0.31 ms of the pool time is the work itself (the host's drain plus the wait for the last worker
+to finish). This timer does not split the tail imbalance from the bandwidth time. Pool call with the timers on: 0.325 ms
+per layer, the same as before. Decode with the timers on: 38.02 tok/s, against 38.70 without them in the same session.
+
+### 5. Greedy output across server starts (open)
+
+The benchmark prompt gives different greedy text on different server starts, with the unmodified build too. Hashes
+seen (first greedy run of each start, all in `evidence/`):
+
+- `23bd6edb` in 15 of the 20 Strata server starts (unmodified, patched, interleaved, MTP, timers, from both sessions).
+- `eed530c0` in one unmodified start (s1-unmod2).
+- `ce988993` in one patched start (t4-numa2).
+- Earlier sessions: `ff3e53e2` (unmodified), `3ccdf0e0` (timers), `85da18a9` (first placement attempt).
+
+Inside one server, the two greedy runs always matched. So the divergence is set when the server starts, not per request.
+I did not find the cause. Hypotheses that fit the pattern and are not yet tested: uninitialised device memory
+(`cudaMalloc` buffers that are read before they are written, for example in the hybrid staging or merge buffers) or a
+race in the pool's scratch use between runs. A `compute-sanitizer --tool initcheck` run over model load would settle the
+first one, but it was too slow to try inside this task.
+
+### Not done
+
+- The 0.31 ms of pool work per layer (about 49 GB/s) is still below the 66 GB/s two-node ceiling. A cheaper next step
+  would be to time the tail (last worker done) separately from the drain.
+- Greedy determinism across server starts (section 5).

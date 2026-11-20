@@ -1,0 +1,8 @@
+uptime before:  12:10:20 up 17:38,  6 users,  load average: 7.11, 9.96, 10.66
+0, 705 MHz, 5001 MHz, 23.77 W, 33
+ready after 6 s
+uptime after:  12:14:03 up 17:42,  6 users,  load average: 14.80, 18.59, 14.49
+0, 2002 MHz, 6801 MHz, 39.69 W, 35
+bench rc=0
+ok attempt 1
+DONE
