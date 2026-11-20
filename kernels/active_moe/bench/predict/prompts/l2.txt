@@ -1,0 +1,7 @@
+<|im_start|>user
+Give a comparison table of five common databases (PostgreSQL, MySQL, SQLite, MongoDB, Redis) with columns for data model, typical use, and main limitation. Then list three selection criteria.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

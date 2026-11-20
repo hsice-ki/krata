@@ -1,0 +1,7 @@
+<|im_start|>user
+List 12 practical tips for reducing household food waste. Use a numbered list with a one-sentence explanation for each tip.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

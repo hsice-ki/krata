@@ -1,0 +1,94 @@
+```python
+"""
+Recursive descent parser for simple arithmetic expressions.
+
+Supports: +, -, *, /, parentheses, unary minus, and integer literals.
+"""
+
+from typing import List, Tuple, Union
+
+
+class ParseError(Exception):
+    """Exception raised for parsing errors with position information."""
+    
+    def __init__(self, message: str, position: int):
+        self.message = message
+        self.position = position
+        super().__init__(f"{message} at position {position}")
+
+
+class Token:
+    """Represents a token in the expression."""
+    
+    def __init__(self, type_: str, value: Union[str, int], position: int):
+        self.type = type_
+        self.value = value
+        self.position = position
+    
+    def __repr__(self):
+        return f"Token({self.type}, {self.value!r}, pos={self.position})"
+
+
+def tokenize(expression: str) -> List[Token]:
+    """
+    Tokenize an arithmetic expression string into a list of tokens.
+    
+    Args:
+        expression: The arithmetic expression string.
+        
+    Returns:
+        A list of Token objects.
+        
+    Raises:
+        ParseError: If an invalid character is encountered.
+    """
+    tokens = []
+    i = 0
+    n = len(expression)
+    
+    while i < n:
+        ch = expression[i]
+        
+        # Skip whitespace
+        if ch in ' \t\n\r':
+            i += 1
+            continue
+        
+        # Numbers (integers)
+        if ch.isdigit():
+            start = i
+            while i < n and expression[i].isdigit():
+                i += 1
+            num_str = expression[start:i]
+            tokens.append(Token('NUMBER', int(num_str), start))
+            continue
+        
+        # Operators and parentheses
+        if ch in '+-*/()':
+            tokens.append(Token(ch, ch, i))
+            i += 1
+            continue
+        
+        # Invalid character
+        raise ParseError(f"Unexpected character '{ch}'", i)
+    
+    return tokens
+
+
+class Parser:
+    """
+    Recursive descent parser for arithmetic expressions.
+    
+    Grammar:
+        expr     -> term (('+' | '-') term)*
+        term     -> factor (('*' | '/') factor)*
+        factor   -> ('+' | '-') factor | '(' expr ')' | NUMBER
+    """
+    
+    def __init__(self, tokens: List[Token]):
+        self.tokens = tokens
+        self.pos = 0
+    
+    def current_token(self) -> Token:
+        """Return the current token, or None if at end."""
+        if self.pos < len(self

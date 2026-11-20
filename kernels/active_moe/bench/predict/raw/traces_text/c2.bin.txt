@@ -1,0 +1,80 @@
+```python
+class Node:
+    """A node in the doubly linked list."""
+    
+    def __init__(self, key: int = None, value: int = None):
+        self.key = key
+        self.value = value
+        self.prev = None
+        self.next = None
+
+
+class LRUCache:
+    """
+    A Least Recently Used (LRU) Cache implementation using a dictionary and a doubly linked list.
+    
+    The dictionary provides O(1) access to nodes, and the doubly linked list maintains the
+    order of usage, with the most recently used item at the head and the least recently used
+    item at the tail.
+    
+    Attributes:
+        capacity (int): The maximum number of items the cache can hold.
+        cache (dict): A dictionary mapping keys to Node objects.
+        head (Node): A dummy head node for the doubly linked list.
+        tail (Node): A dummy tail node for the doubly linked list.
+    """
+    
+    def __init__(self, capacity: int):
+        """
+        Initialize the LRU cache with a given capacity.
+        
+        Args:
+            capacity (int): The maximum number of items the cache can hold.
+        """
+        self.capacity = capacity
+        self.cache = {}
+        # Create dummy head and tail nodes
+        self.head = Node()
+        self.tail = Node()
+        self.head.next = self.tail
+        self.tail.prev = self.head
+    
+    def _add_to_head(self, node: Node) -> None:
+        """
+        Add a node right after the head (most recently used position).
+        
+        Args:
+            node (Node): The node to add.
+        """
+        node.prev = self.head
+        node.next = self.head.next
+        self.head.next.prev = node
+        self.head.next = node
+    
+    def _remove_node(self, node: Node) -> None:
+        """
+        Remove a node from the doubly linked list.
+        
+        Args:
+            node (Node): The node to remove.
+        """
+        node.prev.next = node.next
+        node.next.prev = node.prev
+    
+    def _move_to_head(self, node: Node) -> None:
+        """
+        Move an existing node to the head (most recently used position).
+        
+        Args:
+            node (Node): The node to move.
+        """
+        self._remove_node(node)
+        self._add_to_head(node)
+    
+    def _pop_tail(self) -> Node:
+        """
+        Remove and return the node just before the tail (least recently used).
+        
+        Returns:
+            Node: The removed node.
+       
