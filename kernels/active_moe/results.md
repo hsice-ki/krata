@@ -10,6 +10,37 @@ sections; the RTX 3060 has its own section and covers the kernel only):
 
 Raw output for every number here is in [`bench/`](bench/).
 
+## Progress
+
+<!-- progress:start -->
+### Whole model, RTX 3050, `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf`
+
+The goal: make this number as high as possible. Each row is one benchmark; the bracket is the change against
+the previous row of the same engine and setup. Rows with different run counts or Strata builds are not
+directly comparable; see the note on each.
+
+| Date | Change | Commit | Engine and setup | Decode tok/s | Prefill tok/s | Note |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| 2026-11-19 | First benchmark (3 runs, decode only) | b7a7dcf | Strata 0.1.59 (installed) | 24.52 |  | 3 runs, no prefill measured yet |
+| 2026-11-19 | First benchmark (3 runs, decode only) | b7a7dcf | llama.cpp b12375, --n-cpu-moe 30 | 24.71 |  | most offload that fits 8 GB |
+| 2026-11-20 | Added prefill, rerun (3 runs) | 6d5d254 | Strata 0.1.59 (installed) | 25.87 (+5.5%) | 149.3 | drift vs the first run is about 5% |
+| 2026-11-20 | Added prefill, rerun (3 runs) | 6d5d254 | llama.cpp b12375, --n-cpu-moe 30 | 25.37 (+2.7%) | 164.1 |  |
+| 2026-11-20 | PR #49: unmodified source build (7 runs) | 3cbeeb1 | Strata 0.1.62 source build | 26.65 | 148.8 | different Strata version from the installed rows |
+| 2026-11-20 | PR #51: fused step on 1 layer (7 runs) | 0302090 | Strata 0.1.62 + fused step, N=1 | 24.8 | 143.2 | unmodified build in the same session: 24.93 tok/s; no measurable gain |
+
+### MoE block only (the fused kernel, 40 layers, router included)
+
+Not a whole-model speed: attention and the output head are not included.
+
+| Date | Change | Commit | Series | Decode ms/token | Decode tok/s | Prefill tok/s | Kernel alone ms | % of bandwidth peak | Note |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 2026-11-19 | First GGUF kernel (dp4a-free scalar decode) | e83cccb | kernel-moe | 13.775 | 72.6 |  | 9.437 | 35.4 | 3 runs |
+| 2026-11-20 | Prefill and kernel-only timing added | 6d5d254 | kernel-moe | 13.67 | 73.2 (+0.8%) | 73.3 | 9.437 | 35.4 | 3 runs; prefill runs one token per call |
+| 2026-11-20 | PR #33: one kernel for bf16 and GGUF | 6be7004 | kernel-moe | 13.65 | 73.3 (+0.1%) |  | 9.07 | 36.8 | same speed; 7-run kernel-alone figure from PR #36 |
+| 2026-11-20 | PR #37: int8 activations, dp4a, no host syncs | 3cbeeb1 | kernel-moe | 10.335 | 96.75 (+32.0%) | 96.83 | 5.629 | 59.3 | 7 runs; max rel err 1.2e-4 |
+| 2026-11-20 | PR #50: router inside the kernel | 0d055ac | kernel-moe | 6.34 | 157.7 (+63.0%) |  | 5.72 | 58.3 | 7 runs; % computed from 747 MB per token / 5.72 ms |
+<!-- progress:end -->
+
 ## Setup
 
 | | |
