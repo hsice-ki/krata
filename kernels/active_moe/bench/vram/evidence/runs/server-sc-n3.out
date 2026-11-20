@@ -1,0 +1,29 @@
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+Traceback (most recent call last):
+  File "/home/runner/krata-work/vram-audit/Strata/terminal/serve/server.py", line 8720, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/runner/krata-work/vram-audit/Strata/terminal/serve/server.py", line 8073, in main
+    return _main(argv, lifecycle_event=lifecycle_event, interrupt_exit_code=interrupt_exit_code)
+  File "/home/runner/krata-work/vram-audit/Strata/terminal/serve/server.py", line 8411, in _main
+    engine = start_engine_or_fallback(cfg, exe, effort_end, env, lazy, tok, offline=a.offline, batch_telemetry=a.batch_telemetry)
+  File "/home/runner/krata-work/vram-audit/Strata/terminal/serve/server.py", line 7857, in start_engine_or_fallback
+    return StrataEngine(exe, engine_args(cfg, exe) + (effort_end or []), cwd=cfg.get("cwd"), log=cfg.get("log"), env=env, lazy=lazy,
+                        retry_args=mtp_retry_args(cfg, exe, effort_end), retry_vram_args=nodraft_retry_args(cfg, exe, effort_end))
+  File "/home/runner/krata-work/vram-audit/Strata/terminal/serve/server.py", line 909, in __init__
+    raise EngineDied(why + (f" (see {log})" if log else "") + note +
+                     start_failure_hint(log, log_start) + tail)
+serve.server_parts.engines.EngineDied: the engine exited before it was ready (see /home/runner/krata-work/vram-audit/out/engine-sc-n3.log)
+the engine process ended: exit code 1
+the engine log's last lines:
+  [strata] 2026-11-20 14:01:11 engine started: /home/runner/krata-work/vram-audit/bin/strata-n0 --serve --native /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0 --mtp 1 --pool-workers 11
+  strata-q36: ignoring --kv q4_0 (not an option of this engine)
+  strata-q36 vram: start              used    423.8 MiB of 7838 MiB
+  strata-q36: /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf: 753 tensors (layout checked), 4.40 GiB on the GPU in 1.9 s (the routed experts are placed after the engine's buffers)
+  strata-q36 vram: weights loaded     used   5423.8 MiB of 7838 MiB
+  strata-q36: prompt experts on the fused int8 kernels
+  strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+  strata-q36 vram: engine init        used   6533.8 MiB of 7838 MiB
+  strata-q36: split: the attention scores buffer at 32 MB (was 256 MB) so that the resident layers fit (1640 MiB free)
+  strata-q36: not enough VRAM left for the hybrid experts' buffers and slots (1988 MiB needed, 1640 MiB free after the weights, the context and the sessions): use fewer slots ("parallel" / --batch), a shorter --max-context

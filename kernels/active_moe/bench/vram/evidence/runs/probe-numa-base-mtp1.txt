@@ -1,0 +1,18 @@
+== before 13:13:13
+ 13:13:13 up 18:41,  5 users,  load average: 0.75, 3.08, 5.04
+0, 210 MHz, 405 MHz, 6.49 W, 28, 264 MiB, 8192 MiB
+14501, /usr/bin/ptyxis, 43 MiB
+19689, /opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192, 34 MiB
+ready after 24 s
+== after load 13:13:38
+ 13:13:38 up 18:41,  5 users,  load average: 0.89, 2.97, 4.96
+0, 2017 MHz, 6801 MHz, 35.63 W, 30, 7750 MiB, 8192 MiB
+14501, /usr/bin/ptyxis, 43 MiB
+19689, /opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192, 34 MiB
+367105, /home/runner/krata-work/vram-audit/bin/strata-cpu-split, 7442 MiB
+== after bench 13:16:51
+ 13:16:51 up 18:45,  6 users,  load average: 2.59, 4.61, 5.40
+0, 2017 MHz, 6801 MHz, 36.11 W, 34, 7750 MiB, 8192 MiB
+14501, /usr/bin/ptyxis, 43 MiB
+19689, /opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192, 34 MiB
+367105, /home/runner/krata-work/vram-audit/bin/strata-cpu-split, 7442 MiB

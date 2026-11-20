@@ -1,0 +1,10 @@
+[strata] 2026-11-20 14:01:11 engine started: /home/runner/krata-work/vram-audit/bin/strata-n0 --serve --native /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0 --mtp 1 --pool-workers 11
+strata-q36: ignoring --kv q4_0 (not an option of this engine)
+strata-q36 vram: start              used    423.8 MiB of 7838 MiB
+strata-q36: /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf: 753 tensors (layout checked), 4.40 GiB on the GPU in 1.9 s (the routed experts are placed after the engine's buffers)
+strata-q36 vram: weights loaded     used   5423.8 MiB of 7838 MiB
+strata-q36: prompt experts on the fused int8 kernels
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36 vram: engine init        used   6533.8 MiB of 7838 MiB
+strata-q36: split: the attention scores buffer at 32 MB (was 256 MB) so that the resident layers fit (1640 MiB free)
+strata-q36: not enough VRAM left for the hybrid experts' buffers and slots (1988 MiB needed, 1640 MiB free after the weights, the context and the sessions): use fewer slots ("parallel" / --batch), a shorter --max-context
