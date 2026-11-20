@@ -33,6 +33,58 @@ Measured on an RTX 3050 (8 GB, sm_86, about 224 GB/s peak bandwidth) with real Q
   which is 170 to 200 GB/s. That is close to the card's bandwidth, so the kernel is limited by memory reads.
   The model reads 9 experts × 3 × 512 × 2048 × 2 bytes = 56.6 MB per layer per token.
 
+## Benchmark: Strata, llama.cpp and this kernel on an RTX 3050
+
+All three ran on the same machine and the same card: an RTX 3050 (8 GB, about 240 MB of it held by the desktop)
+in a host with two Xeon E5-2650 v4 CPUs (48 threads) and 60 GB of RAM, NVIDIA driver 580.196.07.
+
+**Strata and llama.cpp** served the same file, `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` (22.9 GB, Unsloth), through
+their OpenAI-compatible APIs. [`bench/bench_server.py`](bench/bench_server.py) sends one fixed prompt with
+thinking off, greedy sampling and 256 output tokens: one warm-up run, then the median of 3 runs. Decode speed is
+measured from the first to the last streamed token. The model does not fit in 8 GB, so both engines keep part of the
+routed experts on the GPU and compute the rest on the CPU.
+
+| Engine | Settings | Decode | Time to first token | GPU memory |
+| --- | --- | ---: | ---: | ---: |
+| Strata 0.2.13.1 (engine 0.1.59), native `strata launch` | preset `q36-3050`: `--family qwen36 --model UD-Q4_K_XL --gpu 0 --context 4k --kv q4_0 --drafting off --mtp off --vision off --parallel 1` | **24.5 tok/s** | 0.50 s | 7.8 GB |
+| llama.cpp build 12375 (`9d25e0014`), `llama serve` | `-ngl 99 --n-cpu-moe 30 -c 4096 -fa on --parallel 1` | **24.7 tok/s** | 0.17 s | 7.7 GB |
+
+- Strata and llama.cpp are level on decode on this card. The 0.2 tok/s gap is within run-to-run noise
+  (llama.cpp's runs spread from 24.4 to 25.0 tok/s, Strata's from 24.51 to 24.53).
+- Strata did not start at 32k or 8k context on the 3050. At 8k it was 88 MiB short of the buffers for the experts it
+  computes on the CPU. It started at 4k context with the `q4_0` KV cache, keeping 4.4 GiB of weights on the GPU.
+- llama.cpp: `--n-cpu-moe` sets how many layers keep their experts on the CPU. 30 was the lowest value that fit
+  ([`bench/llama_sweep.sh`](bench/llama_sweep.sh), raw output in [`bench/llama_sweep.txt`](bench/llama_sweep.txt)):
+
+  | `--n-cpu-moe` | Decode | GPU memory |
+  | ---: | ---: | ---: |
+  | 40 (all experts on the CPU) | 21.1 tok/s | 3.0 GB |
+  | 34 | 22.9 tok/s | 5.9 GB |
+  | 30 | 24.7 tok/s | 7.7 GB |
+  | 29 and lower | out of GPU memory | |
+
+- Speculative decoding was off in both (Strata's MTP and drafters, llama.cpp draft models), so these are plain
+  decode speeds.
+
+**This kernel cannot run that benchmark yet.** It computes the MoE block only, and it needs the layer's bf16 experts
+in GPU memory: 1.6 GB per layer, 64 GB for all 40 layers. It has no attention layers, embedding or sampling, and no
+GGUF dequantization. What can be measured is the MoE block per token on real weights, on the same card:
+
+| | Per layer per token | 40 layers per token |
+| --- | ---: | ---: |
+| This kernel, bf16 experts on the GPU, router included (layers 0, 20, 39) | 0.41 ms | 16.5 ms (measured per layer × 40) |
+| transformers bf16 MoE block, same inputs | 2.09 ms | 83.6 ms |
+| Strata or llama.cpp, whole model, per decode token | | 40.6 to 40.8 ms (1 / 24.5–24.7 tok/s) |
+
+- The kernel's MoE work for all 40 layers would take 16.5 ms per token if every layer's bf16 experts were on the GPU.
+  That is a bound for the MoE part alone, about 61 tokens/s. It is not a whole-model speed, and it is not possible
+  on an 8 GB card.
+- Estimate, not measured: UD-Q4_K_XL averages about 5.2 bits per weight. At the 138 GB/s the kernel reaches,
+  the 9 active experts of a layer would take about 0.13 ms, or about 5.3 ms for 40 layers, if they were on the GPU
+  and the kernel dequantized them. On the 3050 most experts stay on the CPU, so the CPU side limits both engines today.
+- For the kernel to speed up Strata on this card, it needs GGUF dequantization in the row loads and a split between
+  experts on the GPU and experts on the CPU. See [Not done yet](#not-done-yet).
+
 ## How it works
 
 `active_moe.cu` holds one cooperative kernel with one grid-wide barrier:
@@ -74,6 +126,10 @@ The host side checks dtypes, shapes, contiguity, even `H` and `I`, and the range
 - `test_qwen36_real.py`: real weights. Downloads only one layer's MoE tensors (about 1.6 GB per layer)
   from the Hugging Face shards with HTTP range requests, caches them in `~/.cache/qwen36_moe_layers`, runs
   the real router and compares against the transformers MoE block math.
+- `bench/bench_server.py`: decode benchmark for any OpenAI-compatible server. Usage:
+  `python3 bench_server.py http://127.0.0.1:8090 strata`.
+- `bench/llama_sweep.sh`: starts `llama serve` with several `--n-cpu-moe` values and benchmarks each one.
+- `bench/strata.json`, `bench/llama_sweep.txt`: raw results behind the benchmark tables.
 
 ## Running it
 
