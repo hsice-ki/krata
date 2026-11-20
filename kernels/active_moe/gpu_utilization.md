@@ -63,8 +63,8 @@ Operations are counted as 2 per multiply-add over the weights each token reads:
 | Kernel decode, kernel alone | 5.63 ms | 0.40 TOPS | 1.95% | 0.49% | |
 | Kernel decode, router included | 10.34 ms | 0.22 TOPS | 1.08% | 0.27% | |
 | Kernel prefill, router included | 10.33 ms | 0.22 TOPS | 1.08% | 0.27% | |
-| Batched prefill (#8), router included, useful operations, 2,397-token pass | 0.709 ms | 3.20 TOPS | 15.5% | 3.9% | |
-| Batched prefill (#8), executed INT8 operations (two int8 terms per value) | 0.709 ms | 6.39 TOPS | 31.0% | 7.7% | |
+| Batched prefill (#8), router included, useful operations, 2,397-token pass | 0.485 ms | 4.67 TOPS | 22.7% | 5.7% | |
+| Batched prefill (#8), executed INT8 operations (two int8 terms per value) | 0.485 ms | 9.34 TOPS | 45.3% | 11.3% | |
 | Strata decode, whole model | 38.7 ms | 0.16 TOPS | | 0.19% | 0.82% |
 | Strata prefill, whole model | 6.7 ms | 0.90 TOPS | | 1.09% | 4.76% |
 | llama.cpp decode, whole model | 39.4 ms | 0.15 TOPS | | 0.19% | 0.81% |
@@ -86,8 +86,8 @@ tensor peak. For decode, faster math cannot help. Only these help:
 experts (2,397 × 8 / 256). Each weight byte read then serves 75 tokens, about 227 operations per byte. The memory
 ceiling rises to about 51 TOPS, above the `dp4a` peak (20.6), so batched prefill is limited by the math units. Only
 tensor cores (82.6 TOPS INT8) lift that limit. The batched path (issue #8, `prefill_mma.cu`) runs the INT8 `mma` per
-expert: 3.20 TOPS useful and 6.39 TOPS executed over a 2,397-token pass, 7.7% of the INT8 peak. The per-token kernel
-still runs prefill at decode speed. The 2,397-token pass takes 1.70 s instead of 15.2 s.
+expert: 4.67 TOPS useful and 9.34 TOPS executed over a 2,397-token pass after the tuning of #57, 11.3% of the INT8 peak (7.7%
+in PR #56). The per-token kernel still runs prefill at decode speed. The pass takes 1.16 s instead of 15.3 s.
 
 ## Units used and not used
 
@@ -118,7 +118,7 @@ Ordered by expected gain on this card.
 
 ### Prefill and other batched work (compute-bound)
 
-1. **INT8 tensor cores for batched prefill (issue #8, done in `prefill_mma.cu`: 7.7% of the INT8 peak, 3.20 TOPS useful).**
+1. **INT8 tensor cores for batched prefill (issue #8, done in `prefill_mma.cu`: 11.3% of the INT8 peak after #57, 4.67 TOPS useful).**
    The CUTLASS INT8 GEMM at the same shapes reaches 19 to 36 TOPS (`bench/cutlass_int8_gemm.txt`), so the remaining gap
    is probably the kernel's synchronous phases and low occupancy, not the `mma` instruction (not profiled). Group the
    batch's tokens by expert. For each expert,
