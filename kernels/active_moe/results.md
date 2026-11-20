@@ -46,6 +46,8 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | #57 unroll group loops by 2 | 839bced | kernel-moe |  |  | 1601 (+1.9%) |  |  | 1,497 ms per pass, 7 runs; measured before the smem change below; double buffering skipped: no-load timing build 1,594 vs 1,683 ms, so loads cost at most 5% |
 | 2026-11-20 | #57 weight smem sized per launch (3 blocks per SM), shared expert own launch | 839bced | kernel-moe |  |  | 1792.8 (+12.0%) |  |  | 1,337 ms per pass, 7 runs; 1 block per SM measured 2,296 ms vs 1,504 ms at 2, so occupancy is the lever |
 | 2026-11-20 | #57 skip empty n-tiles of partial tiles | f64a843 | kernel-moe |  |  | 1952.2 (+8.9%) |  |  | 1,228 ms per pass, 7 runs; tiles are 84% full on average (31,945 tiles for 21,573 pairs x 40 layers / 32) |
+| 2026-11-20 | #57 activations staged in 128-value halves | eecb483 | kernel-moe |  |  | 2079.4 (+6.5%) |  |  | 1,153 ms per pass, 7 runs; smem 20.6 KB for Q4_K gate/up |
+| 2026-11-20 | #57 64-token tiles (reverted) | eecb483 | kernel-moe |  |  | 1836.1 (-11.7%) |  |  | **REGRESSION** 1,305 ms per pass, 7 runs: slower than 32-token tiles (1,153 ms); 168 registers, fewer blocks per SM, gate/up accumulators double; reverted. launch_bounds(128,4) before it: 1,155 ms, no change |
 <!-- progress:end -->
 
 ## Setup
