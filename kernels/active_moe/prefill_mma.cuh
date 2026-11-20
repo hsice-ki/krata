@@ -28,13 +28,14 @@ constexpr int RT = 64;                  // weight rows per block: 4 warps x 16
 constexpr int TILE = 32;                // pairs per tile (tokens of one expert)
 constexpr int NT = TILE / 8;            // mma n-tiles of 8 tokens per tile
 constexpr int NTHREADS = 128;
+constexpr int RATIO = 254;              // xq carries x / xd; xr the residual in units of xd / RATIO
 constexpr int WSTRIDE = 272;            // smem row stride of one super-block (Q8_0, the largest: 8 x 34 bytes)
 constexpr int QSTRIDE = 272;            // smem row stride of one token's int8 values (256 + 16 pad: no bank conflicts)
 constexpr int SMEM_SC = 2 * TILE * QSTRIDE;               // offset of the group scales
-constexpr int SMEM_W = SMEM_SC + TILE * 16 * 16;          // offset of the weight rows
+constexpr int SMEM_W = SMEM_SC + TILE * 16 * 8;           // offset of the weight rows (one float2 per token and group)
 constexpr int SMEM_SROW = SMEM_W + RT * WSTRIDE;          // source row of each tile pair (int32 x TILE)
 constexpr int SMEM_BYTES = SMEM_SROW + TILE * 4;          // 43136 bytes, under the 48 KB default
-static_assert(TILE * 48 % NTHREADS == 0, "activation copies must divide evenly over the threads");
+static_assert(TILE * 40 % NTHREADS == 0, "activation copies must divide evenly over the threads");
 
 // ggml type ids of the formats the batched path handles
 enum : int { F_Q8_0 = 8, F_Q4_K = 12, F_Q5_K = 13, F_Q6_K = 14 };
@@ -53,6 +54,9 @@ __host__ __device__ inline int sbytes_of(int fmt) {
 }
 
 __device__ __forceinline__ float h2f(const uint8_t* p) { return __half2float(*reinterpret_cast<const __half*>(p)); }
+
+// 4 bytes at a 4-byte aligned address.
+__device__ __forceinline__ uint32_t ld32a(const uint8_t* p) { return *reinterpret_cast<const uint32_t*>(p); }
 
 // 4 bytes at a 2-byte aligned address.
 __device__ __forceinline__ uint32_t ld32u(const uint8_t* p) {
@@ -75,15 +79,15 @@ __device__ __forceinline__ uint32_t word16(int fmt, const uint8_t* b, int G, int
     }
     if (fmt == F_Q4_K || fmt == F_Q5_K) {  // sub-block s = G>>1; sub-blocks 2p and 2p+1 share qs[32p..32p+32)
         const int s = G >> 1;
-        uint32_t q = ld32u(b + (fmt == F_Q4_K ? 16 : 48) + 32 * (s >> 1) + 16 * (G & 1) + 4 * t);
+        uint32_t q = ld32a(b + (fmt == F_Q4_K ? 16 : 48) + 32 * (s >> 1) + 16 * (G & 1) + 4 * t);
         q = (s & 1) ? ((q >> 4) & 0x0F0F0F0Fu) : (q & 0x0F0F0F0Fu);
-        if (fmt == F_Q5_K) q |= ((ld32u(b + 16 + 16 * (G & 1) + 4 * t) >> s) & 0x01010101u) << 4;
+        if (fmt == F_Q5_K) q |= ((ld32a(b + 16 + 16 * (G & 1) + 4 * t) >> s) & 0x01010101u) << 4;
         return q;
     }
     // Q6_K: quadrant qd of half n, low nibble from ql (qd < 2) or high nibble (qd >= 2), two high bits from qh
     const int n = G >> 3, qd = (G >> 1) & 3, h = G & 1;
-    const uint32_t ql = ld32u(b + 64 * n + 32 * (qd & 1) + 16 * h + 4 * t);
-    const uint32_t qh = ld32u(b + 128 + 32 * n + 16 * h + 4 * t);
+    const uint32_t ql = ld32a(b + 64 * n + 32 * (qd & 1) + 16 * h + 4 * t);
+    const uint32_t qh = ld32a(b + 128 + 32 * n + 16 * h + 4 * t);
     const uint32_t lo = (qd >> 1) ? ((ql >> 4) & 0x0F0F0F0Fu) : (ql & 0x0F0F0F0Fu);
     return lo | (((qh >> (2 * qd)) & 0x03030303u) << 4);
 }
@@ -115,7 +119,7 @@ __device__ __forceinline__ void mma_s8(int (&d)[4], uint32_t a0, uint32_t a1, ui
 // Accumulates one super-block of a 64-row weight tile into acc for this warp's 16 rows and the tile's 32 tokens.
 // acc[nt][0..3] is (row g, token 2t), (row g, token 2t+1), (row g+8, token 2t), (row g+8, token 2t+1) of n-tile nt.
 __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8_t* sq1, const int8_t* sq2,
-                                           const float4* ssc, int w, int g, int t, float (&acc)[NT][4]) {
+                                           const float2* ssc, int w, int g, int t, float (&acc)[NT][4]) {
     const uint8_t* rlo = W + (16 * w + g) * WSTRIDE;
     const uint8_t* rhi = rlo + 8 * WSTRIDE;
     if (fmt == F_Q6_K) {
@@ -133,12 +137,12 @@ __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8
                 int d1[4] = {0, 0, 0, 0}, d2[4] = {0, 0, 0, 0};
                 mma_s8(d1, al, ah, b1);
                 mma_s8(d2, al, ah, b2);
-                const float4 s0 = ssc[(nt * 8 + 2 * t) * 16 + G];
-                const float4 s1 = ssc[(nt * 8 + 2 * t + 1) * 16 + G];
-                acc[nt][0] += sl * (s0.x * d1[0] + s0.y * d2[0]) - ml * s0.z;
-                acc[nt][1] += sl * (s1.x * d1[1] + s1.y * d2[1]) - ml * s1.z;
-                acc[nt][2] += sh * (s0.x * d1[2] + s0.y * d2[2]) - mh * s0.z;
-                acc[nt][3] += sh * (s1.x * d1[3] + s1.y * d2[3]) - mh * s1.z;
+                const float2 s0 = ssc[(nt * 8 + 2 * t) * 16 + G];
+                const float2 s1 = ssc[(nt * 8 + 2 * t + 1) * 16 + G];
+                acc[nt][0] += sl * (s0.x * (float)(RATIO * d1[0] + d2[0])) - ml * s0.y;
+                acc[nt][1] += sl * (s1.x * (float)(RATIO * d1[1] + d2[1])) - ml * s1.y;
+                acc[nt][2] += sh * (s0.x * (float)(RATIO * d1[2] + d2[2])) - mh * s0.y;
+                acc[nt][3] += sh * (s1.x * (float)(RATIO * d1[3] + d2[3])) - mh * s1.y;
             }
         }
         return;
@@ -164,12 +168,14 @@ __device__ __forceinline__ void compute_sb(const uint8_t* W, int fmt, const int8
             mma_s8(d1, al1, ah1, b1b);
             mma_s8(d2, al0, ah0, b2a);
             mma_s8(d2, al1, ah1, b2b);
-            const float4 s0a = ssc[(nt * 8 + 2 * t) * 16 + G], s0b = ssc[(nt * 8 + 2 * t) * 16 + G + 1];
-            const float4 s1a = ssc[(nt * 8 + 2 * t + 1) * 16 + G], s1b = ssc[(nt * 8 + 2 * t + 1) * 16 + G + 1];
-            acc[nt][0] += sl * (s0a.x * d1[0] + s0a.y * d2[0]) - ml * (s0a.z + s0b.z);
-            acc[nt][1] += sl * (s1a.x * d1[1] + s1a.y * d2[1]) - ml * (s1a.z + s1b.z);
-            acc[nt][2] += sh * (s0a.x * d1[2] + s0a.y * d2[2]) - mh * (s0a.z + s0b.z);
-            acc[nt][3] += sh * (s1a.x * d1[3] + s1a.y * d2[3]) - mh * (s1a.z + s1b.z);
+            // groups G and G+1 are adjacent float2: (X, cmin) of each, X equal
+            const float4 s0 = reinterpret_cast<const float4*>(ssc)[(nt * 8 + 2 * t) * 8 + (G >> 1)];
+            const float4 s1 = reinterpret_cast<const float4*>(ssc)[(nt * 8 + 2 * t + 1) * 8 + (G >> 1)];
+            const float c0 = s0.y + s0.w, c1 = s1.y + s1.w;
+            acc[nt][0] += sl * (s0.x * (float)(RATIO * d1[0] + d2[0])) - ml * c0;
+            acc[nt][1] += sl * (s1.x * (float)(RATIO * d1[1] + d2[1])) - ml * c1;
+            acc[nt][2] += sh * (s0.x * (float)(RATIO * d1[2] + d2[2])) - mh * c0;
+            acc[nt][3] += sh * (s1.x * (float)(RATIO * d1[3] + d2[3])) - mh * c1;
         }
     }
 }
@@ -189,12 +195,12 @@ __device__ __forceinline__ float sum16(float v) {
 // Quantizes each row of n fp32 values (n a multiple of 32) into two int8 terms per value (q1, q2) and one float4
 // per 16 values: (xd, xd2, cmin, 0). One warp per 32-value block, NTHREADS threads per row.
 __global__ void quant_rows(const float* __restrict__ src, int n, int8_t* __restrict__ q1,
-                           int8_t* __restrict__ q2, float4* __restrict__ sc) {
+                           int8_t* __restrict__ q2, float2* __restrict__ sc) {
     const int row = blockIdx.x, lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
     const float* s = src + (size_t)row * n;
     int8_t* a = q1 + (size_t)row * n;
     int8_t* b = q2 + (size_t)row * n;
-    float4* c = sc + (size_t)row * (n / 16);
+    float2* c = sc + (size_t)row * (n / 16);
     for (int blk = warp; blk < n / 32; blk += NTHREADS / 32) {
         const float v = s[32 * blk + lane];
         const float amax = warp_max_abs(fabsf(v));
@@ -202,14 +208,11 @@ __global__ void quant_rows(const float* __restrict__ src, int n, int8_t* __restr
         const float inv = amax > 0.f ? 127.f / amax : 0.f;
         const int q = __float2int_rn(v * inv);
         const float r = v - q * xd;
-        const float amax2 = warp_max_abs(fabsf(r));
-        const float xd2 = amax2 * (1.f / 127.f);
-        const float inv2 = amax2 > 0.f ? 127.f / amax2 : 0.f;
-        const int q2v = __float2int_rn(r * inv2);
+        const int q2v = __float2int_rn(r * (amax > 0.f ? (float)RATIO / xd : 0.f));  // |r| <= xd / 2, so |q2v| <= 127
         a[32 * blk + lane] = (int8_t)q;
         b[32 * blk + lane] = (int8_t)q2v;
         const float s1 = sum16((float)q), s2 = sum16((float)q2v);
-        if ((lane & 15) == 0) c[2 * blk + (lane >> 4)] = make_float4(xd, xd2, xd * s1 + xd2 * s2, 0.f);
+        if ((lane & 15) == 0) c[2 * blk + (lane >> 4)] = make_float2(xd * (1.f / RATIO), xd * (1.f / RATIO) * (RATIO * s1 + s2));
     }
 }
 
@@ -220,7 +223,7 @@ struct Args {
     const int* tile_ptr;          // [E+2] first tile of each expert
     const int8_t* q1;             // int8 activations, row length rowlen
     const int8_t* q2;
-    const float4* qs;             // group scales of q1/q2, rowlen/16 per row
+    const float2* qs;             // (X, cmin) per 16 values of q1/q2, rowlen/16 per row
     const float* wsorted;         // [P] pair weights in sorted order (down only)
     float* out;                   // GU: act [P][outw]; down: out_slot [P][outw] (row of original pair index)
     int E, S, rowlen, outw;
@@ -239,6 +242,9 @@ __device__ __forceinline__ void cp_wait_all() { asm volatile("cp.async.wait_all;
 // copies when the super-block is a multiple of 16 bytes (Q4_K, Q5_K, Q8_0); Q6_K blocks are 210 bytes, copied in
 // 2-byte units with plain loads.
 __device__ __forceinline__ void stage_rows(const uint8_t* base, long long rs, int sbytes, uint8_t* W, int tid) {
+#ifdef PM_NO_LOAD
+    return;  // timing build: no weight loads
+#endif
     if (sbytes % 16 == 0) {
         const int per = sbytes / 16;
         for (int idx = tid; idx < RT * per; idx += NTHREADS) {
@@ -261,7 +267,7 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
     extern __shared__ __align__(16) uint8_t smem[];
     int8_t* sq1 = reinterpret_cast<int8_t*>(smem);
     int8_t* sq2 = sq1 + TILE * QSTRIDE;
-    float4* ssc = reinterpret_cast<float4*>(smem + SMEM_SC);
+    float2* ssc = reinterpret_cast<float2*>(smem + SMEM_SC);
     uint8_t* W = smem + SMEM_W;
     int* srow = reinterpret_cast<int*>(smem + SMEM_SROW);
 
@@ -302,29 +308,37 @@ __global__ void __launch_bounds__(NTHREADS) tile_kernel(const Args a) {
 
     for (int sb = 0; sb < nsb; sb++) {
         __syncthreads();  // srow is ready, and the previous compute is done with the buffers
-        // activations of the tile: 48 copies per token (16 xq, 16 xr, 16 group scales), all issued at once
+        // activations of the tile: 40 copies per token (16 xq, 16 xr, 8 of group scales), all issued at once
         #pragma unroll
-        for (int it = 0; it < TILE * 48 / NTHREADS; it++) {
+        for (int it = 0; it < TILE * 40 / NTHREADS; it++) {
             const int idx = tid + it * NTHREADS;
-            const int j = idx / 48, c = idx - j * 48;
+            const int j = idx / 40, c = idx - j * 40;
             const int src = srow[j];
+#ifdef PM_NO_LOAD
+            const bool ok = false;  // timing build: no global reads of activations
+#else
             const bool ok = src >= 0;
+#endif
             const int s = ok ? src : 0;
             if (c < 16) cp_async16(sq1 + j * QSTRIDE + 16 * c, a.q1 + (size_t)s * a.rowlen + sb * 256 + 16 * c, ok);
             else if (c < 32)
                 cp_async16(sq2 + j * QSTRIDE + 16 * (c - 16), a.q2 + (size_t)s * a.rowlen + sb * 256 + 16 * (c - 16), ok);
-            else cp_async16(ssc + j * 16 + (c - 32), a.qs + (size_t)s * (a.rowlen / 16) + 16 * sb + (c - 32), ok);
+            else cp_async16(reinterpret_cast<float4*>(ssc) + j * 8 + (c - 32), reinterpret_cast<const float4*>(a.qs) + (size_t)s * (a.rowlen / 32) + 8 * sb + (c - 32), ok);
         }
         stage_rows(m1.p + e1 + (long long)rt * RT * m1.rs + sb * sb1, m1.rs, sb1, W, tid);
         cp_wait_all();
         __syncthreads();
+#ifndef PM_NO_COMPUTE
         compute_sb(W, f1, sq1, sq2, ssc, w, g, t, acc1);
+#endif
         if (GU) {
             __syncthreads();
             stage_rows(m2.p + e2 + (long long)rt * RT * m2.rs + sb * sb2, m2.rs, sb2, W, tid);
             cp_wait_all();
             __syncthreads();
+#ifndef PM_NO_COMPUTE
             compute_sb(W, f2, sq1, sq2, ssc, w, g, t, acc2);
+#endif
         }
     }
 
