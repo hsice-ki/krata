@@ -443,7 +443,7 @@ index 0000000..7c7e415
 +
 +}  // namespace q36am
 diff --git a/engine/src/qwen35/q36_engine.cu b/engine/src/qwen35/q36_engine.cu
-index 38eca9d..d876ec7 100644
+index 38eca9d..9b72bfe 100644
 --- a/engine/src/qwen35/q36_engine.cu
 +++ b/engine/src/qwen35/q36_engine.cu
 @@ -28,6 +28,7 @@
@@ -454,7 +454,15 @@ index 38eca9d..d876ec7 100644
  #include "strata/prefill/moe_fused_q36.hpp"
  #include "strata/prefill/mmq_ids_margin.hpp"
  #include "strata/prefill/moe_mmq.hpp"
-@@ -1383,6 +1384,7 @@ struct Engine {
+@@ -1291,6 +1292,7 @@ struct Engine {
+     cudaEvent_t ev_copy[2] = {}, ev_used[2] = {};
+     std::vector<int> stream_seq;   // the state indices a streamed forward visits, in order
+     int stream_pos = 0;
++    int n_stage = 2;   // staging buffers: 2 (double-buffered copies); 1 in split mode (the copy waits for the layer before it)
+     long long hy_cpu = 0, hy_gpu = 0, hy_swaps = 0;   // entries computed on the CPU / GPU, slot replacements
+     double hy_cpu_ms = 0;
+     // decode / verify rows: their routing is counted once the rows are kept (commit), so a verify window's rejected
+@@ -1383,6 +1385,7 @@ struct Engine {
          eparts = dalloc(T * Kp * N); moe_out = dalloc(T * N);
          sg = dalloc(T * g.n_ff_shexp); su = dalloc(T * g.n_ff_shexp); shh = dalloc(T * g.n_ff_shexp); sy = dalloc(T * N);
          sgate = dalloc(T); ewts = dalloc(T * Kp); logits = dalloc((size_t) kVerify * g.n_vocab);
@@ -462,7 +470,7 @@ index 38eca9d..d876ec7 100644
          const int max_in = (int) std::max<int64_t>({2 * g.n_embd, g.ssm_value_dim, g.n_head * g.head_dim, g.n_ff_shexp});
          CK(cudaMalloc(&q8, K::native_q8_1_bytes(max_in, 1) * T));
          CK(cudaMalloc(&xq, K::native_q8_1_bytes((int) N, 1) * T));
-@@ -1690,6 +1692,21 @@ struct Engine {
+@@ -1690,6 +1693,21 @@ struct Engine {
      // ---- decode kernels of this engine (q36_kernels.cuh), each the old kernel's bits (STRATA_Q36_VERIFY=1 compares)
      bool fast_k = std::getenv("STRATA_Q36_OLD_KERNELS") == nullptr;
      bool verify_k = std::getenv("STRATA_Q36_VERIFY") != nullptr;
@@ -484,7 +492,7 @@ index 38eca9d..d876ec7 100644
      float* vbuf = nullptr;                       // verify scratch
      long long v_calls = 0, v_bad = 0;
      std::map<std::string, long long> v_by;   // mismatches per check
-@@ -2130,7 +2147,16 @@ struct Engine {
+@@ -2130,7 +2148,16 @@ struct Engine {
              K::native_router_topk(logits_r, ids, ewts, (int) g.n_expert, Kp, T, st);
          const int64_t n_ent = (int64_t) T * Kp;
          const int32_t* prow = nullptr;
@@ -502,7 +510,7 @@ index 38eca9d..d876ec7 100644
              moe_hybrid_gpu(L, li, T);
          } else if (T > kGemmT && use_pf) {
              // a prompt chunk: each expert's weights read once for all its rows, on Strata's fused int8 kernels where they
-@@ -2209,19 +2235,21 @@ struct Engine {
+@@ -2209,19 +2236,21 @@ struct Engine {
                                       std::min<int64_t>(n_ent, g.n_expert), n_ent, xq, escr, eparts, st);
          }
          // the shared expert, scaled by sigmoid(w . h)
@@ -534,7 +542,7 @@ index 38eca9d..d876ec7 100644
          }
          if (!ext) f32mm(L.sh_gate_inp, h, sgate, N, 1, T);
          if (hy_rows) moe_hybrid_cpu(li, T);   // the CPU pool's experts (while the GPU runs the rest), merged
-@@ -2235,6 +2263,12 @@ struct Engine {
+@@ -2235,6 +2264,12 @@ struct Engine {
      void forward(int T, int64_t p0, int heads, bool graph_mode, bool verify) {
          const auto& g = m->g;
          const int N = (int) g.n_embd;
@@ -547,3 +555,118 @@ index 38eca9d..d876ec7 100644
          if (main_hybrid && T > hybrid_t && use_pf) {
              std::vector<int> seq;
              for (size_t l = 0; l < m->layers.size(); ++l)
+@@ -2323,10 +2358,10 @@ struct Engine {
+     void stream_begin(const std::vector<int>& seq) {
+         stream_seq = seq;
+         stream_pos = 0;
+-        for (int i = 0; i < 2 && i < (int) seq.size(); ++i) stream_kick(i);
++        for (int i = 0; i < n_stage && i < (int) seq.size(); ++i) stream_kick(i);
+     }
+-    void stream_kick(int i) {   // the i-th layer of the sequence into staging buffer i % 2, after its last reader
+-        const int b = i % 2;
++    void stream_kick(int i) {   // the i-th layer of the sequence into staging buffer i % n_stage, after its last reader
++        const int b = i % n_stage;
+         const Layer& L = layer_at(stream_seq[(size_t) i]);
+         CK(cudaStreamWaitEvent(cst, ev_used[b], 0));
+         // the experts with a VRAM slot come from it (device to device, at VRAM speed), only the others over PCIe; runs
+@@ -2364,14 +2399,14 @@ struct Engine {
+             std::fprintf(stderr, "strata-q36: the expert stream is out of step (layer %d)\n", li);
+             std::exit(1);
+         }
+-        const int b = stream_pos % 2;
++        const int b = stream_pos % n_stage;
+         CK(cudaStreamWaitEvent(st, ev_copy[b], 0));
+         return stage[b];
+     }
+     void stream_done() {
+-        const int b = stream_pos % 2;
++        const int b = stream_pos % n_stage;
+         CK(cudaEventRecord(ev_used[b], st));
+-        if (stream_pos + 2 < (int) stream_seq.size()) stream_kick(stream_pos + 2);
++        if (stream_pos + n_stage < (int) stream_seq.size()) stream_kick(stream_pos + n_stage);
+         ++stream_pos;
+     }
+ 
+@@ -3050,9 +3085,20 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     E.mtp_graph = false;                      // the MTP block's layer is hybrid either way
+     E.hybrid_t = std::max(1, std::min(hybrid_t, E.use_mmq ? E.tmax : E.tmax));
+     if (!E.use_pf) E.hybrid_t = E.tmax;   // no streamed prompt path: every batch on slots + the pool
+-    const size_t staging = E.use_pf && E.main_hybrid ? 2 * (max_layer + kMmqTail) : 0;
++    E.n_stage = !mtp_only && std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS") != nullptr && std::atoi(std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS")) > 0 ? 1 : 2;   // split mode: one staging buffer
++    const size_t staging = E.use_pf && E.main_hybrid ? (size_t) E.n_stage * (max_layer + kMmqTail) : 0;
+     size_t slot_bytes = budget2 > staging ? budget2 - staging : 0;
+     if (slot_bytes + staging + ((size_t) 256 << 20) > fr) slot_bytes = fr > staging + ((size_t) 512 << 20) ? fr - staging - ((size_t) 512 << 20) : 0;
++    // split mode (STRATA_Q36_GPU_EXPERT_LAYERS=N): the first N main layers keep every routed expert in VRAM and run
++    // without the CPU share (their decode is the all-resident path, where the fused step may run); the other layers
++    // stay hybrid on the slots that are left.  mtp_only already puts every main layer in VRAM.
++    size_t n_res = 0;
++    if (!mtp_only && std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS") != nullptr)
++        n_res = std::min<size_t>(m.layers.size(), (size_t) std::max(0, std::atoi(std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS"))));
++    auto all_res = [&](size_t li) { return mtp_only ? li < m.layers.size() : li < n_res; };
++    size_t res_bytes = 0;
++    for (size_t li = 0; li < all.size(); ++li) if (all_res(li)) res_bytes += all[li]->stride * (size_t) ne + kMmqTail;
++    slot_bytes = slot_bytes > res_bytes ? slot_bytes - res_bytes : 0;
+     // --expert-slots: that many per layer (tests: the same split with and without the MTP block)
+     int S = slots > 0 ? (int) std::min<int64_t>(ne, slots) : (int) std::min<size_t>((size_t) ne, slot_bytes / per_slot);
+     if (mtp_only) {   // the main layers all, the MTP block what is left
+@@ -3063,10 +3109,18 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+         // sessions and the context left: said with the numbers instead of a cudaMalloc failure (8 slots on a 12 GB card)
+         const size_t Tn = (size_t) E.tmax, Nn = (size_t) g.n_embd, Kn = (size_t) m.top_k;
+         size_t need = staging + Tn * Kn * Nn * 4 + Tn * Kn * 4;
+-        for (Layer* L : all) {
+-            if (mtp_only && L != &m.mtp) need += L->stride * (size_t) ne + kMmqTail;
++        for (size_t li = 0; li < all.size(); ++li) {
++            Layer* L = all[li];
++            if (all_res(li)) need += L->stride * (size_t) ne + kMmqTail;
+             else need += (S > 0 ? (size_t) S * L->stride + kMmqTail : 0);
+         }
++        if (need > fr && n_res > 0 && E.kAttScoreFloats > ((size_t) 8 << 20)) {
++            // the resident layers need the room: the attention scores at 64 MB (as the nearly-fitting placement does)
++            E.shrink_att((size_t) 8 << 20);
++            CK(cudaMemGetInfo(&fr, &tot));
++            std::fprintf(stderr, "strata-q36: split: the attention scores buffer at 32 MB (was 256 MB) so that the resident "
++                         "layers fit (%.0f MiB free)\n", (double) fr / (1 << 20));
++        }
+         if (need > fr) {
+             err = "not enough VRAM left for the hybrid experts' buffers and slots (" + std::to_string((need >> 20)) +
+                   " MiB needed, " + std::to_string(fr >> 20) + " MiB free after the weights, the context and the sessions): use "
+@@ -3077,8 +3131,8 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     }
+     // host memory: every expert, pinned where the driver allows it (the prompt's stream and the slot copies)
+     size_t host = 0;
+-    for (Layer* L : all)
+-        if (!mtp_only || L == &m.mtp) host += L->stride * (size_t) ne + kMmqTail;
++    for (size_t li = 0; li < all.size(); ++li)
++        if (!all_res(li)) host += all[li]->stride * (size_t) ne + kMmqTail;
+     uint8_t* arena = nullptr;
+     bool pinned = cudaHostAlloc((void**) &arena, host, cudaHostAllocDefault) == cudaSuccess;
+     if (!pinned) {
+@@ -3093,7 +3147,7 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     E.hy.resize(all.size());
+     for (size_t li = 0; li < all.size(); ++li) {
+         Layer& L = *all[li];
+-        if (mtp_only && &L != &m.mtp) {   // a main layer: every expert in VRAM, as in the all-in-VRAM placement
++        if (all_res(li)) {   // a main layer: every expert in VRAM, as in the all-in-VRAM placement
+             CK(cudaMalloc(&L.blobs, L.stride * (size_t) ne + kMmqTail));
+             CK(cudaMemset(L.blobs, 0, L.stride * (size_t) ne + kMmqTail));
+             std::vector<uint8_t> blob(L.L.bytes, 0);
+@@ -3142,7 +3196,7 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     CK(cudaEventCreateWithFlags(&E.ev_route, cudaEventDisableTiming));
+     if (staging) {
+         CK(cudaStreamCreateWithFlags(&E.cst, cudaStreamNonBlocking));
+-        for (int b = 0; b < 2; ++b) {
++        for (int b = 0; b < E.n_stage; ++b) {
+             CK(cudaMalloc(&E.stage[b], max_layer + kMmqTail));
+             CK(cudaMemset(E.stage[b], 0, max_layer + kMmqTail));
+             CK(cudaEventCreateWithFlags(&E.ev_copy[b], cudaEventDisableTiming));
+@@ -3162,6 +3216,10 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+                  "staging); %.1f s\n", S, (long long) ne, (double) S * per_slot / (1 << 30), (double) host / (1 << 30),
+                  pinned ? "pinned" : "pageable", E.hybrid_t, E.pool->workers() + (E.pool->host_works() ? 1 : 0),
+                  (double) staging / (1 << 30), ms_since(t0) / 1000.0);
++    if (n_res > 0)
++        std::fprintf(stderr, "strata-q36: split (STRATA_Q36_GPU_EXPERT_LAYERS): %zu of %zu main layers keep every routed "
++                     "expert in VRAM (%.2f GiB); the other layers have %d of %lld experts per layer in VRAM\n", n_res,
++                     m.layers.size(), (double) res_bytes / (1 << 30), S, (long long) ne);
+     return true;
+ #endif
+ }

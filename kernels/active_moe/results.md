@@ -205,6 +205,36 @@ Raw: [strata/evidence/](strata/evidence/).
 - Not comparable with the installed-engine row in the Decode table (25.9 tok/s): that is Strata 0.1.59 from the
   installed package, and these rows are the 0.1.62 source build. The engine also ignores `--kv q4_0` for this family.
 
+### Split mode: one layer's experts in VRAM (#11)
+
+`STRATA_Q36_GPU_EXPERT_LAYERS=N` keeps the routed experts of the first N main layers in VRAM. Those layers have no CPU
+share and can run the fused step. The rest stay hybrid with no slots. On the 3050 at 4k only N=1 fits. N=2 needs about 2.1 GB
+with two prompt staging buffers and 1.3 GB is free. N=1 runs with one staging buffer instead of two, which lowers
+prompt speed in split mode only. Same protocol as above (7 runs, flock). Two sessions, run a few hours apart, because the host's other load moves
+the hybrid decode a lot (see the spread). Within a session the rows are interleaved.
+
+| Build | Setting | Session | Decode tok/s (median, min to max) | Prefill tok/s |
+| --- | --- | --- | ---: | ---: |
+| Unmodified | none | A | 26.65 (26.63 to 26.72) | 148.8 |
+| Unmodified | none | B | 24.93 (24.64 to 24.94) | not run |
+| Patched | N=0 | A | 24.20 (24.12 to 24.30) | 149.1 |
+| Patched | N=1, fused step off | A | 27.57 (26.57 to 27.76) | 143.1 |
+| Patched | N=1, fused step on | A | 24.68 (24.18 to 24.71) | 143.8 |
+| Patched | N=1, fused step off | B | 24.52 (24.37 to 24.54) | 143.1 |
+| Patched | N=1, fused step on | B | 24.80 (24.68 to 24.81) | 143.2 |
+
+- **Kernel-enabled row:** the fused step ran on layer 0 (log: `fused decode MoE taken (layer 0)`). That is the #13 row.
+- **Gain:** none measured. In session B, N=1 with the fused step is 24.80 against 24.52 without it, +1%, which is
+  inside the spread. In session A the two settings differ by -10%, which is noise (session A's own unmodified row sits
+  at 26.65 while session B's sits at 24.93). One layer of 40 is about 2.5% of the expert work, so the ceiling is small
+  even at no cost.
+- **Prompt speed** drops by about 4% in split mode (143 against 149), from the single staging buffer. Other modes are
+  unchanged.
+- **Greedy text:** N=0 is byte-identical to the unmodified build. N=1 changes the text: with the fused step off it
+  first differs at byte 327, with the fused step on at byte 163 (both sessions, same positions). The resident layer
+  computes experts with Strata's q8_1 path on the GPU instead of the CPU pool, and the fused step uses the kernel's
+  two-term int8 input. Both outputs stay coherent. Raw: [strata/evidence/split/](strata/evidence/split/).
+
 ## RTX 3060
 
 Same kernel, same GGUF file, same protocol as the 3050 sections above. **The 3050 rows here use the kernel after this
