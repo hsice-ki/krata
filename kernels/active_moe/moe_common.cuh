@@ -19,6 +19,7 @@
 #include <climits>
 #include <map>
 #include <stdint.h>
+#include <tuple>
 #include <utility>
 namespace cg = cooperative_groups;
 
@@ -65,6 +66,27 @@ __device__ __forceinline__ float warp_max(float v) {
     #pragma unroll
     for (int o = 16; o > 0; o >>= 1) v = fmaxf(v, __shfl_xor_sync(0xffffffffu, v, o));
     return v;
+}
+
+// Max or sum over the whole block; every thread gets the result. red holds WARPS floats.
+__device__ float block_reduce(float v, bool is_max, float* red) {
+    const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+    #pragma unroll
+    for (int o = 16; o > 0; o >>= 1) {
+        const float ov = __shfl_xor_sync(0xffffffffu, v, o);
+        v = is_max ? fmaxf(v, ov) : v + ov;
+    }
+    if (lane == 0) red[warp] = v;
+    __syncthreads();
+    float r = red[0];
+    for (int w = 1; w < WARPS; w++) r = is_max ? fmaxf(r, red[w]) : r + red[w];
+    __syncthreads();
+    return r;
+}
+
+// Keeps the larger value; on equal values the lower index (the tie rule of the router).
+__device__ __forceinline__ void pair_best(float& v, int& i, float ov, int oi) {
+    if (ov > v || (ov == v && oi < i)) { v = ov; i = oi; }
 }
 
 // Quantize n fp32 values (n a multiple of 32, in global or shared memory) into the two int8 terms, per block
@@ -280,26 +302,81 @@ __device__ __forceinline__ float row_dot(const Mat& m, int expert, int r, const 
 }
 
 struct Params {
-    Mat gate, up, down;      // routed bank, expert chosen by ids[s]
+    Mat gate, up, down;      // routed bank, expert chosen by the slot's id
     Mat sgate, sup, sdown;   // shared expert (expert 0)
-    const int* ids;          // [K]
-    const float* wts;        // [K+1]
+    const int* ids;          // [K] ids path: routed expert ids
+    const float* wts;        // [K+1] ids path: weights, the shared expert's last
     const float* x;          // [H]
     float* act;              // [(K+1)*I] scratch
     float* y;                // [H]
     int K, H, I, E;
     int nf;                  // activation slots: max(H, (K+1)*I)
     int f32;                 // 1 if a bf16 bank needs the fp32 activations in shared memory
+    int route;               // 1: phase 0 computes ids and weights from the router (ids and wts unused)
+    int route_bytes;         // shared memory bytes of the route arrays, a multiple of 16
+    const float* router;     // route path: [E, H] fp32 router weights
+    const float* shgate;     // route path: [H] fp32 shared-expert gate
+    float* lg;               // route path: [E+1] logits scratch (E router rows, then the shared gate)
+    int* out_ids;            // route path: [K] routes, written by block 0 for the caller
+    float* out_wts;          // route path: [K+1] weights, written by block 0 for the caller
 };
+
+// Routes from the logits in p.lg, run by every block (so no barrier is needed after it): softmax over the E
+// experts, top-K by probability with ties to the lower index, renormalized, and the shared-expert sigmoid last.
+// Writes sids[K] and swts[K+1] in shared memory. sprob holds E probabilities.
+__device__ void route_block(const Params& p, float* sprob, float* swts, int* sids, float* red, int* redi) {
+    const int tid = threadIdx.x;
+    float m = -INFINITY;
+    for (int e = tid; e < p.E; e += THREADS) m = fmaxf(m, p.lg[e]);
+    m = block_reduce(m, true, red);
+    float s = 0.f;
+    for (int e = tid; e < p.E; e += THREADS) { sprob[e] = expf(p.lg[e] - m); s += sprob[e]; }
+    const float inv = 1.f / block_reduce(s, false, red);
+    for (int e = tid; e < p.E; e += THREADS) sprob[e] *= inv;
+    __syncthreads();
+    for (int r = 0; r < p.K; r++) {
+        // taken experts hold -1, below every probability (all probabilities are >= 0)
+        float bv = -2.f;
+        int bi = p.E;
+        for (int e = tid; e < p.E; e += THREADS) pair_best(bv, bi, sprob[e], e);
+        #pragma unroll
+        for (int o = 16; o > 0; o >>= 1) pair_best(bv, bi, __shfl_xor_sync(0xffffffffu, bv, o), __shfl_xor_sync(0xffffffffu, bi, o));
+        if ((tid & 31) == 0) { red[tid >> 5] = bv; redi[tid >> 5] = bi; }
+        __syncthreads();
+        if (tid == 0) {
+            float v = red[0];
+            int i = redi[0];
+            for (int w = 1; w < WARPS; w++) pair_best(v, i, red[w], redi[w]);
+            swts[r] = v;
+            sids[r] = i;
+            sprob[i] = -1.f;
+        }
+        __syncthreads();
+    }
+    if (tid == 0) {
+        float sum = 0.f;
+        for (int r = 0; r < p.K; r++) sum += swts[r];
+        for (int r = 0; r < p.K; r++) swts[r] /= sum;
+        swts[p.K] = 1.f / (1.f + expf(-p.lg[p.E]));
+    }
+    __syncthreads();
+}
 
 __global__ void __launch_bounds__(THREADS)
 moe_fused(const Params p) {
     cg::grid_group grid = cg::this_grid();
-    // Shared memory: p.nf fp32 activations (bf16 rows only), then two p.nf int8 terms, then two fp32 scales
-    // per 32 values. Quantized rows read their activations from global memory, so they need no fp32 copy.
+    // Shared memory, in this order: the route arrays (p.route_bytes: E probabilities, K+1 weights, K ids, and
+    // WARPS floats and ints for the block reductions), then p.nf fp32 activations (bf16 rows only), then two p.nf
+    // int8 terms, then two fp32 scales per 32 values. Quantized rows read their activations from global memory.
     extern __shared__ __align__(16) float smem[];
-    float* xs = p.f32 ? smem : nullptr;
-    int8_t* xq = reinterpret_cast<int8_t*>(smem + (p.f32 ? p.nf : 0));
+    float* sprob = smem;
+    float* swts = sprob + p.E;
+    int* sids = reinterpret_cast<int*>(swts + p.K + 1);
+    float* red = reinterpret_cast<float*>(sids + p.K);
+    int* redi = reinterpret_cast<int*>(red + WARPS);
+    char* after = reinterpret_cast<char*>(smem) + p.route_bytes;
+    float* xs = p.f32 ? reinterpret_cast<float*>(after) : nullptr;
+    int8_t* xq = reinterpret_cast<int8_t*>(after + (p.f32 ? 4 * p.nf : 0));
     int8_t* xr = xq + p.nf;
     float* xd = reinterpret_cast<float*>(xr + p.nf);
     float* xd2 = xd + (p.nf >> 5);
@@ -314,11 +391,36 @@ moe_fused(const Params p) {
     __syncthreads();
     const Vec xv{xs, xq, xr, xd, xd2};
 
+    // Phase 0 (route path): router logits, one warp per row (E experts, then the shared gate), then a grid
+    // barrier, then the routes in every block. The ids path copies its ids and weights into shared memory.
+    if (p.route) {
+        for (int r = gw; r <= p.E; r += nw) {
+            const float* w = r < p.E ? p.router + (long long)r * p.H : p.shgate;
+            float acc = 0.f;
+            for (int k = lane; k < p.H; k += 32) acc += w[k] * p.x[k];
+            acc = group_sum(acc, 32);
+            if (lane == 0) p.lg[r] = acc;
+        }
+        grid.sync();
+        route_block(p, sprob, swts, sids, red, redi);
+        if (blockIdx.x == 0)
+            for (int t = threadIdx.x; t <= p.K; t += THREADS) {
+                if (t < p.K) p.out_ids[t] = sids[t];
+                p.out_wts[t] = swts[t];
+            }
+    } else {
+        for (int k = threadIdx.x; k <= p.K; k += THREADS) {
+            swts[k] = p.wts[k];
+            if (k < p.K) sids[k] = p.ids[k];
+        }
+        __syncthreads();
+    }
+
     // Phase A: gate/up for every active slot, fused SiLU*mul.
     for (int u = gw; u < S * p.I; u += nw) {
         const int s = u / p.I, i = u - s * p.I;
         const bool routed = s < p.K;
-        int e = routed ? p.ids[s] : 0;
+        int e = routed ? sids[s] : 0;
         if ((unsigned)e >= (unsigned)p.E) {
             if (lane == 0) atomicOr(&g_moe_err, 1u);
             e = 0;
@@ -345,10 +447,10 @@ moe_fused(const Params p) {
             const int sc = min(s, S - 1);  // slots past S-1 are computed on slot S-1 with weight 0
             const bool routed = sc < p.K;
             const Mat& D = routed ? p.down : p.sdown;
-            const int e = routed ? min(max(p.ids[sc], 0), p.E - 1) : 0;  // range was checked in phase A
+            const int e = routed ? min(max(sids[sc], 0), p.E - 1) : 0;  // range was checked in phase A
             const Vec vs{p.f32 ? xs + sc * p.I : nullptr, xq + sc * p.I, xr + sc * p.I, xd + sc * (p.I >> 5),
                          xd2 + sc * (p.I >> 5)};
-            acc += (s < S ? p.wts[sc] : 0.f) * row_dot(D, e, j, vs, p.I, glane, 8);
+            acc += (s < S ? swts[sc] : 0.f) * row_dot(D, e, j, vs, p.I, glane, 8);
         }
         acc += __shfl_xor_sync(0xffffffffu, acc, 8);
         acc += __shfl_xor_sync(0xffffffffu, acc, 16);
@@ -451,21 +553,15 @@ inline bool moe_error(bool clear) {
     return v != 0;
 }
 
-inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, std::array<Bank, 3> shared,
-                                 torch::Tensor ids, torch::Tensor wts) {
+// Checks shared by both entry points, then one launch. ids/wts (ids path) or router/shgate (route path, K routed).
+inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
+        torch::Tensor x, const std::array<Bank, 3>& routed, const std::array<Bank, 3>& shared,
+        const torch::Tensor* ids, const torch::Tensor* wts, const torch::Tensor* router, const torch::Tensor* shgate,
+        int64_t K) {
     const Bank &gate = routed[0], &up = routed[1], &down = routed[2];
     const Bank &sgate = shared[0], &sup = shared[1], &sdown = shared[2];
     TORCH_CHECK(x.is_cuda() && x.is_contiguous() && x.scalar_type() == torch::kFloat32 && x.dim() == 1,
                 "x must be a 1-D contiguous fp32 CUDA tensor");
-    TORCH_CHECK(ids.is_cuda() && ids.is_contiguous() && ids.scalar_type() == torch::kInt32 && ids.dim() == 1,
-                "ids must be a 1-D contiguous int32 CUDA tensor with one expert index per routed slot, got ",
-                ids.dim(), " dimensions");
-    const int64_t K = ids.size(0);
-    TORCH_CHECK(K >= 1, "ids must name at least one routed expert (K >= 1), got K = ", K);
-    TORCH_CHECK(wts.is_cuda() && wts.is_contiguous() && wts.scalar_type() == torch::kFloat32 && wts.dim() == 1 &&
-                wts.size(0) == K + 1, "wts must be a 1-D contiguous fp32 CUDA tensor with K+1 = ", K + 1,
-                " entries (the last one is the shared expert)");
-
     const int64_t H = gate.cols, I = gate.rows, E = gate.experts;
     TORCH_CHECK(x.size(0) == H, "x must have H = ", H, " entries (gate.cols), got ", x.size(0));
     TORCH_CHECK(up.rows == I && up.cols == H && up.experts == E,
@@ -485,13 +581,22 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     checked_int(I, "I");
     TORCH_CHECK(H % 32 == 0 && I % 32 == 0, "H and I must be multiples of 32 (int8 activation blocks), got ", H, " and ", I);
     const int Ei = checked_int(E, "E");
+    const bool route = router != nullptr;
+    if (route) {
+        TORCH_CHECK(router->is_cuda() && router->is_contiguous() && router->scalar_type() == torch::kFloat32 &&
+                    router->dim() == 2 && router->size(0) == E && router->size(1) == H,
+                    "router must be a contiguous fp32 CUDA tensor [E, H] = [", E, ", ", H, "]");
+        TORCH_CHECK(shgate->is_cuda() && shgate->is_contiguous() && shgate->scalar_type() == torch::kFloat32 &&
+                    shgate->numel() == H, "shared_gate must be a contiguous fp32 CUDA tensor with H = ", H, " entries");
+        TORCH_CHECK(K <= E, "K = ", K, " routed experts exceeds E = ", E);
+    }
     // ids are range-checked on the device (g_moe_err), so the forward path never waits for the GPU.
-
-    // per activation slot: fp32 value (bf16 rows only), two int8 terms, and two fp32 scales per 32 values
+    // Per activation slot: fp32 value (bf16 rows only), two int8 terms, and two fp32 scales per 32 values.
     const bool f32 = gate.type == T_BF16 || up.type == T_BF16 || down.type == T_BF16 ||
                      sgate.type == T_BF16 || sup.type == T_BF16 || sdown.type == T_BF16;
     const int64_t nf = std::max(H, (K + 1) * I);
-    const int64_t smem64 = nf * (f32 ? 4 : 0) + nf * 2 + (nf / 32) * 8;
+    const int64_t route_bytes = ((4 * (E + 2 * K + 17)) + 15) / 16 * 16;  // see moe_fused for the layout
+    const int64_t smem64 = route_bytes + nf * (f32 ? 4 : 0) + nf * 2 + (nf / 32) * 8;
     int dev;
     C10_CUDA_CHECK(cudaGetDevice(&dev));
     const size_t smem = (size_t)smem64;
@@ -499,19 +604,55 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
 
     auto act = torch::empty({(K + 1) * I}, x.options());
     auto y = torch::empty({H}, x.options());
-    Params p;
+    Params p{};
     p.gate = as_mat(gate); p.up = as_mat(up); p.down = as_mat(down);
     p.sgate = as_mat(sgate); p.sup = as_mat(sup); p.sdown = as_mat(sdown);
     p.sgate.expert_stride = p.sup.expert_stride = p.sdown.expert_stride = 0;
-    p.ids = ids.data_ptr<int>();
-    p.wts = wts.data_ptr<float>();
     p.x = x.data_ptr<float>();
     p.act = act.data_ptr<float>();
     p.y = y.data_ptr<float>();
     p.K = (int)K; p.H = (int)H; p.I = (int)I; p.E = Ei; p.nf = (int)nf; p.f32 = f32;
+    p.route = route; p.route_bytes = (int)route_bytes;
+    torch::Tensor lg, out_ids, out_wts;
+    if (route) {
+        lg = torch::empty({E + 1}, x.options());
+        out_ids = torch::empty({K}, x.options().dtype(torch::kInt32));
+        out_wts = torch::empty({K + 1}, x.options());
+        p.router = router->data_ptr<float>();
+        p.shgate = shgate->data_ptr<float>();
+        p.lg = lg.data_ptr<float>();
+        p.out_ids = out_ids.data_ptr<int>();
+        p.out_wts = out_wts.data_ptr<float>();
+    } else {
+        p.ids = ids->data_ptr<int>();
+        p.wts = wts->data_ptr<float>();
+    }
 
     void* args[] = {(void*)&p};
     C10_CUDA_CHECK(cudaLaunchCooperativeKernel((void*)moe_fused, dim3(grid), dim3(THREADS), args, smem,
                                                at::cuda::getCurrentCUDAStream()));
-    return y;
+    return {y, out_ids, out_wts};
+}
+
+// Ids path: routes given by the caller. Returns y.
+inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, std::array<Bank, 3> shared,
+                                 torch::Tensor ids, torch::Tensor wts) {
+    TORCH_CHECK(ids.is_cuda() && ids.is_contiguous() && ids.scalar_type() == torch::kInt32 && ids.dim() == 1,
+                "ids must be a 1-D contiguous int32 CUDA tensor with one expert index per routed slot, got ",
+                ids.dim(), " dimensions");
+    const int64_t K = ids.size(0);
+    TORCH_CHECK(K >= 1, "ids must name at least one routed expert (K >= 1), got K = ", K);
+    TORCH_CHECK(wts.is_cuda() && wts.is_contiguous() && wts.scalar_type() == torch::kFloat32 && wts.dim() == 1 &&
+                wts.size(0) == K + 1, "wts must be a 1-D contiguous fp32 CUDA tensor with K+1 = ", K + 1,
+                " entries (the last one is the shared expert)");
+    return std::get<0>(moe_run(x, routed, shared, &ids, &wts, nullptr, nullptr, K));
+}
+
+// Route path: the router runs inside the kernel. Returns (y, ids int32 [K], wts fp32 [K+1]); ids and wts are the
+// routes the kernel used (sorted by probability, highest first; the shared expert's weight last).
+inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_forward_router(
+        torch::Tensor x, std::array<Bank, 3> routed, std::array<Bank, 3> shared,
+        torch::Tensor router, torch::Tensor shared_gate, int64_t K) {
+    TORCH_CHECK(K >= 1, "K must be at least 1 routed expert, got K = ", K);
+    return moe_run(x, routed, shared, nullptr, nullptr, &router, &shared_gate, K);
 }
