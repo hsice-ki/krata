@@ -1,0 +1,9 @@
+== before 15:01:35
+210 MHz, 405 MHz, 6.39 W, 23, 264 MiB
+ 15:01:35 up 20:29,  6 users,  load average: 0.33, 1.74, 5.49
+node 0 free: 15401 MB
+node 1 free: 10942 MB
+MemFree:        26977136 kB
+Cached:         32777236 kB
+SwapTotal:             0 kB
+0
