@@ -1,0 +1,128 @@
+{
+  "reliable": true,
+  "reasons": [],
+  "metrics": {
+    "decode_tok_s": {
+      "a1": 32.54,
+      "b": 33.24,
+      "a2": 32.51,
+      "mean_a": 32.525,
+      "drift": 0.0009219422249539379,
+      "diff_pct": 2.198308993082255
+    },
+    "prefill_tok_s": {
+      "a1": 145.8,
+      "b": 145.7,
+      "a2": 145.8,
+      "mean_a": 145.8,
+      "drift": 0.0,
+      "diff_pct": -0.06858710562415825
+    }
+  },
+  "protocol": "runs=1 warmup=off",
+  "label_a": "current",
+  "label_b": "freed-pinned-0slots",
+  "runs": [
+    {
+      "name": "A1",
+      "label": "current",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "B",
+      "label": "freed-pinned-0slots",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "A2",
+      "label": "current",
+      "exit": 0,
+      "ok": true
+    }
+  ],
+  "gate_before": {
+    "valid": true,
+    "reasons": [],
+    "foreign_total_cores": 0.28,
+    "foreign_busy": [
+      {
+        "pid": 391731,
+        "cores": 0.23,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=~/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": []
+    },
+    "uptime": "16:58:11 up 22:26,  6 users,  load average: 2.10, 4.31, 4.33",
+    "loadavg": [
+      2.1,
+      4.31,
+      4.33
+    ],
+    "node0_free_mb": 22378,
+    "gpu_clocks": {
+      "sm_mhz": 210,
+      "mem_mhz": 405
+    }
+  },
+  "gate_after": {
+    "valid": true,
+    "reasons": [],
+    "foreign_total_cores": 0.12,
+    "foreign_busy": [
+      {
+        "pid": 391731,
+        "cores": 0.065,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=~/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": []
+    },
+    "uptime": "17:01:19 up 22:29,  7 users,  load average: 5.46, 5.00, 4.59",
+    "loadavg": [
+      5.46,
+      5.0,
+      4.59
+    ],
+    "node0_free_mb": 22624,
+    "gpu_clocks": {
+      "sm_mhz": 315,
+      "mem_mhz": 810
+    }
+  },
+  "wall_s": 190.3
+}

@@ -84,6 +84,15 @@ directly comparable; see the note on each.
 | 2026-11-20 | paired A1 | 28cadb5 | mtp1 (node 0) | 32.45 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | 28cadb5 | mtp0 (node 0) | 28.49 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired A2 | 28cadb5 | mtp1 (node 0) | 32.53 (+0.2%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | #82 paired, 5 resident layers, A1 | 690afa1 | current (node 0) | 32.54 | 145.6 | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
+| 2026-11-20 | #82 paired, 5 resident layers, B | 690afa1 | freed-5res (node 0) | 37.73 | 155.4 | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 bdae485c |
+| 2026-11-20 | #82 paired, 5 resident layers, A2 | 690afa1 | current (node 0) | 32.39 (-0.5%) | 145.9 (+0.2%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
+| 2026-11-20 | #82 paired, slots, A1 | 690afa1 | current (node 0) | 32.22 (-0.5%) | 146 (+0.1%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
+| 2026-11-20 | #82 paired, slots, B | 690afa1 | freed-auto-slots (node 0) | 49.33 | 144.5 | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 954157bf |
+| 2026-11-20 | #82 paired, slots, A2 | 690afa1 | current (node 0) | 32.46 (+0.7%) | 145.8 (-0.1%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
+| 2026-11-20 | #82 paired, placement pinned, A1 | 690afa1 | current (node 0) | 32.54 (+0.2%) | 145.8 (+0.0%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
+| 2026-11-20 | #82 paired, placement pinned, B | 690afa1 | freed-0slots (node 0) | 33.24 | 145.7 | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
+| 2026-11-20 | #82 paired, placement pinned, A2 | 690afa1 | current (node 0) | 32.51 (-0.1%) | 145.8 (+0.0%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
