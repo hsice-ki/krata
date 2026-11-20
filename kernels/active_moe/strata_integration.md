@@ -1,7 +1,11 @@
 # Strata integration design for the fused active-MoE kernel
 
-Issue #10. This is a design note only. Nothing was built or run. Strata was read at `~/megakernels/Strata` on
+Issue #10. Design note, then a gated prototype (section 7). Strata was read at `~/megakernels/Strata` on
 `runner-MS-7C91` (read only). Paths below are relative to `engine/src/`. Each line number was opened and checked.
+
+**Status (prototype).** The gated path is built and runs with the flag off and on. **On the RTX 3050 with preset
+`q36-3050` no layer is eligible, so the fused step never runs.** The flag changes nothing there. Section 3 explains
+why, and section 7 has the measured numbers.
 
 ## 1. Decode call sequence today (one token, all experts resident)
 
@@ -65,6 +69,11 @@ logits and top-1 agreement, not exact equality.
 Decided once at load in `place_experts` (`q36_engine.cu:2954`):
 - **All resident:** when the whole expert set fits (`3023`), every layer gets `blobs` for all experts and
   `n_slots = n_expert` (`3026-3034`). `lhy(li)` is then false (`1276-1280`), and decode uses the path in section 1.
+  **This never happens on the cards here.** The routed experts are 18.75 GiB (the installed engine's own load line
+  for `q36-3050`: `hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory`).
+  The 3050 has 8 GB and the 3060 has 12 GB, and the P100 has 16 GB. Every layer is hybrid with 0 slots, so the fused
+  step's gate (all 8 routed experts resident) is never true. Measured with this build: `0 of 40 layers eligible`
+  (section 7).
 - **MTP-only hybrid:** main layers all resident, MTP block partly on the CPU (`3006-3022`).
 - **Hybrid:** `S = slot_bytes / per_slot` slots per layer (`3057`). Experts live in pinned host memory (`hblobs`,
   `3107-3110`). The first `S` experts start in slots, with `slot_of` as the identity (`3117-3123`). `slot_of_d` is on the
@@ -119,6 +128,44 @@ The mtp block is excluded until it is validated (see section 5).
 Speed context: `results.md` gives the kernel at 9.4 ms per token for the MoE block of 40 layers without the router.
 Strata decodes at 25.9 tok/s (about 38.6 ms per token, derived). Strata's own MoE share is not measured here, so the
 possible gain is unknown until Strata is profiled.
+
+## 7. Prototype (measured)
+
+Patch: [strata/strata-active-moe.patch](strata/strata-active-moe.patch). Build and run steps: [strata/BUILD.md](strata/BUILD.md).
+
+**What was built.** Option A from section 2, with one change. The kernel writes each slot's down row unweighted,
+`eout[s][H]` for the 8 routed experts and `sout[H]` for the shared expert. `k_moe_out_small` (the existing combine,
+`moe_end`) then applies `ewts` and `sigmoid(shared gate)` exactly as on the grouped path. Phase C of the krata kernel
+computed the weighted sum, so this is the one kernel change. The kernel is the krata `moe_common.cuh` device code without
+torch: `q36_active_moe.cu` (about 390 lines) and `q36_active_moe.hpp`. The gate is `STRATA_Q36_ACTIVE_MOE=1`, read by
+value, and it needs `T == 1`, `!lhy(li)`, a main layer (not the MTP block), 256 experts, top-8, and types Q8_0, Q4_K,
+Q5_K, Q6_K. With the flag unset, the decode code path is unchanged except for the added `if (am)` and the `if (!am)`
+wrapper around the shared-expert block.
+
+**Engine message.** With the flag on, the engine prints once at the first forward:
+`strata-q36: STRATA_Q36_ACTIVE_MOE=1: 0 of 40 layers eligible (all experts resident)`. The "taken" line prints on the
+first fused layer and was never printed.
+
+**Measured (RTX 3050, preset `q36-3050` settings, one run per row, 7 timed runs each, `bench/bench_server.py`):**
+
+| Build | Flag | Layers eligible | Fused step taken | Decode tok/s (median, min to max) | Prefill tok/s |
+| --- | --- | ---: | --- | ---: | ---: |
+| patched | 0 | 0 of 40 | no | 26.62 (26.49 to 26.64) | 148.3 |
+| patched | 1 | 0 of 40 | no | 27.66 (27.51 to 28.79) | 148.5 |
+
+Greedy output for the benchmark prompt (256 tokens) is byte-identical with the flag on and off (1,484 bytes,
+`cmp` equal). The two flag settings run the same code path here, so the decode difference (about 4%) is run-to-run
+drift on the host, not the kernel. The min-to-max ranges do not overlap, so the drift is real and bigger than the
+noise in one run. The unmodified-build row is in [results.md](results.md#whole-model-with-the-fused-step-13).
+
+**What was not verified.**
+- The fused step never ran in the engine, so the glue (expert offsets, `up_off` and `down_off`, the strides, the
+  shared-expert `Weights`) is not checked against Strata's own expert output. The kernel's arithmetic is the krata
+  kernel's, which `test_qwen36_gguf.py` checks on the same GGUF. The engine glue needs a run where every expert is
+  resident, which this model and these cards cannot give.
+- CUDA graph capture of the cooperative launch (section 5) was not exercised.
+- The q8_1 input of Strata was replaced by the kernel's two-term int8 input (section 2). Its effect on greedy text
+  was not measured, because the step never ran.
 
 ## Could not determine
 

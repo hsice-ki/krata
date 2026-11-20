@@ -129,6 +129,29 @@ with CUDA events; a timing build without phase C gives the phase A share):
 - A batched version of the kernel would group the batch's tokens by expert and read each expert once. It is the
   next item for prefill.
 
+## Whole model with the fused step (#13)
+
+The same whole-model protocol as the Strata rows above (`bench/bench_server.py`, 7 timed runs after a warm-up,
+greedy, 256 output tokens, prefill of about 2,400 tokens), on the RTX 3050 under `flock /tmp/krata-gpu0.lock`, with
+the preset `q36-3050` settings (4k context, drafting and MTP off, vision off, one slot). The three rows ran one after
+another in one session. Build and run steps: [strata/BUILD.md](strata/BUILD.md). Patch: [strata/strata-active-moe.patch](strata/strata-active-moe.patch).
+Raw: [strata/evidence/](strata/evidence/).
+
+| Build | `STRATA_Q36_ACTIVE_MOE` | Layers eligible | Fused step ran | Decode | Min to max | Prefill |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| Strata 0.1.62 source, unmodified | (no flag) | not applicable | not applicable | **26.65 tok/s** | 26.63 to 26.72 (7 runs) | 148.8 tok/s |
+| Strata 0.1.62 source plus the gated patch | 0 | 0 of 40 | no | **26.62 tok/s** | 26.49 to 26.64 (7 runs) | 148.3 tok/s |
+| Strata 0.1.62 source plus the gated patch | 1 | 0 of 40 | no | **27.66 tok/s** | 27.51 to 28.79 (7 runs) | 148.5 tok/s |
+
+- **No row has the kernel running.** On this card every routed expert is in host memory (`0 of 256 per layer in VRAM`),
+  so no layer has all experts resident and the gate never opens. The "kernel enabled" row the issue asks for does not
+  exist yet. See [strata_integration.md](strata_integration.md#7-prototype-measured).
+- The flag-on and flag-off rows run the same code path. Their 1 tok/s gap is host drift, not the kernel: the two
+  ranges do not overlap, and the unmodified build sits with the flag-off run.
+- Greedy text for the benchmark prompt is byte-identical in all three rows (1,484 bytes, `cmp` equal).
+- Not comparable with the installed-engine row in the Decode table (25.9 tok/s): that is Strata 0.1.59 from the
+  installed package, and these rows are the 0.1.62 source build. The engine also ignores `--kv q4_0` for this family.
+
 ## RTX 3060
 
 Same kernel, same GGUF file, same protocol as the 3050 sections above. **The 3050 rows here use the kernel after this
