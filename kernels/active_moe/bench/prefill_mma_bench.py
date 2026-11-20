@@ -35,6 +35,7 @@ DEV = "cuda"
 PEAK_GB_S = float(os.environ.get("PEAK_GB_S", "224"))
 INT8_PEAK_TOPS = 82.6  # measured mma.sync.m16n8k32.s8 instruction peak on the 3050 (gpu_utilization.md)
 OUT = os.environ.get("OUT", "prefill_mma.json")
+QUICK = os.environ.get("QUICK") == "1"  # batched timing only: no real-states check, no per-token timing
 
 
 def captured(name, dtype, cols):
@@ -64,7 +65,7 @@ def main():
     # 1. real hidden states, per layer
     n_tok = captured("attn_post_norm-0", np.float32, H).shape[0]
     worst, per_layer_err, same_experts, route_pairs = 0.0, [], 0, 0
-    for L in range(n_layers):
+    for L in range(0 if QUICK else n_layers):
         xs = torch.from_numpy(captured(f"attn_post_norm-{L}", np.float32, H).copy()).to(DEV)
         ref_ids = torch.from_numpy(captured(f"ffn_moe_topk-{L}", np.int32, K).copy()).to(DEV)
         layer = raw_layer(T, L)
@@ -113,13 +114,19 @@ def main():
         act_bytes += P * H * 4 * 2 + P * I * 4 * 2 + P * I * 2 * 2 + P * (I // 16) * 16 * 2
         per["prefill_batched"].append(time_ms(partial(ext_pre.prefill, xp, r_pre, s_pre, layer["router"],
                                                       layer["shgate"], K), runs=RUNS, events=False, per_call=1))
-        per["prefill_per_token"].append(time_ms(partial(qg.run_tokens_kernel, ext_tok,
-                                                        _Layer(r_tok, s_tok, layer, K), xp),
-                                                runs=RUNS, events=False, per_call=PREFILL_TOKENS))
-        print(f"  layer {L:2d} timed: batched {spread(per['prefill_batched'][-1])['median']:.3f} ms, "
-              f"per-token {spread(per['prefill_per_token'][-1])['median']:.1f} ms", flush=True)
+        if not QUICK:
+            per["prefill_per_token"].append(time_ms(partial(qg.run_tokens_kernel, ext_tok,
+                                                            _Layer(r_tok, s_tok, layer, K), xp),
+                                                    runs=RUNS, events=False, per_call=PREFILL_TOKENS))
+        print(f"  layer {L:2d} timed: batched {spread(per['prefill_batched'][-1])['median']:.3f} ms", flush=True)
         del layer, r_tok, s_tok
         torch.cuda.empty_cache()
+
+    if QUICK:
+        pass_ms = [sum(per["prefill_batched"][L][r] for L in range(n_layers)) for r in range(RUNS)]
+        print(f"QUICK batched pass ms: median {spread(pass_ms)['median']:.2f} min {min(pass_ms):.2f} max {max(pass_ms):.2f} "
+              f"tok/s {PREFILL_TOKENS * 1000 / spread(pass_ms)['median']:.1f}", flush=True)
+        return 0
 
     def totals(key):
         # per-token values are ms per token (time_ms divides by per_call): scale to ms per pass
