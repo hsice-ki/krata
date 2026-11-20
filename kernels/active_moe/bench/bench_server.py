@@ -11,7 +11,6 @@ Usage: python3 bench_server.py http://127.0.0.1:8090 strata
 """
 import json, sys, time, urllib.request, uuid
 
-URL, LABEL = sys.argv[1], sys.argv[2]
 RUNS, DECODE_TOKENS = 3, 256
 DECODE_PROMPT = ("Write a detailed technical explanation of how a mixture-of-experts transformer layer "
                  "routes each token to its experts, including the router, top-k selection, the shared "
@@ -22,18 +21,18 @@ PARAGRAPH = ("A mixture-of-experts layer keeps many feed-forward networks and se
 PREFILL_REPEATS = 45  # about 2,000 tokens with the chat template
 
 
-def model_id():
-    with urllib.request.urlopen(URL + "/v1/models") as r:
+def model_id(url):
+    with urllib.request.urlopen(url + "/v1/models") as r:
         return json.load(r)["data"][0]["id"]
 
 
-def run(model, prompt, max_tokens):
+def run(url, model, prompt, max_tokens):
     """Returns (time to first token, decode tokens/s, prompt tokens, completion tokens)."""
     body = json.dumps({"model": model, "stream": True, "temperature": 0, "max_tokens": max_tokens,
                        "messages": [{"role": "user", "content": prompt}],
                        "stream_options": {"include_usage": True},
                        "chat_template_kwargs": {"enable_thinking": False}}).encode()
-    req = urllib.request.Request(URL + "/v1/chat/completions", body, {"Content-Type": "application/json"})
+    req = urllib.request.Request(url + "/v1/chat/completions", body, {"Content-Type": "application/json"})
     t0 = time.perf_counter(); first = last = None; chunks = 0; usage = None
     with urllib.request.urlopen(req) as r:
         for line in r:
@@ -53,6 +52,16 @@ def run(model, prompt, max_tokens):
     return first - t0, tps, usage.get("prompt_tokens"), n
 
 
+def prefill(url, model):
+    """One prefill run. Fails clearly if the server did not report usage.prompt_tokens."""
+    r = run(url, model, prefill_prompt(), 1)
+    if r[2] is None:
+        raise SystemExit(f"error: {url} omitted usage.prompt_tokens in its stream, so prefill speed cannot be "
+                         "computed. Check that the server sends a final usage chunk "
+                         "(stream_options.include_usage).")
+    return r
+
+
 def median(xs):
     return sorted(xs)[len(xs) // 2]
 
@@ -61,16 +70,22 @@ def prefill_prompt():
     return f"Run id {uuid.uuid4().hex}.\n\n" + PARAGRAPH * PREFILL_REPEATS + "\nSummarize the text above in one sentence."
 
 
-model = model_id()
-run(model, DECODE_PROMPT, DECODE_TOKENS)  # warm-up
-dec = [run(model, DECODE_PROMPT, DECODE_TOKENS) for _ in range(RUNS)]
-run(model, prefill_prompt(), 1)  # warm-up
-pre = [run(model, prefill_prompt(), 1) for _ in range(RUNS)]
-prompt_tokens = pre[0][2]
-print(json.dumps({"engine": LABEL, "model": model,
-                  "decode_tokens": dec[0][3], "decode_tok_s": round(median([r[1] for r in dec]), 2),
-                  "decode_runs_tok_s": [round(r[1], 2) for r in dec],
-                  "decode_ttft_s": round(median([r[0] for r in dec]), 3),
-                  "prefill_prompt_tokens": prompt_tokens,
-                  "prefill_tok_s": round(median([r[2] / r[0] for r in pre]), 1),
-                  "prefill_runs_tok_s": [round(r[2] / r[0], 1) for r in pre]}))
+def main():
+    url, label = sys.argv[1], sys.argv[2]
+    model = model_id(url)
+    run(url, model, DECODE_PROMPT, DECODE_TOKENS)  # warm-up
+    dec = [run(url, model, DECODE_PROMPT, DECODE_TOKENS) for _ in range(RUNS)]
+    prefill(url, model)  # warm-up
+    pre = [prefill(url, model) for _ in range(RUNS)]
+    prompt_tokens = pre[0][2]
+    print(json.dumps({"engine": label, "model": model,
+                      "decode_tokens": dec[0][3], "decode_tok_s": round(median([r[1] for r in dec]), 2),
+                      "decode_runs_tok_s": [round(r[1], 2) for r in dec],
+                      "decode_ttft_s": round(median([r[0] for r in dec]), 3),
+                      "prefill_prompt_tokens": prompt_tokens,
+                      "prefill_tok_s": round(median([r[2] / r[0] for r in pre]), 1),
+                      "prefill_runs_tok_s": [round(r[2] / r[0], 1) for r in pre]}))
+
+
+if __name__ == "__main__":
+    main()
