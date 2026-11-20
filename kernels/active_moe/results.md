@@ -67,6 +67,12 @@ directly comparable; see the note on each.
 | 2026-11-20 | cpu-path follow-up: llama.cpp -t 12 -tb 12 | 12ef93f | llama.cpp 9d25e0014 --n-cpu-moe 30 | 27.44 (+3.4%) | 218.1 (+5.7%) | 7 runs; same host state as the Strata follow-up rows (not interleaved in time with them); see cpu_path.md section 2 |
 | 2026-11-20 | cpu-path follow-up: llama.cpp -t 24 -tb 24 | 12ef93f | llama.cpp 9d25e0014 --n-cpu-moe 30 | 26.64 (-2.9%) | 218.6 (+0.2%) | **REGRESSION** 7 runs; same host state as the Strata follow-up rows (not interleaved in time with them); see cpu_path.md section 2 |
 | 2026-11-20 | cpu-path follow-up: llama.cpp -t 48 -tb 48 | 12ef93f | llama.cpp 9d25e0014 --n-cpu-moe 30 | 19.7 (-26.1%) | 217.6 (-0.5%) | **REGRESSION** 7 runs; same host state as the Strata follow-up rows (not interleaved in time with them); see cpu_path.md section 2 |
+| 2026-11-20 | node 0 baseline, patched build, MTP 1, 11 workers, 7 runs | 9dcf5fe | Strata-node0-MTP1-11w-full | 32.22 | 145.8 | single socket (numactl node 0, STRATA_NUMA_POOL=0); 7 runs 32.18 to 32.23; greedy md5 23bd6edb (2 runs); out/bench-f-n0-base.json |
+| 2026-11-20 | N=2 resident layers (STRATA_Q36_GPU_EXPERT_LAYERS=2, 0.91 GiB), same session | 9dcf5fe | Strata-node0-MTP1-11w-full | 34.33 (+6.5%) | 143.7 (-1.4%) | +6.4% vs the mean of the two base rows (32.31); prefill -1.4%; greedy changes (md5 30c703a3, both runs), coherent; 7 runs 34.26 to 34.34 |
+| 2026-11-20 | node 0 baseline repeat, same session as N=2 | 9dcf5fe | Strata-node0-MTP1-11w-full | 32.41 (-5.6%) | 145.8 (+1.5%) | **REGRESSION** drift check: 0.6% above the first base row; 7 runs 32.37 to 32.43; greedy md5 23bd6edb |
+| 2026-11-20 | screening, 3 runs: N=0 base | 9dcf5fe | Strata-node0-MTP1-11w-screening | 32.5 |  | screening, 3 runs (decode only, 1 warm-up); 32.44 to 32.50; node 0, 11 workers |
+| 2026-11-20 | screening, 3 runs: N=1 resident (0.45 GiB) | 9dcf5fe | Strata-node0-MTP1-11w-screening | 33.48 (+3.0%) |  | screening, 3 runs; +3.0% vs N=0 screening row; 33.45 to 33.51; 2.0 ms per GiB |
+| 2026-11-20 | screening, 3 runs: N=2 resident (0.91 GiB) | 9dcf5fe | Strata-node0-MTP1-11w-screening | 34.72 (+3.7%) |  | screening, 3 runs; +6.8% vs N=0 screening row; 34.68 to 34.75; N=3 does not fit (1988 MiB needed, 1640 free) |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
