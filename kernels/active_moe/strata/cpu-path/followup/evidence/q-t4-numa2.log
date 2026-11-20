@@ -1,0 +1,9 @@
+cfg args: --native /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0
+uptime before:  12:52:22 up 18:20,  5 users,  load average: 2.83, 5.15, 6.79
+0, 210 MHz, 405 MHz, 6.85 W, 30
+ready after 24 s
+uptime after:  12:56:06 up 18:24,  5 users,  load average: 2.82, 5.95, 6.94
+0, 2002 MHz, 6801 MHz, 35.38 W, 33
+bench rc=0
+ok attempt 1
+DONE
