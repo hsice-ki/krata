@@ -73,6 +73,10 @@ directly comparable; see the note on each.
 | 2026-11-20 | screening, 3 runs: N=0 base | 9dcf5fe | Strata-node0-MTP1-11w-screening | 32.5 |  | screening, 3 runs (decode only, 1 warm-up); 32.44 to 32.50; node 0, 11 workers |
 | 2026-11-20 | screening, 3 runs: N=1 resident (0.45 GiB) | 9dcf5fe | Strata-node0-MTP1-11w-screening | 33.48 (+3.0%) |  | screening, 3 runs; +3.0% vs N=0 screening row; 33.45 to 33.51; 2.0 ms per GiB |
 | 2026-11-20 | screening, 3 runs: N=2 resident (0.91 GiB) | 9dcf5fe | Strata-node0-MTP1-11w-screening | 34.72 (+3.7%) |  | screening, 3 runs; +6.8% vs N=0 screening row; 34.68 to 34.75; N=3 does not fit (1988 MiB needed, 1640 free) |
+| 2026-11-20 | prefill-profile: 256-token prompt (7 runs) | 3d1982e | Strata prefill 256 tok, cpu-path NUMA, node 0, ctx 4096 |  | 80 | 7 runs (78.8 to 80.3); prompts 254 to 259 tokens, 1 chunk, TTFT 3.22 s; one CPU socket (numactl node 0, 12 threads); GPU 0 lock; load 9.0 to 1.1 during the sweep; raw bench/profile/raw/prefill/final7-node0-4096 |
+| 2026-11-20 | prefill-profile: 1,024-token prompt (7 runs) | 3d1982e | Strata prefill 1,024 tok, cpu-path NUMA, node 0, ctx 4096 |  | 158.8 | 7 runs (158.5 to 159.0); prompts 1,020 to 1,025 tokens, 2 chunks, TTFT 6.45 s; one CPU socket; same sweep as the 256 row |
+| 2026-11-20 | prefill-profile: 2,397-token prompt (7 runs) | 3d1982e | Strata prefill 2,397 tok, cpu-path NUMA, node 0, ctx 4096 |  | 149.4 | 7 runs (149.1 to 149.6); prompts 2,395 to 2,399 tokens, 5 chunks, TTFT 16.05 s; PCIe copy busy 99.8% of the request; one CPU socket; same sweep as the 256 row; dual-socket run before the rule (5 runs, 146.9) is superseded |
+| 2026-11-20 | prefill-profile: 2,397 tokens at 2,560 context (screening, 3 runs) | 3d1982e | Strata prefill 2,397 tok, cpu-path NUMA, node 0, ctx 2560 (screening) |  | 149.7 | screening, 3 runs (149.7 to 149.8); prompts 2,400 to 2,402 tokens; one CPU socket; shows the 4,096 context costs nothing; the --prefill 1024 variant at this context is refused by the engine (VRAM), so no row |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
@@ -96,6 +100,10 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | #57 64-token tiles (reverted) | eecb483 | kernel-moe |  |  | 1836.1 (-11.7%) |  |  | **REGRESSION** 1,305 ms per pass, 7 runs: slower than 32-token tiles (1,153 ms); 168 registers, fewer blocks per SM, gate/up accumulators double; reverted. launch_bounds(128,4) before it: 1,155 ms, no change |
 | 2026-11-20 | #57 final full run (real states, both paths) | 01d40ba | kernel-moe |  |  | 2061.5 (+12.3%) |  |  | 1,163 ms per pass, 7 runs (2,058 to 2,066); per-token same session 157.0 tok/s; 11.3% of INT8 peak, 25.2% of bandwidth peak for weights; err vs gguf 3.2e-4, vs per-token 6.5e-5; routes 12,080/12,080 |
 <!-- progress:end -->
+
+## Whole-model prefill profile (#63)
+
+Prefill of the patched Strata build on the 3050 (node 0 only): 80.0 tok/s at 256 tokens, 158.8 at 1,024, 149.4 at 2,397. Each 512-token chunk streams all routed experts over PCIe (19.6 GB at 6.14 GB/s), so prefill time is ceil(n / 512) x 3.2 s. 8,000 tokens does not start on this card (context refused, VRAM). Details, split and ranked candidates: [`prefill_profile.md`](prefill_profile.md).
 
 ## Setup
 
