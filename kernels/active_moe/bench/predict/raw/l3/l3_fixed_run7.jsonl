@@ -1,0 +1,12 @@
+{"test": "config", "threads": 12, "numa_node": 0, "expert_bytes": 1900544, "n_sets": 16, "flush_mb": 192, "reps": 200, "window_ms": 0.300}
+{"test": "matvec_vs_h", "h": 0, "matvec_ms_median": 0.5533, "matvec_ms_p10": 0.5419, "matvec_ms_p90": 0.5641, "prefetch_full_ms_median": 0.0002, "prefetch_bytes_mb": 0.000, "dram_experts": 8, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 1, "matvec_ms_median": 0.5295, "matvec_ms_p10": 0.5205, "matvec_ms_p90": 0.5409, "prefetch_full_ms_median": 0.0570, "prefetch_bytes_mb": 1.901, "dram_experts": 7, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 2, "matvec_ms_median": 0.4998, "matvec_ms_p10": 0.4904, "matvec_ms_p90": 0.5105, "prefetch_full_ms_median": 0.1138, "prefetch_bytes_mb": 3.801, "dram_experts": 6, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 3, "matvec_ms_median": 0.4690, "matvec_ms_p10": 0.4610, "matvec_ms_p90": 0.4797, "prefetch_full_ms_median": 0.1698, "prefetch_bytes_mb": 5.702, "dram_experts": 5, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 4, "matvec_ms_median": 0.4368, "matvec_ms_p10": 0.4287, "matvec_ms_p90": 0.4466, "prefetch_full_ms_median": 0.2267, "prefetch_bytes_mb": 7.602, "dram_experts": 4, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 5, "matvec_ms_median": 0.4041, "matvec_ms_p10": 0.3967, "matvec_ms_p90": 0.4160, "prefetch_full_ms_median": 0.2844, "prefetch_bytes_mb": 9.503, "dram_experts": 3, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 6, "matvec_ms_median": 0.3749, "matvec_ms_p10": 0.3679, "matvec_ms_p90": 0.3857, "prefetch_full_ms_median": 0.3411, "prefetch_bytes_mb": 11.403, "dram_experts": 2, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 7, "matvec_ms_median": 0.3520, "matvec_ms_p10": 0.3452, "matvec_ms_p90": 0.3641, "prefetch_full_ms_median": 0.3994, "prefetch_bytes_mb": 13.304, "dram_experts": 1, "checksum_rep0": -684246}
+{"test": "matvec_vs_h", "h": 8, "matvec_ms_median": 0.3478, "matvec_ms_p10": 0.3418, "matvec_ms_p90": 0.3598, "prefetch_full_ms_median": 0.4564, "prefetch_bytes_mb": 15.204, "dram_experts": 0, "checksum_rep0": -684246}
+{"test": "window_0.3ms", "mb_read_median": 10.617, "mb_read_p10": 10.355, "mb_read_p90": 10.748, "whole_experts_median": 5.0, "whole_experts_min": 4, "elapsed_ms_median": 0.3140, "reps_with_h_whole": [200, 200, 200, 200, 200, 178, 0, 0, 0]}
+{"test": "checksum_h0", "value": -684246}

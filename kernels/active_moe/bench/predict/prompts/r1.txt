@@ -1,0 +1,7 @@
+<|im_start|>user
+Write a short story of about 500 words about a lighthouse keeper who receives a letter addressed to someone who died forty years ago. Keep the tone quiet and reflective.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

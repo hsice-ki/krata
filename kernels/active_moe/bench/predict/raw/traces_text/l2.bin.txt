@@ -1,0 +1,24 @@
+Here is a comparison of the five common databases, followed by three key selection criteria.
+
+### Comparison Table
+
+| Database | Data Model | Typical Use | Main Limitation |
+| :--- | :--- | :--- | :--- |
+| **PostgreSQL** | Relational (SQL) | Complex queries, data integrity, geospatial data, enterprise applications | Can be slower for simple, high-throughput read-heavy workloads compared to NoSQL; higher resource consumption. |
+| **MySQL** | Relational (SQL) | Web applications, OLTP systems, LAMP/LEMP stacks | Less flexible schema evolution than NoSQL; weaker support for complex joins and advanced data types compared to PostgreSQL. |
+| **SQLite** | Relational (SQL) | Mobile apps, embedded systems, local storage, prototyping | Not designed for concurrent write access; no client-server architecture; limited scalability for high-traffic web apps. |
+| **MongoDB** | Document (NoSQL) | Content management, real-time analytics, agile development, large-scale unstructured data | Lack of ACID transactions (historically, though improved in newer versions); potential for data inconsistency; higher storage overhead. |
+| **Redis** | Key-Value Store | Caching, session management, real-time leaderboards, message queues | Data is primarily in-memory (volatile unless persisted); limited query capabilities compared to SQL/NoSQL databases; memory cost at scale. |
+
+---
+
+### Three Selection Criteria
+
+1. **Data Structure and Consistency Requirements**  
+   Choose a **relational database** (PostgreSQL, MySQL, SQLite) if your data is highly structured, requires complex relationships (joins), and demands strict ACID compliance. Opt for a **NoSQL/document database** (MongoDB) if your data is semi-structured, schema-less, or evolves rapidly. Use a **key-value store** (Redis) if you need ultra-fast access to simple key-value pairs and can tolerate eventual consistency.
+
+2. **Performance and Scalability Needs**  
+   Consider **read/write throughput** and **concurrency**. Redis excels in low-latency, high-throughput scenarios (e.g., caching). PostgreSQL and MySQL scale vertically well but may require sharding for horizontal scaling. MongoDB is designed for horizontal scalability out-of-the-box. SQLite is not suitable for concurrent multi-user environments.
+
+3. **Deployment and Operational Complexity**  
+   Evaluate the **infrastructure overhead**. SQLite requires no server setup, making it ideal for embedded or single-user applications. PostgreSQL and MySQL require dedicated servers and administration. Redis is lightweight but requires memory management. MongoDB adds complexity with replica sets and sharding clusters. Consider your team’s expertise and maintenance capacity.<|im_end|>

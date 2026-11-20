@@ -1,0 +1,42 @@
+Here is the step-by-step logical deduction to determine who owns which pet.
+
+### Step 1: Analyze the Clues
+We have three friends: **Ana**, **Ben**, and **Chloe**.
+We have three pets: **Cat**, **Dog**, and **Fish**.
+
+The clues provided are:
+1.  Ana does not own the dog.
+2.  Ben does not own the cat or the fish.
+3.  Chloe owns neither the cat nor the dog.
+
+### Step 2: Deduce Ben's Pet
+Let's look at **Clue 2**: "Ben does not own the cat or the fish."
+*   The available pets are Cat, Dog, and Fish.
+*   Since Ben does not own the Cat and does not own the Fish, he must own the remaining pet.
+*   **Conclusion:** **Ben owns the Dog.**
+
+### Step 3: Deduce Chloe's Pet
+Let's look at **Clue 3**: "Chloe owns neither the cat nor the dog."
+*   The available pets are Cat, Dog, and Fish.
+*   Since Chloe does not own the Cat and does not own the Dog, she must own the remaining pet.
+*   **Conclusion:** **Chloe owns the Fish.**
+
+### Step 4: Deduce Ana's Pet
+Now we know:
+*   Ben owns the Dog.
+*   Chloe owns the Fish.
+*   The only remaining pet is the **Cat**.
+*   The only remaining friend is **Ana**.
+*   Let's verify with **Clue 1**: "Ana does not own the dog." Since Ana owns the Cat, this clue is satisfied.
+*   **Conclusion:** **Ana owns the Cat.**
+
+### Final Verification
+Let's check all clues against our final assignment:
+*   **Ana owns the Cat**: Clue 1 says Ana does not own the dog. (True)
+*   **Ben owns the Dog**: Clue 2 says Ben does not own the cat or the fish. (True)
+*   **Chloe owns the Fish**: Clue 3 says Chloe owns neither the cat nor the dog. (True)
+
+### Final Answer
+*   **Ana** owns the **Cat**.
+*   **Ben** owns the **Dog**.
+*   **Chloe** owns the **Fish**.<|im_end|>
