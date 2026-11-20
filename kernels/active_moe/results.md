@@ -499,6 +499,22 @@ earlier run):
 Strata did not start at 32k context (out of GPU memory) or at 8k (88 MiB short for the buffers of the experts it
 computes on the CPU). It started at 4k context with the `q4_0` KV cache, keeping 4.4 GiB of weights on the GPU.
 
+## MTP drafting on the 3050 (#60)
+
+Strata 0.1.62 source build, unmodified, 4k context, greedy, 256 tokens, 7 runs after a warm-up, GPU 0 lock per
+server run. Method and all raw data: [mtp.md](mtp.md), [bench/mtp/raw/](bench/mtp/raw/). The MTP-off baseline is run
+in the same session as the MTP rows.
+
+| Session | Setting | Bench prompt | Code | Prose | List | Draft acceptance (bench) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | MTP off | 24.21 tok/s | 24.16 | 24.17 | 24.34 | |
+| 1 | `--mtp 4` | 24.13 tok/s | 33.16 | 21.55 | 25.61 | 39.2% |
+| 1 | `--mtp 2` | 28.49 tok/s | 34.79 | 28.90 | 31.54 | 55.4% |
+| 2 | MTP off | 24.64 tok/s | 24.41 | 24.63 | 24.50 | |
+
+- The GGUF's MTP block loads with or without drafting: `1.27 GiB of VRAM free` in every run, 7750 MiB used after load.
+- The front end's `--mtp <folder>` form is ignored by this engine. `--mtp N` (drafts per step) is the working form.
+
 ## Limits of these numbers
 
 - The kernel rows cover the MoE block only. The engines' rows also include the attention and linear-attention
