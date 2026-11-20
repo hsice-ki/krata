@@ -170,6 +170,23 @@ def test_quantized_matches_gguf_dequant(ext, gguf_model):
     assert worst < REL_TOL, f"quantized kernel mismatch: {worst:.2e} per layer {per}"
 
 
+def check_id_flag(ext, T, shape):
+    """Device-side id check: an out-of-range routed id sets the flag, valid ids leave it clear."""
+    layer = build_layer(ext, T, 0, shape)
+    x = unit_rms(1, shape["H"], DEV)[0]
+    ext.moe_error(True)
+    bad = torch.tensor(list(range(shape["K"] - 1)) + [shape["E"]], dtype=torch.int32, device=DEV)
+    ext.forward(x, layer.routed, layer.shared, bad, torch.ones(shape["K"] + 1, device=DEV))
+    assert ext.moe_error(True), "device-side id check did not flag an out-of-range id"
+    ext.forward(x, layer.routed, layer.shared, *route(x, layer.router, layer.shared_gate, layer.K))
+    assert not ext.moe_error(False), "device-side id check flagged valid ids"
+
+
+def test_id_flag(ext, gguf_model):
+    _, T, shape = gguf_model
+    check_id_flag(ext, T, shape)
+
+
 def main():
     from load_ext import load_ext
     path = os.environ.get("GGUF")
@@ -191,6 +208,7 @@ def main():
     if worst >= REL_TOL:
         print(f"FAIL: quantized kernel mismatch: {worst:.2e}")
         return 1
+    check_id_flag(ext, T, shape)
 
     xs = unit_rms(TOKENS, shape["H"], DEV)
     xp = unit_rms(PREFILL_TOKENS, shape["H"], DEV)
@@ -226,6 +244,7 @@ def main():
            "kernel_only": {"tokens": TOKENS, **describe(totals("kernel"), kb, peak)},
            "per_layer_ms": {k: [round(spread(v)["median"], 4) for v in per_layer[k]]
                             for k in ("decode", "prefill", "kernel")}}
+    assert not ext.moe_error(False), "device-side id check flagged valid ids"
     print(json.dumps(res))
     with open(out, "w") as f:
         json.dump(res, f, indent=1)
