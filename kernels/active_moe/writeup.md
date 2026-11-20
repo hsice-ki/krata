@@ -100,7 +100,18 @@ of its tensor (`ext.Q4_K`, `ext.Q5_K`, `ext.Q6_K` or `ext.Q8_0`). `test_rejects.
   `GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf PEAK_GB_S=224 python test_qwen36_gguf.py`.
 - `results.md`: every benchmark result, with bandwidth as a percentage of the card's peak.
 - `bench/bench_server.py`: prefill and decode benchmark for any OpenAI-compatible server. Usage:
-  `python3 bench_server.py http://127.0.0.1:8090 strata`.
+  `python3 bench_server.py http://127.0.0.1:8090 strata`. The fast protocol is
+  `--runs 1 --no-warmup --decode-only` (or without `--decode-only` for prefill too); `--prefill-tokens N` scales the prompt
+  (a 512-token probe is only valid for changes that do not touch the prompt chunk loop), `--out FILE` also writes the JSON.
+- `bench/hostgate.py`, `test_hostgate.py`: idle-host gate. Counts every process outside our own tree (descendants of the
+  caller and processes carrying `KRATA_RUN_ID`) and reports foreign CPU (total must stay under 150% of one core) and
+  foreign GPU compute apps (the desktop's Xorg, gnome-shell, ptyxis and Docker Desktop are ignored). Records uptime, node 0
+  free memory and GPU clocks. `python bench/hostgate.py` prints the JSON and exits 1 when the host is not valid.
+- `bench/paired.py`, `test_paired.py`: paired A/B runner on top of `managed.py`. Baseline, variant, baseline (A1, B, A2) in
+  one GPU lock, host gate before A1 and after A2, drift and difference report, pair marked UNRELIABLE on drift above 2% or
+  an invalid gate, `--log` for progress rows. Example:
+  `python bench/paired.py --baseline "<engine A>" --variant "<engine B>" --ready-url http://127.0.0.1:8130/v1/models --label-a mtp1 --label-b mtp0 --decode-only --log`.
+  Evidence of the first run: [`bench/paired/2026-11-20-mtp1-vs-mtp0/`](bench/paired/2026-11-20-mtp1-vs-mtp0/).
 - `bench/llama_sweep.sh`: starts `llama serve` with several `--n-cpu-moe` values and benchmarks each one.
 - `bench/progress.py`, `bench/history.jsonl`: the progress log behind the Progress tables at the top of `results.md`.
   Every benchmark that changes a number appends one row (`python bench/progress.py add series=... change=... commit=... scope=whole|moe decode_tok_s=... `) and the tables regenerate with the change against the previous
