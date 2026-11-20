@@ -63,6 +63,8 @@ Operations are counted as 2 per multiply-add over the weights each token reads:
 | Kernel decode, kernel alone | 5.63 ms | 0.40 TOPS | 1.95% | 0.49% | |
 | Kernel decode, router included | 10.34 ms | 0.22 TOPS | 1.08% | 0.27% | |
 | Kernel prefill, router included | 10.33 ms | 0.22 TOPS | 1.08% | 0.27% | |
+| Batched prefill (#8), router included, useful operations, 2,397-token pass | 0.709 ms | 3.20 TOPS | 15.5% | 3.9% | |
+| Batched prefill (#8), executed INT8 operations (two int8 terms per value) | 0.709 ms | 6.39 TOPS | 31.0% | 7.7% | |
 | Strata decode, whole model | 38.7 ms | 0.16 TOPS | | 0.19% | 0.82% |
 | Strata prefill, whole model | 6.7 ms | 0.90 TOPS | | 1.09% | 4.76% |
 | llama.cpp decode, whole model | 39.4 ms | 0.15 TOPS | | 0.19% | 0.81% |
@@ -83,8 +85,9 @@ tensor peak. For decode, faster math cannot help. Only these help:
 **Prefill is compute-bound once it is batched.** A 2,397-token prompt sends about 75 tokens to each of the 256
 experts (2,397 × 8 / 256). Each weight byte read then serves 75 tokens, about 227 operations per byte. The memory
 ceiling rises to about 51 TOPS, above the `dp4a` peak (20.6), so batched prefill is limited by the math units. Only
-tensor cores (82.6 TOPS INT8) lift that limit. The kernel has no batched path yet (issue #8), so its prefill still
-runs at decode speed.
+tensor cores (82.6 TOPS INT8) lift that limit. The batched path (issue #8, `prefill_mma.cu`) runs the INT8 `mma` per
+expert: 3.20 TOPS useful and 6.39 TOPS executed over a 2,397-token pass, 7.7% of the INT8 peak. The per-token kernel
+still runs prefill at decode speed. The 2,397-token pass takes 1.70 s instead of 15.2 s.
 
 ## Units used and not used
 
@@ -99,10 +102,10 @@ runs at decode speed.
 | Cooperative grid barrier | yes | between phase A and phase C |
 | Atomics | yes | device-side expert id error flag |
 | Router | not in the kernel | torch, cuBLAS FP32 matrix-vector on CUDA cores (issue #6 moves it in) |
-| Tensor cores, INT8 / INT4 (`mma` IMMA) | **no** | |
+| Tensor cores, INT8 / INT4 (`mma` IMMA) | prefill only | `mma.sync.m16n8k16.s8` in `prefill_mma.cu` (#8); decode has none |
 | Tensor cores, FP16 / BF16 / TF32 (`mma` HMMA) | **no** | |
 | 2:4 structured sparsity (`mma.sp`) | **no** | |
-| Asynchronous copies (`cp.async`) | **no** | |
+| Asynchronous copies (`cp.async`) | prefill only | 16-byte copies of the weight rows and activation tiles in `prefill_mma.cu` |
 | `ldmatrix` | **no** | |
 | L2 persistence (access policy window) | **no** | |
 | CUDA graphs | **no** (issue #7 adds one to the benchmark) | |
@@ -115,7 +118,10 @@ Ordered by expected gain on this card.
 
 ### Prefill and other batched work (compute-bound)
 
-1. **INT8 tensor cores for batched prefill (with issue #8).** Group the batch's tokens by expert. For each expert,
+1. **INT8 tensor cores for batched prefill (issue #8, done in `prefill_mma.cu`: 7.7% of the INT8 peak, 3.20 TOPS useful).**
+   The CUTLASS INT8 GEMM at the same shapes reaches 19 to 36 TOPS (`bench/cutlass_int8_gemm.txt`), so the remaining gap
+   is probably the kernel's synchronous phases and low occupancy, not the `mma` instruction (not profiled). Group the
+   batch's tokens by expert. For each expert,
    unpack the Q4_K/Q5_K/Q6_K nibbles to int8 in registers (with `prmt`/`lop3`) or in shared memory, and run
    `mma.sync.m16n8k32.s8.s8.s32` against int8-quantized activations. Apply the per-sub-block scale and min after the
    integer accumulate, as the `dp4a` path does today. Ceiling: 82.6 TOPS, 4× the `dp4a` peak. With that, MoE-only
