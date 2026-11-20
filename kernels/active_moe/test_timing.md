@@ -141,3 +141,29 @@ GGUF at about 1.85 GiB/s, and the disk alone gives 1.7 to 2.2 GiB/s, so the cold
 Warm starts still read 7.6 to 9.9 GB from disk: the 18.75 GiB arena and the file cache do not fit on node 0 together, so
 the kernel evicts the first layers. Transparent huge pages and `MADV_WILLNEED` read-ahead were tried and did not help
 (fill 12.1 s and 11.5 s against 11.5 s). The warm re-read is not fixed.
+
+## The paired comparison and the idle-host gate (issue #89)
+
+Tools: `bench/paired.py` runs A, B, A in one GPU lock, each engine start through `bench/managed.py`. `bench/hostgate.py`
+checks the host before A1 and after A2 (foreign CPU and foreign GPU compute only; our own processes are excluded, and the
+load average is recorded but not a gate, because our engine's pool threads keep it above 2). `bench/bench_server.py`
+has the fast-protocol flags. The fast protocol is `runs=1 warmup=off decode-only` (or without `--decode-only` for prefill).
+
+First measured use: `mtp1` (A, the patched build with `--mtp 1`) against `mtp0` (B, drafting off), node 0 only, decode only,
+2026-11-20, one session. Raw data: [`bench/paired/2026-11-20-mtp1-vs-mtp0/`](bench/paired/2026-11-20-mtp1-vs-mtp0/).
+
+| Run | Engine start to ready | Decode request | Decode tok/s |
+| --- | ---: | ---: | ---: |
+| A1 (mtp1) | 22.6 s | 8.8 s | 32.45 |
+| B (mtp0) | 25.5 s | 9.9 s | 28.49 |
+| A2 (mtp1) | 25.5 s | 8.7 s | 32.53 |
+
+- Whole comparison: 113.8 s wall, including the three teardowns (2.8 s each) and both gates. Under the 3-minute target.
+- Drift between the two baseline runs: 0.25%. Pair reliable; both gates valid (foreign CPU 0.1 cores, no foreign GPU
+  compute).
+- Variant difference against the mean of A1 and A2 (32.49 tok/s): **-12.3%**. This is outside the expected -15% to -25%
+  (smaller drop), so turning MTP off costs less here than the expectation.
+- Caveat on B: the engine log still says "MTP block loaded" for `mtp0`, and reports "drafts accepted 0 of 0" for it, so the
+  drafter ran no drafts. The difference is drafting on against off, not the VRAM the block takes (1.27 GiB free in both).
+- Not measured: prefill (this comparison is decode only), more than one pair, and other sessions. The 2 to 5% noise between
+  sessions was not remeasured here.
