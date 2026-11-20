@@ -30,6 +30,10 @@ directly comparable; see the note on each.
 | 2026-11-20 | Added prefill, rerun (3 runs) | 6d5d254 | llama.cpp b12375, --n-cpu-moe 30 | 25.37 (+2.7%) | 164.1 |  |
 | 2026-11-20 | PR #49: unmodified source build (7 runs) | 3cbeeb1 | Strata 0.1.62 source build | 26.65 | 148.8 | different Strata version from the installed rows |
 | 2026-11-20 | PR #51: fused step on 1 layer (7 runs) | 0302090 | Strata 0.1.62 + fused step, N=1 | 24.8 | 143.2 | unmodified build in the same session: 24.93 tok/s; no measurable gain |
+| 2026-11-20 | MTP off, 7 runs, same session as MTP rows (session 1) | 80510e1 | Strata 0.1.62 source build, MTP off (#60) | 24.21 |  | bench prompt; prompts code/prose/list: 24.16/24.17/24.34; 4k context; MTP block loaded anyway (1.27 GiB VRAM free), no drafts |
+| 2026-11-20 | MTP on, --mtp 4 (GGUF draft block), 7 runs, bench prompt; acceptance 39% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 4 (#60) | 24.13 |  | code 33.16, prose 21.55, list 25.61 tok/s; acceptance code 68%, prose 31%, list 42%; 4k context, same VRAM as off |
+| 2026-11-20 | MTP on, --mtp 2 (GGUF draft block), 7 runs, bench prompt; acceptance 55% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 2 (#60) | 28.49 |  | code 34.79, prose 28.90, list 31.54 tok/s; acceptance code 80%, prose 54%, list 65%; 4k context, same VRAM as off |
+| 2026-11-20 | MTP off, 7 runs, repeat in a later session (session 2) | 80510e1 | Strata 0.1.62 source build, MTP off (#60) | 24.64 (+1.8%) |  | code 24.41, prose 24.63, list 24.50 tok/s; host load 19 to 23 during the run |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
@@ -494,6 +498,22 @@ earlier run):
 
 Strata did not start at 32k context (out of GPU memory) or at 8k (88 MiB short for the buffers of the experts it
 computes on the CPU). It started at 4k context with the `q4_0` KV cache, keeping 4.4 GiB of weights on the GPU.
+
+## MTP drafting on the 3050 (#60)
+
+Strata 0.1.62 source build, unmodified, 4k context, greedy, 256 tokens, 7 runs after a warm-up, GPU 0 lock per
+server run. Method and all raw data: [mtp.md](mtp.md), [bench/mtp/raw/](bench/mtp/raw/). The MTP-off baseline is run
+in the same session as the MTP rows.
+
+| Session | Setting | Bench prompt | Code | Prose | List | Draft acceptance (bench) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | MTP off | 24.21 tok/s | 24.16 | 24.17 | 24.34 | |
+| 1 | `--mtp 4` | 24.13 tok/s | 33.16 | 21.55 | 25.61 | 39.2% |
+| 1 | `--mtp 2` | 28.49 tok/s | 34.79 | 28.90 | 31.54 | 55.4% |
+| 2 | MTP off | 24.64 tok/s | 24.41 | 24.63 | 24.50 | |
+
+- The GGUF's MTP block loads with or without drafting: `1.27 GiB of VRAM free` in every run, 7750 MiB used after load.
+- The front end's `--mtp <folder>` form is ignored by this engine. `--mtp N` (drafts per step) is the working form.
 
 ## Limits of these numbers
 
