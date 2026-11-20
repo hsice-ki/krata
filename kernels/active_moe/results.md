@@ -81,6 +81,9 @@ directly comparable; see the note on each.
 | 2026-11-20 | fast load (12-thread fill), cold file cache | 28cadb5 | Strata 0.1.62 + cpu-path NUMA + fast load | 32.44 (-0.1%) |  | engine start seconds, 3 starts: 25.1, 25.1, 26.6 s (mean 25.6); 1 decode request each; greedy output md5 23bd6edb1e7e; node 0; load 1-min 4.9 to 6.0 (above the 2 limit, see strata/fast-load/NOTES.md) |
 | 2026-11-20 | baseline (cpu-path NUMA), warm file cache | 28cadb5 | Strata 0.1.62 + cpu-path NUMA + fast load | 32.58 (+0.4%) |  | engine start seconds, 3 starts: 41.6, 41.6, 41.6 s (mean 41.6); 1 decode request each; greedy output md5 23bd6edb1e7e; node 0; load 1-min 6.0 to 7.1 (above the 2 limit, see strata/fast-load/NOTES.md) |
 | 2026-11-20 | fast load (12-thread fill), warm file cache | 28cadb5 | Strata 0.1.62 + cpu-path NUMA + fast load | 32.54 (-0.1%) |  | engine start seconds, 3 starts: 22.1, 19.0, 20.1 s (mean 20.4); 1 decode request each; greedy output md5 23bd6edb1e7e; node 0; load 1-min 5.8 to 6.1 (above the 2 limit, see strata/fast-load/NOTES.md) |
+| 2026-11-20 | paired A1 | 28cadb5 | mtp1 (node 0) | 32.45 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired B | 28cadb5 | mtp0 (node 0) | 28.49 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 | 28cadb5 | mtp1 (node 0) | 32.53 (+0.2%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 
