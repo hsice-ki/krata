@@ -1,0 +1,52 @@
+/home/runner/krata-work/router-fusion/kernels/active_moe/test_qwen36_gguf.py:88: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  shape: {'H': 2048, 'I': 512, 'E': 256, 'K': 8, 'layers': 40}
+correctness layers: [0, 20, 34, 38, 39]
+  layer  0 ('Q4_K', 'Q4_K', 'Q5_K'): max rel err 9.71e-05
+  layer 20 ('Q4_K', 'Q4_K', 'Q5_K'): max rel err 1.15e-04
+  layer 34 ('Q4_K', 'Q4_K', 'Q6_K'): max rel err 1.49e-04
+  layer 38 ('Q4_K', 'Q4_K', 'Q6_K'): max rel err 3.86e-05
+  layer 39 ('Q5_K', 'Q5_K', 'Q6_K'): max rel err 5.84e-05
+router in kernel vs torch.route, 8 tokens per correctness layer: 40/40 same ids, max rel err 9.99e-05
+  layer  0 timed
+  layer  1 timed
+  layer  2 timed
+  layer  3 timed
+  layer  4 timed
+  layer  5 timed
+  layer  6 timed
+  layer  7 timed
+  layer  8 timed
+  layer  9 timed
+  layer 10 timed
+  layer 11 timed
+  layer 12 timed
+  layer 13 timed
+  layer 14 timed
+  layer 15 timed
+  layer 16 timed
+  layer 17 timed
+  layer 18 timed
+  layer 19 timed
+  layer 20 timed
+  layer 21 timed
+  layer 22 timed
+  layer 23 timed
+  layer 24 timed
+  layer 25 timed
+  layer 26 timed
+  layer 27 timed
+  layer 28 timed
+  layer 29 timed
+  layer 30 timed
+  layer 31 timed
+  layer 32 timed
+  layer 33 timed
+  layer 34 timed
+  layer 35 timed
+  layer 36 timed
+  layer 37 timed
+  layer 38 timed
+  layer 39 timed
+{"engine": "fused kernel (MoE block only)", "file": "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "device": "NVIDIA GeForce RTX 3050", "peak_gb_s": 224.0, "runs": 7, "warmup": 1, "statistic": "median over runs; min and max over runs (whole passes over all layers)", "max_rel_err": 0.000149, "router_vs_torch_route": {"tokens_checked": 10240, "ids_differ": 0, "max_rel_err_8_tokens_per_layer": 9.99e-05}, "graph_vs_eager_max_abs": 0.0, "bytes_per_token_40_layers": {"kernel": 747307008, "router": 84213760}, "decode": {"tokens": 256, "ms_per_token_40_layers": {"median": 6.341, "min": 6.34, "max": 6.357}, "tok_s": {"median": 157.698, "min": 157.301, "max": 157.737}, "gb_s": {"median": 131.129, "min": 130.799, "max": 131.162}, "pct_of_peak": {"median": 58.54, "min": 58.393, "max": 58.554}, "runs_ms": [6.3397, 6.3572, 6.3567, 6.3493, 6.3412, 6.3401, 6.3402]}, "decode_graph": {"tokens": 256, "ms_per_token_40_layers": {"median": 6.311, "min": 6.31, "max": 6.335}, "tok_s": {"median": 158.458, "min": 157.857, "max": 158.488}, "gb_s": {"median": 131.761, "min": 131.261, "max": 131.786}, "pct_of_peak": {"median": 58.822, "min": 58.599, "max": 58.833}, "runs_ms": [6.3119, 6.3108, 6.3183, 6.3096, 6.3098, 6.3102, 6.3349]}, "decode_host_router": {"tokens": 256, "ms_per_token_40_layers": {"median": 10.055, "min": 10.047, "max": 10.069}, "tok_s": {"median": 99.454, "min": 99.316, "max": 99.537}, "gb_s": {"median": 82.698, "min": 82.583, "max": 82.767}, "pct_of_peak": {"median": 36.919, "min": 36.868, "max": 36.95}, "runs_ms": [10.0689, 10.0499, 10.054, 10.0631, 10.0465, 10.0567, 10.0549]}, "prefill": {"prompt_tokens": 2397, "ms_per_token_40_layers": {"median": 6.353, "min": 6.342, "max": 6.355}, "tok_s": {"median": 157.418, "min": 157.347, "max": 157.69}, "gb_s": {"median": 130.896, "min": 130.838, "max": 131.123}, "pct_of_peak": {"median": 58.436, "min": 58.41, "max": 58.537}, "runs_ms": [6.3416, 6.3462, 6.3471, 6.3534, 6.3549, 6.3525, 6.3554]}, "kernel_only": {"tokens": 256, "ms_per_token_40_layers": {"median": 5.724, "min": 5.724, "max": 5.746}, "tok_s": {"median": 174.696, "min": 174.021, "max": 174.718}, "gb_s": {"median": 130.552, "min": 130.047, "max": 130.568}, "pct_of_peak": {"median": 58.282, "min": 58.057, "max": 58.289}, "runs_ms": [5.7464, 5.7244, 5.7237, 5.7324, 5.7235, 5.7242, 5.7241]}, "per_layer_ms": {"decode": [0.1567, 0.157, 0.1569, 0.1568, 0.1569, 0.1575, 0.1575, 0.1579, 0.1575, 0.1575, 0.1574, 0.1575, 0.1579, 0.1575, 0.1579, 0.1575, 0.1575, 0.1575, 0.1575, 0.1575, 0.1575, 0.1587, 0.1583, 0.1583, 0.1584, 0.1583, 0.1582, 0.1584, 0.1583, 0.1583, 0.1583, 0.1584, 0.1584, 0.1583, 0.166, 0.1582, 0.1583, 0.1583, 0.166, 0.1696], "decode_graph": [0.1555, 0.1562, 0.1564, 0.1562, 0.1562, 0.1569, 0.157, 0.157, 0.1567, 0.157, 0.1567, 0.157, 0.157, 0.1567, 0.157, 0.1567, 0.1567, 0.1567, 0.1567, 0.1567, 0.1567, 0.1575, 0.1578, 0.1577, 0.1578, 0.1578, 0.1575, 0.1576, 0.1576, 0.1575, 0.1576, 0.1576, 0.1575, 0.1576, 0.1649, 0.1576, 0.1575, 0.1579, 0.1649, 0.1682], "decode_host_router": [0.2517, 0.2544, 0.2496, 0.2493, 0.2496, 0.2498, 0.2513, 0.2514, 0.2496, 0.2525, 0.2516, 0.2538, 0.2508, 0.2534, 0.2512, 0.2502, 0.2517, 0.2524, 0.2511, 0.2519, 0.2514, 0.2526, 0.2517, 0.253, 0.2497, 0.2519, 0.2518, 0.2507, 0.2504, 0.2517, 0.2492, 0.252, 0.2496, 0.2526, 0.2523, 0.2521, 0.2501, 0.2511, 0.2511, 0.2529], "kernel": [0.1409, 0.1417, 0.1416, 0.1417, 0.1416, 0.1425, 0.1421, 0.1422, 0.1421, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.1422, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.143, 0.1499, 0.143, 0.143, 0.143, 0.1498, 0.1533], "prefill": [0.1573, 0.1573, 0.1572, 0.1572, 0.1572, 0.1578, 0.1575, 0.1578, 0.1578, 0.1577, 0.1578, 0.1578, 0.1576, 0.1577, 0.1576, 0.1575, 0.1577, 0.1577, 0.1578, 0.1575, 0.1584, 0.1585, 0.1586, 0.1584, 0.1585, 0.1586, 0.1586, 0.1583, 0.1586, 0.1581, 0.1586, 0.1587, 0.1586, 0.1586, 0.1656, 0.1586, 0.1586, 0.1587, 0.1656, 0.1693]}}
+PASS
