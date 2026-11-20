@@ -1,0 +1,10 @@
+# GPU run (the build and benchmarks): install torch from the CUDA 12.8 index first, then the rest.
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+#   pip install -r requirements.txt
+# CI installs the CPU build of the same torch version from https://download.pytorch.org/whl/cpu, then this file.
+torch==2.11.0
+gguf==0.19.0
+numpy==2.5.5
+ninja==1.13.2
+pytest==9.2.0
+ruff==0.17.6

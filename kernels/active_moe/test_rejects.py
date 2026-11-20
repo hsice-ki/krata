@@ -1,50 +1,78 @@
-"""Bad inputs are rejected with a clear message before any launch: K < 1, 2-D ids, an oversized I
-and a bad weight shape. Synthetic bf16 banks, small except for the oversized case."""
+"""Bad inputs are rejected with a clear message before any launch: K < 1, 2-D ids, out-of-range ids, a wts
+vector of the wrong length, an oversized I and an unknown weight type. Synthetic bf16 banks, small except
+for the oversized case.
+
+pytest test_rejects.py   (skipped without CUDA)
+python test_rejects.py   runs the same checks and prints each message
+"""
+import sys
+
+import pytest
 import torch
-from load_ext import load_ext
 
-ext = load_ext()
-dev = "cuda"
+from moe_testlib import synthetic_layer
+
 H, I, E = 2048, 512, 4
-bf = lambda *s: torch.zeros(*s, device=dev, dtype=torch.bfloat16)
+OVERSIZED_I = 16384  # K=1, I=16384 needs max(H, 2*I) fp32 = 128 KB of dynamic shared memory, above the 3050's 100 KB
 
 
-def make(I, E):
-    gu = ext.Bank(bf(E, 2 * I, H), ext.BF16, 2 * I, H)
-    dn = ext.Bank(bf(E, H, I), ext.BF16, H, I)
-    sgu = ext.Bank(bf(2 * I, H), ext.BF16, 2 * I, H)
-    sdn = ext.Bank(bf(H, I), ext.BF16, H, I)
-    return (*gu.split_rows(I), dn), (*sgu.split_rows(I), sdn)
+def _dev_zeros(*shape, dtype=torch.float32):
+    return torch.zeros(*shape, device="cuda", dtype=dtype)
 
 
-def expect(name, needle, fn):
-    try:
+def _reject_cases(ext):
+    """(name, expected message fragment, callable). Each callable must raise RuntimeError."""
+    layer, _ = synthetic_layer(ext, H, I, E, 1)
+    x = _dev_zeros(H)
+    big, _ = synthetic_layer(ext, H, OVERSIZED_I, 2, 1)
+    big_x = _dev_zeros(H)
+    ones2 = torch.ones(2, device="cuda")
+    no_ids = torch.zeros(0, dtype=torch.int32, device="cuda")
+    return [
+        ("K=0", "K >= 1",
+         lambda: ext.forward(x, layer.routed, layer.shared, no_ids, torch.ones(1, device="cuda"))),
+        ("2-D ids", "1-D",
+         lambda: ext.forward(x, layer.routed, layer.shared,
+                             torch.zeros(2, 1, dtype=torch.int32, device="cuda"), ones2)),
+        ("id = E", "ids entries must lie in [0, E)",
+         lambda: ext.forward(x, layer.routed, layer.shared,
+                             torch.tensor([E], dtype=torch.int32, device="cuda"), ones2)),
+        ("id = -1", "ids entries must lie in [0, E)",
+         lambda: ext.forward(x, layer.routed, layer.shared,
+                             torch.tensor([-1], dtype=torch.int32, device="cuda"), ones2)),
+        ("wts too short", "K+1 = 2 entries",
+         lambda: ext.forward(x, layer.routed, layer.shared,
+                             torch.zeros(1, dtype=torch.int32, device="cuda"), torch.ones(1, device="cuda"))),
+        ("oversized I", f"K=1 and I={OVERSIZED_I}",
+         lambda: ext.forward(big_x, big.routed, big.shared,
+                             torch.zeros(1, dtype=torch.int32, device="cuda"), ones2)),
+        ("unknown type", "unsupported ggml type",
+         lambda: ext.Bank(_dev_zeros(E, I, H, dtype=torch.bfloat16), 99, I, H)),
+    ]
+
+
+def _expect(name, needle, fn):
+    with pytest.raises(RuntimeError) as info:
         fn()
-    except RuntimeError as e:
-        msg = str(e).splitlines()[0]
-        assert needle in msg, f"{name}: message lacks {needle!r}: {msg}"
-        print(f"{name}: rejected: {msg}")
-        return
-    raise AssertionError(f"{name}: accepted, should be rejected")
+    msg = str(info.value).splitlines()[0]
+    assert needle in msg, f"{name}: message lacks {needle!r}: {msg}"
+    return msg
 
 
-routed, shared = make(I, E)
-x = torch.zeros(H, device=dev)
-wts = torch.ones(2, device=dev)
+@pytest.mark.parametrize("index", range(7))
+def test_bad_input_rejected(ext, index):
+    name, needle, fn = _reject_cases(ext)[index]
+    _expect(name, needle, fn)
 
-expect("K=0", "K >= 1",
-       lambda: ext.forward(x, routed, shared, torch.zeros(0, dtype=torch.int32, device=dev),
-                           torch.ones(1, device=dev)))
-expect("2-D ids", "1-D",
-       lambda: ext.forward(x, routed, shared, torch.zeros(2, 1, dtype=torch.int32, device=dev), wts))
 
-# Oversized I: K=1, I=16384 needs max(H, 2*I) fp32 = 128 KB of dynamic shared memory, above the 3050's 100 KB.
-big_routed, big_shared = make(16384, 2)
-expect("oversized I", "K=1 and I=16384",
-       lambda: ext.forward(x, big_routed, big_shared, torch.zeros(1, dtype=torch.int32, device=dev),
-                           torch.ones(2, device=dev)))
-del big_routed, big_shared
+def main():
+    from load_ext import load_ext
+    ext = load_ext()
+    for name, needle, fn in _reject_cases(ext):
+        print(f"{name}: rejected: {_expect(name, needle, fn)}")
+    print("PASS")
+    return 0
 
-expect("unknown type", "unsupported ggml type",
-       lambda: ext.Bank(bf(E, I, H), 99, I, H))
-print("PASS")
+
+if __name__ == "__main__":
+    sys.exit(main())
