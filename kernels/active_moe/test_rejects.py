@@ -69,6 +69,27 @@ def _device_flag_cases(ext):
             for bad in (E, -1)]
 
 
+def _router_reject_cases(ext):
+    """Router path (forward_router): bad router shape, K=0 and K above E, each with its message fragment."""
+    layer, _ = synthetic_layer(ext, H, I, E, 1)
+    x = _dev_zeros(H)
+    good_router = _dev_zeros(E, H)
+    gate = _dev_zeros(H)
+    return [
+        ("router shape", f"router must be a contiguous fp32 CUDA tensor [E, H] = [{E}, {H}]",
+         lambda: ext.forward_router(x, layer.routed, layer.shared, _dev_zeros(E - 1, H), gate, 1)),
+        ("K=0 (router)", "K must be at least 1", lambda: ext.forward_router(x, layer.routed, layer.shared, good_router, gate, 0)),
+        ("K above E", f"K = {E + 1} routed experts exceeds E = {E}",
+         lambda: ext.forward_router(x, layer.routed, layer.shared, good_router, gate, E + 1)),
+    ]
+
+
+@pytest.mark.parametrize("index", range(3))
+def test_router_bad_input_rejected(ext, index):
+    name, needle, fn = _router_reject_cases(ext)[index]
+    _expect(name, needle, fn)
+
+
 def test_out_of_range_id_sets_device_flag(ext):
     """Out-of-range ids are checked on the device (no host sync): the forward runs and the flag is set."""
     for bad, fn in _device_flag_cases(ext):
@@ -81,6 +102,8 @@ def main():
     from load_ext import load_ext
     ext = load_ext()
     for name, needle, fn in _reject_cases(ext):
+        print(f"{name}: rejected: {_expect(name, needle, fn)}")
+    for name, needle, fn in _router_reject_cases(ext):
         print(f"{name}: rejected: {_expect(name, needle, fn)}")
     for bad, fn in _device_flag_cases(ext):
         ext.moe_error(True)

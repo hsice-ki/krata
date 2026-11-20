@@ -2,13 +2,18 @@
 
 1. Correctness (pytest test): on selected layers, compare the kernel with the same MoE math on weights
    dequantized by the gguf package. The layers are the first, the middle and the last, plus every layer
-   whose gate/up/down quant types differ from the first layer's.
+   whose gate/up/down quant types differ from the first layer's. The router inside the kernel must pick the
+   same experts as the torch router (moe_testlib.route), in the same order, on the same tokens.
+   A CUDA graph of the decode loop must give the same output as eager calls.
 2. Benchmark (main): for all layers, one warm-up pass and then 7 runs, reporting median, min and max:
-   - decode: 256 tokens per layer, router included, wall clock;
+   - decode: 256 tokens per layer, router inside the kernel, wall clock;
+   - decode, graph: the same 256 calls captured in one CUDA graph per layer and replayed, CUDA events;
+   - decode, host router: the torch router on the host for every token, then the kernel (the path before #6),
+     wall clock;
    - prefill: a 2,397-token prompt (the length the server benchmark sent), layer by layer. The kernel
      handles one token per call, so prefill is the same call repeated for every prompt token;
    - kernel only: the 256 decode tokens again with the routes computed beforehand, timed with CUDA
-     events, to separate the kernel's own time from the torch router.
+     events, to separate the kernel's own time from the router.
    A run's total is the sum over the layers of that run's per-layer time, so min and max are over whole
    forward passes. Bandwidth is the bytes each call reads (from the nbytes of the tensors it reads: 8 routed
    experts and the whole shared expert, plus the router weights when the router is timed), as a percentage
@@ -131,9 +136,55 @@ def check_layers(ext, T, shape, layers):
 
 
 def run_tokens(ext, layer, x):
-    """One kernel call per token, router included."""
+    """One kernel call per token, with the torch router on the host (the path before the router moved into the kernel)."""
     for t in range(x.shape[0]):
         ext.forward(x[t], layer.routed, layer.shared, *route(x[t], layer.router, layer.shared_gate, layer.K))
+
+
+def run_tokens_kernel(ext, layer, x):
+    """One kernel call per token, router inside the kernel: no host work between calls."""
+    for t in range(x.shape[0]):
+        ext.forward_router(x[t], layer.routed, layer.shared, layer.router, layer.shared_gate, layer.K)
+
+
+def capture_tokens(ext, layer, x):
+    """The run_tokens_kernel loop captured as one CUDA graph. Returns (graph, output of the last token in the capture).
+    The eager warm-up runs first, so the grid size and the smem attribute are set outside the capture."""
+    run_tokens_kernel(ext, layer, x)
+    torch.cuda.synchronize()
+    g = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(g):
+        for t in range(x.shape[0]):
+            y = ext.forward_router(x[t], layer.routed, layer.shared, layer.router, layer.shared_gate, layer.K)[0]
+    return g, y
+
+
+def graph_error(ext, layer, x):
+    """Max abs difference between a replayed graph and eager calls, for the last token of x. Exact is expected:
+    the kernel has no atomics on the output path, so the same inputs give the same bits."""
+    g, last = capture_tokens(ext, layer, x)
+    g.replay()
+    torch.cuda.synchronize()
+    eager = ext.forward_router(x[-1], layer.routed, layer.shared, layer.router, layer.shared_gate, layer.K)[0]
+    return (last - eager).abs().max().item()
+
+
+def check_router(ext, T, shape, layers, tokens=8):
+    """Kernel router against torch.route on `tokens` tokens per layer: the ids must match in order, and y must match
+    the gguf reference for those ids. Returns (worst relative error, token-layer pairs whose ids differ, pairs)."""
+    xs = unit_rms(tokens, shape["H"], DEV)
+    worst, bad, pairs = 0.0, 0, 0
+    for L in layers:
+        layer = build_layer(ext, T, L, shape)
+        for t in range(tokens):
+            ids_t, wts_t = route(xs[t], layer.router, layer.shared_gate, layer.K)
+            y, ids, _ = ext.forward_router(xs[t], layer.routed, layer.shared, layer.router, layer.shared_gate, layer.K)
+            bad += int(not torch.equal(ids, ids_t))
+            pairs += 1
+            ref = ref_moe(xs[t], wts_t, slot_weights(T, L, ids_t.tolist()), torch.float32)
+            worst = max(worst, ((y - ref).abs().max() / ref.abs().max()).item())
+        del layer
+    return worst, bad, pairs
 
 
 def run_kernel(ext, layer, xs, routes):
@@ -187,6 +238,21 @@ def test_id_flag(ext, gguf_model):
     check_id_flag(ext, T, shape)
 
 
+def test_router_in_kernel_matches_torch(ext, gguf_model):
+    _, T, shape = gguf_model
+    worst, bad, pairs = check_router(ext, T, shape, correctness_layers(T, shape["layers"]))
+    assert bad == 0, f"router ids differ from torch.route on {bad} of {pairs} token-layer pairs"
+    assert worst < REL_TOL, f"router path mismatch on real weights: {worst:.2e}"
+
+
+def test_graph_decode_matches_eager(ext, gguf_model):
+    _, T, shape = gguf_model
+    layer = build_layer(ext, T, 0, shape)
+    x = unit_rms(8, shape["H"], DEV)
+    err = graph_error(ext, layer, x)
+    assert err == 0.0, f"graph replay differs from eager calls by {err:.3e}"
+
+
 def main():
     from load_ext import load_ext
     path = os.environ.get("GGUF")
@@ -210,22 +276,46 @@ def main():
         return 1
     check_id_flag(ext, T, shape)
 
+    worst_r, bad_r, pairs_r = check_router(ext, T, shape, layers)
+    print(f"router in kernel vs torch.route, 8 tokens per correctness layer: {pairs_r - bad_r}/{pairs_r} same ids, "
+          f"max rel err {worst_r:.2e}")
+    if bad_r or worst_r >= REL_TOL:
+        print(f"FAIL: router in kernel: {bad_r} ids differ, max rel err {worst_r:.2e}")
+        return 1
+
     xs = unit_rms(TOKENS, shape["H"], DEV)
     xp = unit_rms(PREFILL_TOKENS, shape["H"], DEV)
-    per_layer = {"decode": [], "prefill": [], "kernel": []}
+    names = ("decode", "decode_graph", "decode_host_router", "kernel", "prefill")
+    per_layer = {k: [] for k in names}
     kbytes, rbytes = [], []
+    id_bad, id_pairs, graph_err = 0, 0, 0.0
     for L in range(n):
         layer = build_layer(ext, T, L, shape)
         kbytes.append(layer.kernel_bytes)
         rbytes.append(layer.router_bytes)
 
-        per_layer["decode"].append(time_ms(partial(run_tokens, ext, layer, xs), runs=RUNS, events=False,
-                                           per_call=TOKENS))
-        per_layer["prefill"].append(time_ms(partial(run_tokens, ext, layer, xp), runs=RUNS, events=False,
-                                            per_call=PREFILL_TOKENS))
+        # the routes of every decode token: torch (for the kernel-only row) and the kernel's own router
         routes = [route(xs[t], layer.router, layer.shared_gate, layer.K) for t in range(TOKENS)]
+        for t in range(TOKENS):
+            ids = ext.forward_router(xs[t], layer.routed, layer.shared, layer.router, layer.shared_gate, layer.K)[1]
+            id_bad += int(not torch.equal(ids, routes[t][0]))
+            id_pairs += 1
+
+        per_layer["decode"].append(time_ms(partial(run_tokens_kernel, ext, layer, xs), runs=RUNS, events=False,
+                                           per_call=TOKENS))
+        g, last = capture_tokens(ext, layer, xs)
+        g.replay()
+        torch.cuda.synchronize()
+        eager = ext.forward_router(xs[-1], layer.routed, layer.shared, layer.router, layer.shared_gate, layer.K)[0]
+        graph_err = max(graph_err, (last - eager).abs().max().item())
+        per_layer["decode_graph"].append(time_ms(g.replay, runs=RUNS, events=True, per_call=TOKENS))
+        del g, last, eager
+        per_layer["decode_host_router"].append(time_ms(partial(run_tokens, ext, layer, xs), runs=RUNS, events=False,
+                                                       per_call=TOKENS))
         per_layer["kernel"].append(time_ms(partial(run_kernel, ext, layer, xs, routes), runs=RUNS, events=True,
                                            per_call=TOKENS))
+        per_layer["prefill"].append(time_ms(partial(run_tokens_kernel, ext, layer, xp), runs=RUNS, events=False,
+                                            per_call=PREFILL_TOKENS))
         del layer, routes
         torch.cuda.empty_cache()
         print(f"  layer {L:2d} timed", flush=True)
@@ -238,13 +328,20 @@ def main():
            "device": torch.cuda.get_device_name(), "peak_gb_s": peak, "runs": RUNS, "warmup": 1,
            "statistic": "median over runs; min and max over runs (whole passes over all layers)",
            "max_rel_err": float(f"{worst:.3g}"),
+           "router_vs_torch_route": {"tokens_checked": id_pairs, "ids_differ": id_bad,
+                                     "max_rel_err_8_tokens_per_layer": float(f"{worst_r:.3g}")},
+           "graph_vs_eager_max_abs": graph_err,
            "bytes_per_token_40_layers": {"kernel": kb, "router": rb},
            "decode": {"tokens": TOKENS, **describe(totals("decode"), kb + rb, peak)},
+           "decode_graph": {"tokens": TOKENS, **describe(totals("decode_graph"), kb + rb, peak)},
+           "decode_host_router": {"tokens": TOKENS, **describe(totals("decode_host_router"), kb + rb, peak)},
            "prefill": {"prompt_tokens": PREFILL_TOKENS, **describe(totals("prefill"), kb + rb, peak)},
            "kernel_only": {"tokens": TOKENS, **describe(totals("kernel"), kb, peak)},
-           "per_layer_ms": {k: [round(spread(v)["median"], 4) for v in per_layer[k]]
-                            for k in ("decode", "prefill", "kernel")}}
+           "per_layer_ms": {k: [round(spread(v)["median"], 4) for v in per_layer[k]] for k in names}}
     assert not ext.moe_error(False), "device-side id check flagged valid ids"
+    if id_bad or graph_err > 0:
+        print(f"FAIL: router ids differ on {id_bad} of {id_pairs} decode tokens; graph error {graph_err:.3e}")
+        return 1
     print(json.dumps(res))
     with open(out, "w") as f:
         json.dump(res, f, indent=1)
