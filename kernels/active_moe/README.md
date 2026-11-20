@@ -66,24 +66,40 @@ routed experts on the GPU and compute the rest on the CPU.
 - Speculative decoding was off in both (Strata's MTP and drafters, llama.cpp draft models), so these are plain
   decode speeds.
 
-**This kernel cannot run that benchmark yet.** It computes the MoE block only, and it needs the layer's bf16 experts
-in GPU memory: 1.6 GB per layer, 64 GB for all 40 layers. It has no attention layers, embedding or sampling, and no
-GGUF dequantization. What can be measured is the MoE block per token on real weights, on the same card:
+### This kernel on the same GGUF file
 
-| | Per layer per token | 40 layers per token |
-| --- | ---: | ---: |
-| This kernel, bf16 experts on the GPU, router included (layers 0, 20, 39) | 0.41 ms | 16.5 ms (measured per layer × 40) |
-| transformers bf16 MoE block, same inputs | 2.09 ms | 83.6 ms |
-| Strata or llama.cpp, whole model, per decode token | | 40.6 to 40.8 ms (1 / 24.5–24.7 tok/s) |
+`active_moe_q.cu` reads the experts of `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` directly, in their GGUF formats. That
+file stores the routed gate and up projections as Q4_K (Q5_K in layer 39), the routed down projections as Q5_K (Q6_K in
+layers 34, 38 and 39) and the shared expert as Q8_0. The kernel computes the MoE block only: no attention layers,
+embedding or sampling. So it cannot produce a whole-model decode speed, and its number is not comparable one to one
+with the two engines above.
 
-- The kernel's MoE work for all 40 layers would take 16.5 ms per token if every layer's bf16 experts were on the GPU.
-  That is a bound for the MoE part alone, about 61 tokens/s. It is not a whole-model speed, and it is not possible
-  on an 8 GB card.
-- Estimate, not measured: UD-Q4_K_XL averages about 5.2 bits per weight. At the 138 GB/s the kernel reaches,
-  the 9 active experts of a layer would take about 0.13 ms, or about 5.3 ms for 40 layers, if they were on the GPU
-  and the kernel dequantized them. On the 3050 most experts stay on the CPU, so the CPU side limits both engines today.
-- For the kernel to speed up Strata on this card, it needs GGUF dequantization in the row loads and a split between
-  experts on the GPU and experts on the CPU. See [Not done yet](#not-done-yet).
+Settings matched to the server benchmark: the same card, the same file, 256 decode tokens, one warm-up pass, then
+the median of 3 passes. The router (softmax, top-8, renormalize, shared-expert gate) is included in every token.
+All 40 layers were measured. The 3050 cannot hold all 40 layers of experts at once (about 19.5 GB), so each layer was
+loaded on its own and timed, and the per-layer times were added up. Hidden states are synthetic (unit-RMS random).
+Script: [`test_qwen36_gguf.py`](test_qwen36_gguf.py), raw output: [`bench/kernel_q4.json`](bench/kernel_q4.json).
+
+| | Per layer per token | 40 layers per token | Tokens/s |
+| --- | ---: | ---: | ---: |
+| This kernel, Q4_K_XL experts from the GGUF, MoE only, router included | 0.344 ms | 13.8 ms | 72.6 (MoE only) |
+| This kernel, bf16 experts, MoE only, router included (layers 0, 20, 39) | 0.41 ms | 16.5 ms | 61 (MoE only) |
+| transformers bf16 MoE block, same inputs | 2.09 ms | 83.6 ms | 12 (MoE only) |
+| Strata, whole model, experts split between the GPU and the CPU | | 40.8 ms | 24.5 |
+| llama.cpp, whole model, experts split between the GPU and the CPU | | 40.5 ms | 24.7 |
+
+- **Correctness on the quantized file:** the kernel matches the same math on weights dequantized by the `gguf`
+  package. The largest relative error is 7.1e-7 on layers 0, 20, 34, 38 and 39, which covers every quant type in the
+  file (Q4_K, Q5_K, Q6_K, Q8_0).
+- **What the 13.8 ms means:** it is the MoE work of one decode token if every layer's experts were on the GPU. Both
+  engines do the same MoE work with most experts on the CPU, and also run the attention and linear-attention layers,
+  so their 40.5 to 40.8 ms covers more. The kernel's figure is a bound for the MoE part, not a whole-model speed.
+- **Where the time goes (layer 0):** the kernel itself takes 0.243 ms on the GPU, which is 70 GB/s for the
+  9 active experts' 17 MB of quantized weights. That is a third of what the same kernel reaches on bf16 weights, so
+  decoding the quantized rows now limits it, not memory bandwidth. The torch router adds 0.21 ms per call, partly
+  overlapped with the kernel. The `ids` range check adds two device-to-host syncs per call.
+- **Next steps for speed:** decode the quantized rows with int8 dot products the way llama.cpp's MMVQ does, fuse the
+  router into the kernel, and drop the per-call host checks.
 
 ## How it works
 
@@ -126,10 +142,14 @@ The host side checks dtypes, shapes, contiguity, even `H` and `I`, and the range
 - `test_qwen36_real.py`: real weights. Downloads only one layer's MoE tensors (about 1.6 GB per layer)
   from the Hugging Face shards with HTTP range requests, caches them in `~/.cache/qwen36_moe_layers`, runs
   the real router and compares against the transformers MoE block math.
+- `active_moe_q.cu`: the same kernel reading GGUF quantized experts (Q4_K, Q5_K, Q6_K, Q8_0) directly.
+- `test_qwen36_gguf.py`: runs `active_moe_q.cu` on a local Qwen3.6-35B-A3B GGUF file. Checks it against the
+  `gguf` package's dequantizer, then benchmarks all 40 layers. Needs `pip install gguf`. Usage:
+  `GGUF=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf python test_qwen36_gguf.py`.
 - `bench/bench_server.py`: decode benchmark for any OpenAI-compatible server. Usage:
   `python3 bench_server.py http://127.0.0.1:8090 strata`.
 - `bench/llama_sweep.sh`: starts `llama serve` with several `--n-cpu-moe` values and benchmarks each one.
-- `bench/strata.json`, `bench/llama_sweep.txt`: raw results behind the benchmark tables.
+- `bench/strata.json`, `bench/llama_sweep.txt`, `bench/kernel_q4.json`: raw results behind the benchmark tables.
 
 ## Running it
 
@@ -153,9 +173,10 @@ on the include path. There, the build used gcc 14 from conda-forge as the host c
   step is the router (`native_router.cu`), expert grouping (`k_group`, `k_route_*`), quantized expert
   GEMMs and the combine with the shared expert (`shared_expert.cu`, `native_moe.cu`). This kernel would
   replace that chain for decode steps whose experts are all on the GPU.
-- **bf16 weights only.** Strata runs GGUF quantized experts (IQ2/IQ3/Q4) and keeps most of them in system
-  RAM. A real integration needs the dequantization inside the `dot_row` loads, plus a path for experts
-  that are not on the GPU.
+- **Some quant types only, and only experts on the GPU.** `active_moe_q.cu` reads Q4_K, Q5_K, Q6_K and Q8_0,
+  which covers the UD-Q4_K_XL file. Other files Strata offers use more types (IQ2/IQ3 for Qwen3.8-Flash-Next,
+  Q8_0 throughout for Qwen3.6 Q8_0). On a small card most experts stay in system RAM, so an integration also needs
+  a path for the experts that are not on the GPU.
 - **One token at a time.** Batched decode and drafter verification send several tokens. Their expert
   sets overlap, so a batched version would read each expert once for several tokens.
 - **The router runs outside the kernel.** Fusing softmax and top-8 would remove one more launch and
