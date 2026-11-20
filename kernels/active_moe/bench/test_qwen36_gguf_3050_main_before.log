@@ -1,0 +1,51 @@
+~/krata-work/perf-kernel-base/test_qwen36_gguf.py:83: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  return torch.from_numpy(np.ascontiguousarray(T[name].data)).reshape(-1).to(DEV)
+device: NVIDIA GeForce RTX 3050  file: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf  shape: {'H': 2048, 'I': 512, 'E': 256, 'K': 8, 'layers': 40}
+correctness layers: [0, 20, 34, 38, 39]
+  layer  0 ('Q4_K', 'Q4_K', 'Q5_K'): max rel err 3.88e-07
+  layer 20 ('Q4_K', 'Q4_K', 'Q5_K'): max rel err 6.20e-07
+  layer 34 ('Q4_K', 'Q4_K', 'Q6_K'): max rel err 8.34e-07
+  layer 38 ('Q4_K', 'Q4_K', 'Q6_K'): max rel err 5.06e-07
+  layer 39 ('Q5_K', 'Q5_K', 'Q6_K'): max rel err 4.35e-07
+  layer  0 timed
+  layer  1 timed
+  layer  2 timed
+  layer  3 timed
+  layer  4 timed
+  layer  5 timed
+  layer  6 timed
+  layer  7 timed
+  layer  8 timed
+  layer  9 timed
+  layer 10 timed
+  layer 11 timed
+  layer 12 timed
+  layer 13 timed
+  layer 14 timed
+  layer 15 timed
+  layer 16 timed
+  layer 17 timed
+  layer 18 timed
+  layer 19 timed
+  layer 20 timed
+  layer 21 timed
+  layer 22 timed
+  layer 23 timed
+  layer 24 timed
+  layer 25 timed
+  layer 26 timed
+  layer 27 timed
+  layer 28 timed
+  layer 29 timed
+  layer 30 timed
+  layer 31 timed
+  layer 32 timed
+  layer 33 timed
+  layer 34 timed
+  layer 35 timed
+  layer 36 timed
+  layer 37 timed
+  layer 38 timed
+  layer 39 timed
+{"engine": "fused kernel (MoE block only)", "file": "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf", "device": "NVIDIA GeForce RTX 3050", "peak_gb_s": 224.0, "runs": 7, "warmup": 1, "statistic": "median over runs; min and max over runs (whole passes over all layers)", "max_rel_err": 8.34e-07, "bytes_per_token_40_layers": {"kernel": 747307008, "router": 84213760}, "decode": {"tokens": 256, "ms_per_token_40_layers": {"median": 13.377, "min": 13.364, "max": 13.411}, "tok_s": {"median": 74.752, "min": 74.568, "max": 74.827}, "gb_s": {"median": 62.158, "min": 62.005, "max": 62.22}, "pct_of_peak": {"median": 27.749, "min": 27.681, "max": 27.777}, "runs_ms": [13.3764, 13.3809, 13.4106, 13.3775, 13.3739, 13.4057, 13.3641]}, "prefill": {"prompt_tokens": 2397, "ms_per_token_40_layers": {"median": 13.354, "min": 13.347, "max": 13.385}, "tok_s": {"median": 74.881, "min": 74.709, "max": 74.922}, "gb_s": {"median": 62.265, "min": 62.122, "max": 62.299}, "pct_of_peak": {"median": 27.797, "min": 27.733, "max": 27.812}, "runs_ms": [13.3852, 13.3478, 13.3531, 13.3828, 13.3544, 13.3473, 13.3747]}, "kernel_only": {"tokens": 256, "ms_per_token_40_layers": {"median": 9.055, "min": 9.044, "max": 9.072}, "tok_s": {"median": 110.437, "min": 110.234, "max": 110.569}, "gb_s": {"median": 82.53, "min": 82.378, "max": 82.629}, "pct_of_peak": {"median": 36.844, "min": 36.776, "max": 36.888}, "runs_ms": [9.0549, 9.0527, 9.0592, 9.0716, 9.0442, 9.0575, 9.0478]}, "per_layer_ms": {"decode": [0.3332, 0.3334, 0.3336, 0.3335, 0.3349, 0.3351, 0.3333, 0.3323, 0.3333, 0.3336, 0.335, 0.3323, 0.333, 0.334, 0.3323, 0.3334, 0.3336, 0.3336, 0.3332, 0.3339, 0.3339, 0.3327, 0.3351, 0.3341, 0.3353, 0.3333, 0.3336, 0.3332, 0.3329, 0.3339, 0.3337, 0.3333, 0.3333, 0.3346, 0.3342, 0.3339, 0.3336, 0.3331, 0.334, 0.3329], "prefill": [0.3333, 0.3332, 0.3333, 0.3345, 0.3363, 0.3345, 0.3332, 0.3332, 0.333, 0.3338, 0.3349, 0.3333, 0.3331, 0.3331, 0.3331, 0.3333, 0.3339, 0.3334, 0.3335, 0.3332, 0.3346, 0.3336, 0.3333, 0.3343, 0.3339, 0.3347, 0.3327, 0.3329, 0.3343, 0.3339, 0.3341, 0.3339, 0.3341, 0.334, 0.3338, 0.3332, 0.3335, 0.3331, 0.3333, 0.3333], "kernel": [0.2246, 0.2244, 0.224, 0.2244, 0.2251, 0.2246, 0.2249, 0.2249, 0.2248, 0.2246, 0.2252, 0.2246, 0.2248, 0.2246, 0.2251, 0.2246, 0.2252, 0.2246, 0.2251, 0.2243, 0.2252, 0.2247, 0.2249, 0.2246, 0.2253, 0.2246, 0.225, 0.2248, 0.2246, 0.2249, 0.225, 0.2253, 0.2251, 0.2252, 0.2325, 0.2248, 0.225, 0.2251, 0.2322, 0.2583]}}
+PASS
