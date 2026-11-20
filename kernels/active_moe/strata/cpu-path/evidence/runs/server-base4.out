@@ -1,0 +1,176 @@
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+ready: http://127.0.0.1:8110/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 4096 tokens)
+       open http://127.0.0.1:8110/ in a browser to chat; close this window to stop the model
+[strata] answering: 13 of max 256 tokens, 26.2 tok/s, 1 s
+[strata] answering: 37 of max 256 tokens, 24.5 tok/s, 2 s
+[strata] answering: 61 of max 256 tokens, 24.3 tok/s, 3 s
+[strata] answering: 85 of max 256 tokens, 24.2 tok/s, 4 s
+[strata] answering: 109 of max 256 tokens, 24.1 tok/s, 5 s
+[strata] answering: 133 of max 256 tokens, 24.0 tok/s, 6 s
+[strata] answering: 157 of max 256 tokens, 23.9 tok/s, 7 s
+[strata] answering: 181 of max 256 tokens, 23.9 tok/s, 8 s
+[strata] answering: 205 of max 256 tokens, 23.9 tok/s, 9 s
+[strata] answering: 229 of max 256 tokens, 23.9 tok/s, 10 s
+[strata] answering: 253 of max 256 tokens, 23.9 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (23.9 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.1 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 63 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 87 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 111 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 135 of max 256 tokens, 24.2 tok/s, 6 s
+[strata] answering: 159 of max 256 tokens, 24.2 tok/s, 7 s
+[strata] answering: 183 of max 256 tokens, 24.1 tok/s, 8 s
+[strata] answering: 207 of max 256 tokens, 24.1 tok/s, 9 s
+[strata] answering: 231 of max 256 tokens, 24.0 tok/s, 10 s
+[strata] answering: 255 of max 256 tokens, 24.0 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (24.0 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.1 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 62 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 86 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 110 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 134 of max 256 tokens, 24.1 tok/s, 6 s
+[strata] answering: 158 of max 256 tokens, 24.0 tok/s, 7 s
+[strata] answering: 182 of max 256 tokens, 24.0 tok/s, 8 s
+[strata] answering: 206 of max 256 tokens, 24.0 tok/s, 9 s
+[strata] answering: 230 of max 256 tokens, 23.9 tok/s, 10 s
+[strata] answering: 254 of max 256 tokens, 23.9 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (23.9 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.1 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 63 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 87 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 112 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 136 of max 256 tokens, 24.2 tok/s, 6 s
+[strata] answering: 160 of max 256 tokens, 24.2 tok/s, 7 s
+[strata] answering: 184 of max 256 tokens, 24.1 tok/s, 8 s
+[strata] answering: 208 of max 256 tokens, 24.1 tok/s, 9 s
+[strata] answering: 232 of max 256 tokens, 24.0 tok/s, 10 s
+[strata] answering: 256 of max 256 tokens, 24.0 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (24.0 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.0 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 63 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 87 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 112 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 136 of max 256 tokens, 24.2 tok/s, 6 s
+[strata] answering: 160 of max 256 tokens, 24.1 tok/s, 7 s
+[strata] answering: 184 of max 256 tokens, 24.1 tok/s, 8 s
+[strata] answering: 208 of max 256 tokens, 24.1 tok/s, 9 s
+[strata] answering: 232 of max 256 tokens, 24.0 tok/s, 10 s
+[strata] answering: 256 of max 256 tokens, 24.0 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (24.0 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.1 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 63 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 88 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 112 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 136 of max 256 tokens, 24.2 tok/s, 6 s
+[strata] answering: 160 of max 256 tokens, 24.1 tok/s, 7 s
+[strata] answering: 184 of max 256 tokens, 24.0 tok/s, 8 s
+[strata] answering: 207 of max 256 tokens, 23.9 tok/s, 9 s
+[strata] answering: 231 of max 256 tokens, 23.8 tok/s, 10 s
+[strata] answering: 255 of max 256 tokens, 23.8 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (23.8 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.1 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 63 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 87 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 111 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 135 of max 256 tokens, 24.2 tok/s, 6 s
+[strata] answering: 159 of max 256 tokens, 24.1 tok/s, 7 s
+[strata] answering: 183 of max 256 tokens, 24.1 tok/s, 8 s
+[strata] answering: 207 of max 256 tokens, 24.1 tok/s, 9 s
+[strata] answering: 231 of max 256 tokens, 24.0 tok/s, 10 s
+[strata] answering: 255 of max 256 tokens, 24.0 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (24.0 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.0 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 62 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 87 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 111 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 135 of max 256 tokens, 24.2 tok/s, 6 s
+[strata] answering: 159 of max 256 tokens, 24.1 tok/s, 7 s
+[strata] answering: 183 of max 256 tokens, 24.1 tok/s, 8 s
+[strata] answering: 207 of max 256 tokens, 24.1 tok/s, 9 s
+[strata] answering: 231 of max 256 tokens, 24.0 tok/s, 10 s
+[strata] answering: 255 of max 256 tokens, 24.0 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (24.0 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.1 tok/s, 1 s
+[strata] answering: 38 of max 256 tokens, 24.7 tok/s, 2 s
+[strata] answering: 63 of max 256 tokens, 24.4 tok/s, 3 s
+[strata] answering: 88 of max 256 tokens, 24.3 tok/s, 4 s
+[strata] answering: 112 of max 256 tokens, 24.2 tok/s, 5 s
+[strata] answering: 136 of max 256 tokens, 24.2 tok/s, 6 s
+[strata] answering: 160 of max 256 tokens, 24.2 tok/s, 7 s
+[strata] answering: 184 of max 256 tokens, 24.1 tok/s, 8 s
+[strata] answering: 208 of max 256 tokens, 24.1 tok/s, 9 s
+[strata] answering: 232 of max 256 tokens, 24.0 tok/s, 10 s
+[strata] answering: 256 of max 256 tokens, 24.0 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (24.0 tok/s) (length, cancel=False)
+[strata] answering: 13 of max 256 tokens, 26.1 tok/s, 1 s
+[strata] answering: 37 of max 256 tokens, 24.4 tok/s, 2 s
+[strata] answering: 62 of max 256 tokens, 24.3 tok/s, 3 s
+[strata] answering: 86 of max 256 tokens, 24.2 tok/s, 4 s
+[strata] answering: 111 of max 256 tokens, 24.1 tok/s, 5 s
+[strata] answering: 135 of max 256 tokens, 24.1 tok/s, 6 s
+[strata] answering: 159 of max 256 tokens, 24.1 tok/s, 7 s
+[strata] answering: 183 of max 256 tokens, 24.1 tok/s, 8 s
+[strata] answering: 207 of max 256 tokens, 24.0 tok/s, 9 s
+[strata] answering: 231 of max 256 tokens, 24.0 tok/s, 10 s
+[strata] answering: 255 of max 256 tokens, 24.0 tok/s, 11 s
+[strata] done: 256 tokens in 11 s (24.0 tok/s) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,397 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,397 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,397 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,397 tokens, 13 s so far
+[strata] reading the prompt: 2,397 of 2,397 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,391 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,391 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,391 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,391 tokens, 13 s so far
+[strata] reading the prompt: 2,391 of 2,391 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,397 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,397 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,397 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,397 tokens, 13 s so far
+[strata] reading the prompt: 2,397 of 2,397 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,395 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,395 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,395 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,395 tokens, 13 s so far
+[strata] reading the prompt: 2,395 of 2,395 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,395 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,395 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,395 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,395 tokens, 13 s so far
+[strata] reading the prompt: 2,395 of 2,395 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,398 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,398 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,398 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,398 tokens, 13 s so far
+[strata] reading the prompt: 2,398 of 2,398 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,394 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,394 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,394 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,394 tokens, 13 s so far
+[strata] reading the prompt: 2,394 of 2,394 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+[strata] reading the prompt: 512 of 2,397 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,397 tokens, 6 s so far
+[strata] reading the prompt: 1,536 of 2,397 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,397 tokens, 13 s so far
+[strata] reading the prompt: 2,397 of 2,397 tokens, 16 s so far
+[strata] done: 1 tokens in 16 s (no speed) (length, cancel=False)
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped
