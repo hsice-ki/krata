@@ -1,0 +1,5 @@
+target 2397: 45 paragraphs (+2 words), 52.0 tokens per paragraph, base 56
+  2397: prompt_tokens 2401 ttft 16.038 s -> 149.7 tok/s
+  2397: prompt_tokens 2402 ttft 16.037 s -> 149.8 tok/s
+  2397: prompt_tokens 2400 ttft 16.037 s -> 149.7 tok/s
+{"prompt_tokens": [2400, 2401, 2402], "prefill_tok_s_median": 149.7, "prefill_tok_s_min": 149.66, "prefill_tok_s_max": 149.77}
