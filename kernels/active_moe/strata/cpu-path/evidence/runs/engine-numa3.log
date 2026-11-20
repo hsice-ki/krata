@@ -1,0 +1,28 @@
+[strata] 2026-11-20 10:25:19 engine started: /home/runner/krata-work/cpu-expert-path/bin/strata-numa2 --serve --native /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0
+strata-q36: ignoring --kv q4_0 (not an option of this engine)
+strata-q36: /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf: 753 tensors (layout checked), 4.40 GiB on the GPU in 2.7 s (the routed experts are placed after the engine's buffers)
+strata-q36: prompt experts on the fused int8 kernels
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata cpu pool: NUMA pool on: 2 NUMA nodes found, one slice of the pool per node (STRATA_NUMA_POOL=0 turns it off)
+strata cpu pool: NUMA split on: slice 0 = node 0 (12 threads), slice 1 = node 1 (11 threads)
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 23 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.5 s
+strata-q36: warmed up in 3.4 s (one prompt chunk, a decode step)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 452 ms (123.8 tok/s), 256 generated in 6655 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 425 ms (131.7 tok/s), 256 generated in 6644 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 428 ms (130.9 tok/s), 256 generated in 6650 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 426 ms (131.5 tok/s), 256 generated in 6665 ms (38.4 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 425 ms (131.6 tok/s), 256 generated in 6643 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 427 ms (131.1 tok/s), 256 generated in 6642 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 424 ms (132.2 tok/s), 256 generated in 6646 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 426 ms (131.6 tok/s), 256 generated in 6640 ms (38.6 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 426 ms (131.6 tok/s), 256 generated in 6643 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 430 ms (130.2 tok/s), 256 generated in 6646 ms (38.5 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2394 tokens = 0 reused + 2394 read in 16071 ms (149.0 tok/s), 1 generated in 0 ms (40369.8 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2397 tokens = 0 reused + 2397 read in 16067 ms (149.2 tok/s), 1 generated in 0 ms (40898.1 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2399 tokens = 0 reused + 2399 read in 16071 ms (149.3 tok/s), 1 generated in 0 ms (38622.0 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2396 tokens = 0 reused + 2396 read in 16066 ms (149.1 tok/s), 1 generated in 0 ms (31514.9 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2397 tokens = 0 reused + 2397 read in 16066 ms (149.2 tok/s), 1 generated in 0 ms (33987.0 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2395 tokens = 0 reused + 2395 read in 16065 ms (149.1 tok/s), 1 generated in 0 ms (39966.4 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2397 tokens = 0 reused + 2397 read in 16070 ms (149.2 tok/s), 1 generated in 0 ms (31810.7 tok/s), drafts accepted 0 of 0 (length)
+strata serve: session 0: prompt 2399 tokens = 0 reused + 2399 read in 16068 ms (149.3 tok/s), 1 generated in 0 ms (36716.1 tok/s), drafts accepted 0 of 0 (length)
+strata-q36: hybrid experts: 0 of 995200 batch entries on the GPU (0.0%), 995200 on the CPU pool in 33366 ms, 0 slot replacements
