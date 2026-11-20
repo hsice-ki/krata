@@ -4,7 +4,6 @@ Large square GEMMs (n=8192, FP64 n=4096) are the best case for each data type. P
 2:4 sparse uses torch's semi-structured sparse tensors when this torch build supports them.
 """
 import json
-import time
 
 import torch
 
@@ -32,7 +31,7 @@ def main():
     print(json.dumps({"device": torch.cuda.get_device_name(), "torch": torch.__version__}))
     for dt, name in ((torch.float16, "fp16"), (torch.bfloat16, "bf16")):
         a, b = torch.randn(n, n, device=dev, dtype=dt), torch.randn(n, n, device=dev, dtype=dt)
-        report(name, lambda: a @ b, n)
+        report(name, lambda a=a, b=b: a @ b, n)
     a, b = torch.randn(n, n, device=dev), torch.randn(n, n, device=dev)
     torch.backends.cuda.matmul.allow_tf32 = True
     report("tf32", lambda: a @ b, n)
@@ -52,9 +51,9 @@ def main():
             x = (torch.randn(n, n, device=dev) * 10).to(dt)
             ws = to_sparse_semi_structured(w)
             if dt == torch.int8:
-                report(name, lambda: torch._int_mm(ws, x.t()), n)  # semi-structured int8 dispatch
+                report(name, lambda ws=ws, x=x: torch._int_mm(ws, x.t()), n)  # semi-structured int8 dispatch
             else:
-                report(name, lambda: ws @ x, n)
+                report(name, lambda ws=ws, x=x: ws @ x, n)
     except Exception as e:
         print(json.dumps({"unit": "cublas", "test": "sparse", "error": str(e).splitlines()[0][:160]}))
 
