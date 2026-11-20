@@ -114,3 +114,30 @@ Combined (estimates, built from the measured phases): the fast protocol with a m
 - The worker-session numbers (12 runs, 61 minutes) come from the probe timestamps of one worker's runs
   (`vram-audit/out/probe-*.txt` on the host, not copied into the repo).
 - The `--pool-workers 11` setting was passed, but the engine log says "12 CPU threads". Not investigated.
+
+## Faster engine start: the placement on several threads (issue #90)
+
+Measured, not estimated. Full write-up, patch and raw data: [`strata/fast-load/`](strata/fast-load/NOTES.md).
+
+The placement was one thread. One cold start, timed per piece: first touch of the 18.75 GiB arena 13.7 s, read of the GGUF
+mapping 8.7 s (disk), copy from the mapping 4.5 s, `cudaHostRegister` 2.3 s. One thread at 0.8 to 1.0 core during the
+placement (per-thread CPU sampler); the host was otherwise idle. The patch (`strata-fast-load.patch`) fills the arena with
+12 threads on node 0, each zeroing and copying its own experts (the bytes are the same).
+
+Engine start, `server_launched` to `server_ready`, 3 starts each, alternating, one session, node 0 only:
+
+| Cache | Baseline (cpu-path NUMA), s | Patched (12-thread fill), s | Change |
+| --- | ---: | ---: | ---: |
+| Cold (file dropped before the start) | 53.3 (53.6, 53.1, 53.1) | 25.6 (25.1, 25.1, 26.6) | -27.7 s |
+| Warm (file read before the start) | 41.6 (41.6, 41.6, 41.6) | 20.4 (22.1, 19.0, 20.1) | -21.2 s |
+
+Decode tok/s, one decode request per start: 32.47 to 32.44 (cold) and 32.58 to 32.54 (warm). Greedy output of the benchmark
+prompt: the same MD5 in all 12 starts. Caveat: every start had a 1-minute load above 2 (2.2 to 7.4, a shared host), so
+by the protocol's rule all 12 are discarded; they are reported with that caveat. One start at load 1.48 gave 19.1 s and
+32.46 tok/s.
+
+Disk: the cold start reads the whole 22 GB file once (22.0 GB with the baseline and with the patch). 12 threads read the
+GGUF at about 1.85 GiB/s, and the disk alone gives 1.7 to 2.2 GiB/s, so the cold placement is now close to disk speed.
+Warm starts still read 7.6 to 9.9 GB from disk: the 18.75 GiB arena and the file cache do not fit on node 0 together, so
+the kernel evicts the first layers. Transparent huge pages and `MADV_WILLNEED` read-ahead were tried and did not help
+(fill 12.1 s and 11.5 s against 11.5 s). The warm re-read is not fixed.

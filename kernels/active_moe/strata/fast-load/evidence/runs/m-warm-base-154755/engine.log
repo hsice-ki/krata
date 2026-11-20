@@ -1,0 +1,10 @@
+[strata] 2026-11-20 15:48:05 engine started: ~/krata-work/fast-load/Strata/bin/strata-base --serve --native ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0 --mtp 1 --pool-workers 11
+strata-q36: ignoring --kv q4_0 (not an option of this engine)
+strata-q36: ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf: 753 tensors (layout checked), 4.40 GiB on the GPU in 2.6 s (the routed experts are placed after the engine's buffers)
+strata-q36: prompt experts on the fused int8 kernels
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata cpu pool: NUMA pool off: the pool's threads span 1 NUMA node(s), the NUMA split supports exactly 2 (2 NUMA nodes found), the pool runs as before
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 31.4 s
+strata-q36: warmed up in 3.6 s (one prompt chunk, a decode step, a speculative step)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 734 ms (76.3 tok/s), 256 generated in 7842 ms (32.6 tok/s), drafts accepted 107 of 149 (length)
+strata serve: session 0: prompt 56 tokens = 0 reused + 56 read in 726 ms (77.2 tok/s), 256 generated in 7842 ms (32.6 tok/s), drafts accepted 107 of 149 (length)
