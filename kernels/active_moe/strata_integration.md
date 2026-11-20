@@ -3,9 +3,10 @@
 Issue #10. Design note, then a gated prototype (section 7). Strata was read at `~/megakernels/Strata` on
 `runner-MS-7C91` (read only). Paths below are relative to `engine/src/`. Each line number was opened and checked.
 
-**Status (prototype).** The gated path is built and runs with the flag off and on. **On the RTX 3050 with preset
-`q36-3050` no layer is eligible, so the fused step never runs.** The flag changes nothing there. Section 3 explains
-why, and section 7 has the measured numbers.
+**Status (prototype).** The gated path is built and runs with the flag off and on. With preset `q36-3050` alone no layer
+is eligible, so the fused step never runs. With `STRATA_Q36_GPU_EXPERT_LAYERS=1` (section 8) one layer's experts are in
+VRAM and the fused step runs on it. That gave no measurable gain, so #11 is measured-negative. Section 3 explains why
+no layer is eligible by default, section 7 has the first measured numbers, and section 8 has the split-mode numbers.
 
 ## 1. Decode call sequence today (one token, all experts resident)
 
@@ -166,6 +167,33 @@ noise in one run. The unmodified-build row is in [results.md](results.md#whole-m
 - CUDA graph capture of the cooperative launch (section 5) was not exercised.
 - The q8_1 input of Strata was replaced by the kernel's two-term int8 input (section 2). Its effect on greedy text
   was not measured, because the step never ran.
+
+## 8. Split mode and the #11 decision (measured)
+
+Knob: `STRATA_Q36_GPU_EXPERT_LAYERS=N` (placement in `place_experts`, `q36_engine.cu`). The first N main layers keep
+every routed expert in VRAM. They have `n_slots = n_expert`, so `lhy` is false and the fused step's gate can open. The
+other layers stay hybrid with the slots that are left (none on the 3050). With the knob unset or 0 the placement is the
+same as before, with the same staging count and the same allocations.
+
+**VRAM on the 3050 at 4k (measured).** Free after the weights, context and buffers: 1,331 MiB, or 1,667 MiB after the
+attention scores buffer goes to 32 MB (split mode only). One layer of experts is about 0.45 GiB. Two prompt staging
+buffers are about 0.54 GiB each. So N=2 does not fit (2,088 MiB needed). N=1 fits with one staging buffer. With two
+buffers it misses by about 0.1 GB, and the failure is a `cudaMalloc` in the staging allocation, not the check.
+
+**Result.** N=1 runs the fused step on layer 0. Its decode is not faster than the same build with the step off, or than
+the unmodified build, within the run-to-run spread (table in [results.md](results.md#split-mode-one-layers-experts-in-vram-11)).
+One layer is about 2.5% of the expert work, so even a free gain would be small.
+
+**Decision on #11 and step 2.** Measured-negative: whole-layer placement gives no gain on this card. Partial residency
+(step 2, per-expert map in `moe_common.cuh`) would only help if the kernel beat Strata's own resident path, and it does
+not here. VRAM holds one layer at most, so a partial map would hold a few experts per layer, less than the whole-layer
+case. Step 2 is not built.
+
+**Notes.**
+- Run-to-run spread in hybrid decode is large (unmodified: 26.65 tok/s in one session, 24.93 in another). The CPU pool
+  runs part of every hybrid layer, so other load on the host moves the number. Compare rows from one session only.
+- Greedy text changes with one resident layer (byte 327 with the step off, byte 163 with it on). That is the GPU expert
+  path (q8_1) and the kernel's two-term int8 input replacing the CPU pool arithmetic on that layer.
 
 ## Could not determine
 

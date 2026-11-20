@@ -1,0 +1,6 @@
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.29 GiB in pinned host memory, the rest of a batch of <= 128 rows on 23 CPU threads, bigger prompt chunks streamed (0.55 GiB staging); 20.4 s
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 23 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 20.2 s
+strata-q36: split (STRATA_Q36_GPU_EXPERT_LAYERS): 1 of 40 main layers keep every routed expert in VRAM (0.45 GiB); the other layers have 0 of 256 experts per layer in VRAM
+strata-q36: STRATA_Q36_ACTIVE_MOE=1: 0 of 40 layers eligible (all experts resident)
+strata-q36: STRATA_Q36_ACTIVE_MOE=1: 1 of 40 layers eligible (all experts resident)
+strata-q36: STRATA_Q36_ACTIVE_MOE=1: fused decode MoE taken (layer 0)
