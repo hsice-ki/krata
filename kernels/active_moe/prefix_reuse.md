@@ -79,20 +79,26 @@ GDN state size from the engine's buffer setup. Not needed for the chat in #106.
 
 Measured on the GPU host, one bounded run per setting, 3 turns, fix on (`STRATA_PRESERVE_THINKING=1`):
 
-| Setting | Turn 2 (prompt 47) | Turn 3 (prompt 373) | First token turn 3 | Status |
-| --- | --- | --- | ---: | --- |
-| default (MTP 1, slots 21, layer-major off) | 23 reused + 24 read | 347 + 26 | 0.41 s | measured |
-| layer-major on (`STRATA_Q36_LAYER_MAJOR=1`) | 23 + 24 | 347 + 26 | 3.42 s | measured (standing server, see note) |
-| MTP off (`KRATA_MTP=0`) | pending | pending | pending | not run (GPU taken by another worker) |
-| expert slots off (`--expert-vram 0`) | pending | pending | pending | not run |
-| `--kv q4_0` removed | pending | pending | pending | not run |
+All runs: bounded `managed.py` sessions (`bench/serve/prefix_run.sh`), fix on, 3 turns unless noted, single socket.
 
-- **Layer-major** does not disable reuse (23 and 347 reused), it only makes every first token cost the full expert
-  stream (3.4 s). Note: this run was done on the standing server before the owner's rule on bounded runs.
+| Setting | Turn 2 (prompt 47) | Turn 3 (prompt 373) | First token turn 3 | Decode, reply 1 | Status |
+| --- | --- | --- | ---: | ---: | --- |
+| default (MTP 1, slots 21, layer-major off), 6 turns | 23 reused + 24 read | 347 + 26 | 0.41 s | 41.4 tok/s | measured (final run, `runs/final6`) |
+| MTP off (`KRATA_MTP=0`) | 22 + 25 | 346 + 27 | 0.40 s | 33.4 tok/s | measured |
+| layer-major on (`STRATA_Q36_LAYER_MAJOR=1`) | 23 + 24 | 347 + 26 | 3.42 s | 41.4 tok/s | measured |
+| no `--kv` flag (`KRATA_NO_KV=1`) | 23 + 24 | 347 + 26 | 0.39 s | 41.6 tok/s | measured |
+| expert slots off (`KRATA_EXPERT_VRAM=0`) | 23 + 24 | **0 + 372** | 3.29 s | 36.0 tok/s | measured, cause not isolated |
+
+- **Expert slots off: turn 3 reuses 0.** The ids show a common prefix of 47 tokens between requests 2 and 3, so the
+  rendered history is fine. The engine still rejected the match, so its held stream (the 300 reply tokens fed back) must
+  differ from the re-tokenised reply text somewhere. Any difference makes the match all-or-nothing 0. The engine does not
+  log the sampled tokens, so this is not confirmed. A fix would need the sampled ids logged per request, not done here.
+  Slots on keeps reuse, so the default setting is the one that works.
+- **Layer-major** does not disable reuse (23 and 347 reused); it only makes every first token cost the full expert
+  stream (3.4 s).
 - **`--kv q4_0`** is ignored by this engine: its log says `strata-q36: ignoring --kv q4_0 (not an option of this engine)`
-  (`q36_engine.cu` line 4263). It cannot change reuse. The run without it is still listed as pending.
-- **MTP** keeps the spec path's accepted drafts in the held stream (see section 2), so reuse should hold; not measured yet.
-- **Expert slots** change how experts are computed, not the held tokens; expected not to matter. Not measured yet.
+  (`q36_engine.cu` line 4263). Removing it changes nothing (measured).
+- **MTP off** keeps reuse; the first token is unchanged and decode is slower (33 against 41 tok/s).
 - **Stock `strata launch` preset (read only, not started):** the installed launch record
   (`~/.local/state/strata/launch/q36-3050.json`) runs the same engine with `--native <gguf> --max-context 4096 --prefill auto`,
   port 8090, drafting off, no prompt-cache or session flags. The installed front end (0.1.59.1) has no `preserve_thinking`
@@ -106,7 +112,8 @@ Measured on the GPU host, one bounded run per setting, 3 turns, fix on (`STRATA_
 - Patch 02 (`strata/prefix-reuse/02-dump-gen-ids.patch`): debug dump of the GEN ids (`STRATA_DUMP_GEN_IDS=<file>`).
 - Not measured: output quality with the fix (the text changes, see Result), thinking mode (the default `enable_thinking`
   true: the generation prompt is `<think>\n`, and the history only matches if the client sends the same `reasoning_content`),
-  concurrent chats, MTP off and slots off (pending, see section 3).
+  concurrent chats, the cause of the slots-off miss (section 3).
+- The baseline (fix off) comparison is from the standing-server runs before the bounded-run rule (sections 1 and Result).
 
 ## Reproduce
 
