@@ -1,0 +1,20 @@
+{"engine": "alloff", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 32.35, "decode_tok_s_min": 32.35, "decode_tok_s_max": 32.35, "decode_runs_tok_s": [32.35], "decode_ttft_s": 0.745, "decode_ttft_s_min": 0.745, "decode_ttft_s_max": 0.745, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "freepacked-auto", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 49.23, "decode_tok_s_min": 49.23, "decode_tok_s_max": 49.23, "decode_runs_tok_s": [49.23], "decode_ttft_s": 0.531, "decode_ttft_s_min": 0.531, "decode_ttft_s_max": 0.531, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "alloff", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 32.44, "decode_tok_s_min": 32.44, "decode_tok_s_max": 32.44, "decode_runs_tok_s": [32.44], "decode_ttft_s": 0.728, "decode_ttft_s_min": 0.728, "decode_ttft_s_max": 0.728, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+Traceback (most recent call last):
+  File "/home/runner/krata-work/combined/repo/bench/paired.py", line 192, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/runner/krata-work/combined/repo/bench/paired.py", line 177, in main
+    progress.render()
+    ~~~~~~~~~~~~~~~^^
+  File "/home/runner/krata-work/combined/repo/bench/progress.py", line 91, in render
+    text = RESULTS.read_text()
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 788, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 772, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/krata-work/combined/repo/results.md'
+exit 1

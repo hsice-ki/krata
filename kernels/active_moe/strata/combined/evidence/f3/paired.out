@@ -1,0 +1,11 @@
+{"engine": "alloff", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off prefill-tokens=2397", "decode_tokens": 256, "decode_tok_s": 32.42, "decode_tok_s_min": 32.42, "decode_tok_s_max": 32.42, "decode_runs_tok_s": [32.42], "decode_ttft_s": 0.718, "decode_ttft_s_min": 0.718, "decode_ttft_s_max": 0.718, "prefill_prompt_tokens": 2866, "prefill_tok_s": 145.3, "prefill_tok_s_min": 145.3, "prefill_tok_s_max": 145.3, "prefill_runs_tok_s": [145.3]}
+{"engine": "combined-max-slots", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off prefill-tokens=2397", "decode_tokens": 256, "decode_tok_s": 50.05, "decode_tok_s_min": 50.05, "decode_tok_s_max": 50.05, "decode_runs_tok_s": [50.05], "decode_ttft_s": 3.392, "decode_ttft_s_min": 3.392, "decode_ttft_s_max": 3.392, "prefill_prompt_tokens": 2865, "prefill_tok_s": 718.3, "prefill_tok_s_min": 718.3, "prefill_tok_s_max": 718.3, "prefill_runs_tok_s": [718.3]}
+{"engine": "alloff", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off prefill-tokens=2397", "decode_tokens": 256, "decode_tok_s": 33.68, "decode_tok_s_min": 33.68, "decode_tok_s_max": 33.68, "decode_runs_tok_s": [33.68], "decode_ttft_s": 0.688, "decode_ttft_s_min": 0.688, "decode_ttft_s_max": 0.688, "prefill_prompt_tokens": 2863, "prefill_tok_s": 145.3, "prefill_tok_s_min": 145.3, "prefill_tok_s_max": 145.3, "prefill_runs_tok_s": [145.3]}
+protocol: runs=1 warmup=off prefill-tokens=2397
+A = alloff, B = combined-max-slots, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+decode_tok_s       32.42     50.05     33.68   3.89%        +51.44%
+prefill_tok_s     145.30    718.30    145.30   0.00%       +394.36%
+verdict: UNRELIABLE: decode_tok_s drift 3.89% is above 2%
+wall: 185.2 s, report: /home/runner/krata-work/combined/out/f3/report.json
+exit 1

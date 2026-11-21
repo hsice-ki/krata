@@ -1,0 +1,106 @@
+== t-ev0 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 0 of 256 per layer in VRAM (0.00 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.3 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1252 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2865 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3956 tokens in 8 chunks of 512
+== t-ev1.4 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 4 of 256 per layer in VRAM (0.29 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 13.8 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1254 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2864 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3957 tokens in 8 chunks of 512
+== t-ev1.7 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 8 of 256 per layer in VRAM (0.59 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.4 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1253 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2864 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3957 tokens in 8 chunks of 512
+== t-ev2.0 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 12 of 256 per layer in VRAM (0.88 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.4 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1252 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2867 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3959 tokens in 8 chunks of 512
+== t-ev2.3 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 16 of 256 per layer in VRAM (1.17 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.5 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1253 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2864 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3960 tokens in 8 chunks of 512
+== t-evauto engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 18 of 256 per layer in VRAM (1.32 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.4 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1251 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2862 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3960 tokens in 8 chunks of 512
+== s-ev2.6 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 20 of 256 per layer in VRAM (1.46 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.3 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1256 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2864 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3957 tokens in 8 chunks of 512
+== s-ev3.0 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 21 of 256 per layer in VRAM (1.54 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.2 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1249 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2865 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 3958 tokens in 8 chunks of 512
+== s-ctx6144 engine-S.log
+strata-q36: context 6144 cells, prompt chunk 512, MTP block loaded, 1.18 GiB of VRAM free
+strata-q36: hybrid experts: 20 of 256 per layer in VRAM (1.46 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.8 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1254 tokens in 3 chunks of 512
+strata-q36: layer-major prompt: 2863 tokens in 6 chunks of 512
+strata-q36: layer-major prompt: 5671 tokens in 12 chunks of 512
+== h-240 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 21 of 256 per layer in VRAM (1.54 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.1 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 1251 tokens in 3 chunks of 512
+strata-q36: layer-major buffers of 23470080 bytes do not fit (33 MiB free): the chunked path runs
+strata-q36: layer-major buffers of 32440320 bytes do not fit (17 MiB free): the chunked path runs
+strata-q36: layer-major prompt: 2033 tokens in 4 chunks of 512
+strata-q36: layer-major buffers of 24739840 bytes do not fit (33 MiB free): the chunked path runs
+strata-q36: layer-major prompt: 2553 tokens in 5 chunks of 512
+strata-q36: layer-major prompt: 2810 tokens in 6 chunks of 512
+strata-q36: layer-major buffers of 23863296 bytes do not fit (33 MiB free): the chunked path runs
+strata-q36: layer-major buffers of 23453696 bytes do not fit (33 MiB free): the chunked path runs
+== h-290 engine-S.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 21 of 256 per layer in VRAM (1.54 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.7 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major buffers of 10264576 bytes do not fit (21 MiB free): the chunked path runs
+strata-q36: layer-major buffers of 23445504 bytes do not fit (31 MiB free): the chunked path runs
+strata-q36: layer-major buffers of 32399360 bytes do not fit (31 MiB free): the chunked path runs
+strata-q36: layer-major buffers of 16637952 bytes do not fit (15 MiB free): the chunked path runs
+strata-q36: layer-major buffers of 8552448 bytes do not fit (21 MiB free): the chunked path runs
+strata-q36: layer-major prompt: 575 tokens in 2 chunks of 512
+strata-q36: layer-major buffers of 6873088 bytes do not fit (15 MiB free): the chunked path runs
+strata-q36: layer-major prompt: 733 tokens in 2 chunks of 512
+strata-q36: layer-major buffers of 6438912 bytes do not fit (15 MiB free): the chunked path runs
+== f1 engine-B.log
+strata-q36: context 4096 cells, prompt chunk 512, MTP block loaded, 1.27 GiB of VRAM free
+strata-q36: hybrid experts: 21 of 256 per layer in VRAM (1.54 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.1 s
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 56 tokens in 1 chunks of 512
+strata-q36: layer-major prompt: 2864 tokens in 6 chunks of 512

@@ -1,0 +1,819 @@
+diff --git a/engine/cmake/strata_gpu_engine.cmake b/engine/cmake/strata_gpu_engine.cmake
+index 7db1732..96ac42f 100644
+--- a/engine/cmake/strata_gpu_engine.cmake
++++ b/engine/cmake/strata_gpu_engine.cmake
+@@ -540,7 +540,7 @@ if(STRATA_ENABLE_CUDA OR STRATA_ENABLE_HIP)
+   # not map (cublasSgemm, cublasGemmStridedBatchedEx) and its kernels assume 32-lane warps; main() guards every use with
+   # STRATA_HAVE_QWEN35, so a gfx906 build links and runs the Qwen3.8 family, and `strata --families` says so
+   if(NOT STRATA_HIP_GFX906)
+-  add_library(strata_qwen35 STATIC src/qwen35/q36_engine.cu)
++  add_library(strata_qwen35 STATIC src/qwen35/q36_engine.cu src/qwen35/q36_active_moe.cu)
+   target_include_directories(strata_qwen35 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include PRIVATE ${_strata_gpu_include_directories})
+   target_link_libraries(strata_qwen35 PRIVATE strata_prefill strata_kernels strata_warnings ${_strata_gpu_runtime_target})
+   if(STRATA_NATIVE_EXPERTS)
+diff --git a/engine/src/qwen35/q36_active_moe.cu b/engine/src/qwen35/q36_active_moe.cu
+new file mode 100644
+index 0000000..bdac4fb
+--- /dev/null
++++ b/engine/src/qwen35/q36_active_moe.cu
+@@ -0,0 +1,390 @@
++// Fused active-expert MoE decode step for the Strata engine (Qwen3.6, batch 1), one cooperative kernel.
++// Port of kernels/active_moe (moe_common.cuh) without torch. Differences from the krata kernel:
++//  - the kernel writes each slot's down row unweighted: eout[s][H] for the K routed experts and sout[H] for the
++//    shared expert. The engine's combine (k_moe_out_small) applies ewts and sigmoid(shared gate), as it does on the
++//    grouped path, so the routed sum and the shared sigmoid stay in one place.
++//  - quantized rows only (Q8_0, Q4_K, Q5_K, Q6_K): supported_type() rejects bf16 and the engine checks it. Bf16Fmt is
++//    kept from the krata kernel and is never reached.
++// The activations are the fp32 input quantized inside the kernel to two int8 terms (quantize_values), not Strata's
++// q8_1 image. See strata_integration.md section 2 for the numerics.
++#include <cooperative_groups.h>
++#include <cuda_bf16.h>
++#include <cuda_fp16.h>
++#include <cuda_runtime.h>
++#include <stdint.h>
++#include <algorithm>
++#include <cstdio>
++#include <map>
++#include "q36_active_moe.hpp"
++
++namespace cg = cooperative_groups;
++
++namespace q36am {
++
++
++
++#define AM_THREADS 256
++#define AM_WARPS (AM_THREADS / 32)
++
++enum : int { T_BF16 = 30, T_Q8_0 = 8, T_Q4_K = 12, T_Q5_K = 13, T_Q6_K = 14 };  // ggml type ids
++
++
++__device__ __forceinline__ float h2f(const uint8_t* p) {
++    return __half2float(*reinterpret_cast<const __half*>(p));
++}
++
++// ggml get_scale_min_k4: 6-bit scale and min of sub-block j from the packed 12-byte table.
++__device__ __forceinline__ void scale_min_k4(int j, const uint8_t* q, int& sc, int& m) {
++    if (j < 4) { sc = q[j] & 63; m = q[j + 4] & 63; }
++    else { sc = (q[j + 4] & 0xF) | ((q[j - 4] >> 6) << 4); m = (q[j + 4] >> 4) | ((q[j] >> 6) << 4); }
++}
++
++// Activations of one matrix product. Bf16 rows read xs (fp32). Quantized rows read two int8 terms per
++// value, x ~= xq * xd[b] + xr * xd2[b] for block b of 32 values: xq is the value rounded to int8 with
++// scale amax / 127, xr the rounding residual with its own scale. One term alone gives about 1e-2 relative
++// error on real activations; the second term brings it to about 1e-4 and still uses __dp4a.
++struct Vec {
++    const float* xs;
++    const int8_t* xq;
++    const int8_t* xr;
++    const float* xd;
++    const float* xd2;
++};
++
++// Sum over the lanes of a group of G consecutive lanes (G a power of 2, at most 32); every lane gets the sum.
++__device__ __forceinline__ float group_sum(float v, int G) {
++    #pragma unroll
++    for (int o = 16; o > 0; o >>= 1) if (o < G) v += __shfl_xor_sync(0xffffffffu, v, o);
++    return v;
++}
++
++__device__ __forceinline__ float warp_max(float v) {
++    #pragma unroll
++    for (int o = 16; o > 0; o >>= 1) v = fmaxf(v, __shfl_xor_sync(0xffffffffu, v, o));
++    return v;
++}
++
++// Quantize n fp32 values (n a multiple of 32, in global or shared memory) into the two int8 terms, per block
++// of 32. Every thread of the block calls it; the caller syncs before reading xq, xr, xd or xd2.
++__device__ void quantize_values(const float* xs, int8_t* xq, int8_t* xr, float* xd, float* xd2, int n) {
++    const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
++    #pragma unroll 3
++    for (int b = warp; b < (n >> 5); b += AM_WARPS) {
++        const float v = xs[32 * b + lane];
++        const float amax = warp_max(fabsf(v));
++        const float inv = amax > 0.f ? 127.f / amax : 0.f;
++        const int q1 = __float2int_rn(v * inv);
++        const float r = v - q1 * (amax * (1.f / 127.f));
++        const float amax2 = warp_max(fabsf(r));
++        const float inv2 = amax2 > 0.f ? 127.f / amax2 : 0.f;
++        xq[32 * b + lane] = (int8_t)q1;
++        xr[32 * b + lane] = (int8_t)__float2int_rn(r * inv2);
++        if (lane == 0) {
++            xd[b] = amax * (1.f / 127.f);
++            xd2[b] = amax2 * (1.f / 127.f);
++        }
++    }
++}
++
++// 16 bytes at a 16-byte aligned address, and at a 2-byte aligned address (two halfword loads each).
++__device__ __forceinline__ uint4 ld16a(const uint8_t* p) { return *reinterpret_cast<const uint4*>(p); }
++__device__ __forceinline__ uint4 ld16u(const uint8_t* p) {
++    const uint16_t* h = reinterpret_cast<const uint16_t*>(p);
++    return make_uint4((unsigned)h[0] | ((unsigned)h[1] << 16), (unsigned)h[2] | ((unsigned)h[3] << 16),
++                      (unsigned)h[4] | ((unsigned)h[5] << 16), (unsigned)h[6] | ((unsigned)h[7] << 16));
++}
++
++// Int8 dot product of 16 packed values with 16 packed values.
++__device__ __forceinline__ int dp16(uint4 w, uint4 x) {
++    return __dp4a((int)w.x, (int)x.x, __dp4a((int)w.y, (int)x.y, __dp4a((int)w.z, (int)x.z, __dp4a((int)w.w, (int)x.w, 0))));
++}
++
++// Warp-wide dot of a bf16 row (length n, even) with fp32 xs in shared memory.
++// Two bf16 values per block, read as bf162 pairs with fp32 accumulation.
++struct Bf16Fmt {
++    static constexpr int type = T_BF16, bytes = 4, elems = 2;
++    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
++        const __nv_bfloat162* r2 = reinterpret_cast<const __nv_bfloat162*>(row);
++        float acc = 0.f;
++        for (int k2 = lane; k2 < (n >> 1); k2 += G) {
++            float2 w = __bfloat1622float2(r2[k2]);
++            acc += w.x * v.xs[2 * k2] + w.y * v.xs[2 * k2 + 1];
++        }
++        return group_sum(acc, G);
++    }
++};
++
++// Dot of a quantized row (length n, multiple of 256 for K-quants) with the int8 activations, over a group of
++// G lanes (lane = index within the group). A unit is 32 weights; lane L takes units L, L+G, ...
++// F::unit returns the partial dot product of one unit.
++template <class F>
++__device__ float quant_dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
++    float acc = 0.f;
++    #pragma unroll 2
++    for (int u = lane; u < (n >> 5); u += G) acc += F::unit(row, u, v);
++    return group_sum(acc, G);
++}
++
++// One 16-value group of a unit: the weights are packed nibbles or bits in w (4 words), the activations
++// are the 16 values at element e (int8 terms xq and xr). Returns sum over the group of q * x and of x,
++// with x = xq * xd + xr * xd2 for the 32-block that holds e.
++struct Group {
++    float dot, sum;  // sum of q * x and of x
++};
++__device__ __forceinline__ Group group_dot(const uint32_t* w, const Vec& v, int e) {
++    const int* x1 = reinterpret_cast<const int*>(v.xq + e);
++    const int* x2 = reinterpret_cast<const int*>(v.xr + e);
++    int d1 = 0, d2 = 0, s1 = 0, s2 = 0;
++    #pragma unroll
++    for (int k = 0; k < 4; k++) {
++        d1 = __dp4a((int)w[k], x1[k], d1);
++        d2 = __dp4a((int)w[k], x2[k], d2);
++        s1 = __dp4a(x1[k], 0x01010101, s1);
++        s2 = __dp4a(x2[k], 0x01010101, s2);
++    }
++    const float a = v.xd[e >> 5], b = v.xd2[e >> 5];
++    return Group{a * d1 + b * d2, a * s1 + b * s2};
++}
++
++// Q4_K (type 12, 144-byte blocks) and Q5_K (type 13, 176-byte blocks).
++// Unit u of a row: chunk c = u >> 3 (256 values) and t = u & 7. g = t >> 1: sub-blocks 2g and 2g+1 share the
++// 32 packed bytes qs[32g..32g+32). h = t & 1: bytes 16h..16h+16. The 16 bytes give 16 low-nibble weights of
++// sub-block 2g and 16 high-nibble weights of sub-block 2g+1.
++template <int Type>
++struct KQuant {
++    static constexpr int type = Type, bytes = Type == T_Q4_K ? 144 : 176, elems = 256;
++    __device__ static float unit(const uint8_t* row, int u, const Vec& v) {
++        const int c = u >> 3, t = u & 7, g = t >> 1, h = t & 1;
++        const uint8_t* b = row + (size_t)c * bytes;
++        const float d = h2f(b), dmin = h2f(b + 2);
++        int slo, mlo, shi, mhi;
++        scale_min_k4(2 * g, b + 4, slo, mlo);
++        scale_min_k4(2 * g + 1, b + 4, shi, mhi);
++        const uint4 qs = ld16a(b + (Type == T_Q4_K ? 16 : 48) + 32 * g + 16 * h);
++        const uint4 qh = Type == T_Q5_K ? ld16a(b + 16 + 16 * h) : make_uint4(0, 0, 0, 0);
++        const uint32_t* qw = reinterpret_cast<const uint32_t*>(&qs);
++        const uint32_t* hw = reinterpret_cast<const uint32_t*>(&qh);
++        uint32_t lo[4], hi[4];
++        #pragma unroll
++        for (int k = 0; k < 4; k++) {
++            lo[k] = qw[k] & 0x0F0F0F0Fu;
++            hi[k] = (qw[k] >> 4) & 0x0F0F0F0Fu;
++            if (Type == T_Q5_K) {
++                lo[k] |= ((hw[k] >> (2 * g)) & 0x01010101u) << 4;
++                hi[k] |= ((hw[k] >> (2 * g + 1)) & 0x01010101u) << 4;
++            }
++        }
++        const int E = c * 256 + 64 * g + 16 * h;  // first element of the low group; the high group is E + 32
++        const Group gl = group_dot(lo, v, E), gh = group_dot(hi, v, E + 32);
++        // weight = (d * sc) * q - (dmin * m) for each sub-block
++        return (d * slo) * gl.dot - (dmin * mlo) * gl.sum + (d * shi) * gh.dot - (dmin * mhi) * gh.sum;
++    }
++    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
++        return quant_dot_row<KQuant>(row, v, n, lane, G);
++    }
++};
++using Q4_KFmt = KQuant<T_Q4_K>;
++using Q5_KFmt = KQuant<T_Q5_K>;
++
++// Q6_K (type 14, 210-byte blocks, so only 2-byte aligned loads). Unit u: chunk c = u >> 3, t = u & 7:
++// half n = t >> 2 (128 values), j = (t >> 1) & 1, h = t & 1. ql[64n+32j+16h..) gives the low nibbles of
++// values 128n+32j+16h+i (scale 8n+2j+h, high bits at shift 2j) and the high nibbles of the values 64 later
++// (scale 8n+2j+4+h, high bits at shift 2j+4). Values are 6-bit, so the weight is d*sc*(q - 32).
++struct Q6_KFmt {
++    static constexpr int type = T_Q6_K, bytes = 210, elems = 256;
++    __device__ static float unit(const uint8_t* row, int u, const Vec& v) {
++        const int c = u >> 3, t = u & 7, n = t >> 2, j = (t >> 1) & 1, h = t & 1;
++        const uint8_t* b = row + (size_t)c * bytes;
++        const float d = h2f(b + 208);
++        const int8_t* sc = reinterpret_cast<const int8_t*>(b + 192);
++        const uint4 ql = ld16u(b + 64 * n + 32 * j + 16 * h);
++        const uint4 qh = ld16u(b + 128 + 32 * n + 16 * h);
++        const uint32_t* qlw = reinterpret_cast<const uint32_t*>(&ql);
++        const uint32_t* qhw = reinterpret_cast<const uint32_t*>(&qh);
++        uint32_t lo[4], hi[4];
++        #pragma unroll
++        for (int k = 0; k < 4; k++) {
++            lo[k] = (qlw[k] & 0x0F0F0F0Fu) | (((qhw[k] >> (2 * j)) & 0x03030303u) << 4);
++            hi[k] = ((qlw[k] >> 4) & 0x0F0F0F0Fu) | (((qhw[k] >> (2 * j + 4)) & 0x03030303u) << 4);
++        }
++        const int E = c * 256 + 128 * n + 32 * j + 16 * h;
++        const Group gl = group_dot(lo, v, E), gh = group_dot(hi, v, E + 64);
++        return d * sc[8 * n + 2 * j + h] * (gl.dot - 32.f * gl.sum) + d * sc[8 * n + 2 * j + 4 + h] * (gh.dot - 32.f * gh.sum);
++    }
++    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
++        return quant_dot_row<Q6_KFmt>(row, v, n, lane, G);
++    }
++};
++
++// Q8_0 (type 8, 34-byte blocks of 32 values): unit u is block u, which is also activation block u.
++struct Q8_0Fmt {
++    static constexpr int type = T_Q8_0, bytes = 34, elems = 32;
++    __device__ static float unit(const uint8_t* row, int u, const Vec& v) {
++        const uint8_t* b = row + (size_t)u * bytes;
++        const uint4 q0 = ld16u(b + 2), q1 = ld16u(b + 18);
++        const uint4 x0 = *reinterpret_cast<const uint4*>(v.xq + 32 * u);
++        const uint4 x1 = *reinterpret_cast<const uint4*>(v.xq + 32 * u + 16);
++        const uint4 r0 = *reinterpret_cast<const uint4*>(v.xr + 32 * u);
++        const uint4 r1 = *reinterpret_cast<const uint4*>(v.xr + 32 * u + 16);
++        const float a = v.xd[u], bb = v.xd2[u];
++        return h2f(b) * (a * (float)(dp16(q0, x0) + dp16(q1, x1)) + bb * (float)(dp16(q0, r0) + dp16(q1, r1)));
++    }
++    __device__ static float dot_row(const uint8_t* row, const Vec& v, int n, int lane, int G) {
++        return quant_dot_row<Q8_0Fmt>(row, v, n, lane, G);
++    }
++};
++
++// Any other type id. Rejected by the host checks; never reached on the device.
++struct NoFmt {
++    static constexpr int type = -1, bytes = 0, elems = 1;
++    __device__ static float dot_row(const uint8_t*, const Vec&, int, int, int) { return 0.f; }
++};
++
++// The one table of row formats. Adding a format means one struct and one case here.
++template <class Op>
++__host__ __device__ auto visit_format(int t, Op op) -> decltype(op(Bf16Fmt{})) {
++    switch (t) {
++        case T_BF16: return op(Bf16Fmt{});
++        case T_Q8_0: return op(Q8_0Fmt{});
++        case T_Q4_K: return op(Q4_KFmt{});
++        case T_Q5_K: return op(Q5_KFmt{});
++        case T_Q6_K: return op(Q6_KFmt{});
++        default:     return op(NoFmt{});
++    }
++}
++
++struct FormatInfo { bool known; int bytes, elems; };
++struct InfoOp {
++    template <class F> __host__ __device__ FormatInfo operator()(F) const {
++        return FormatInfo{F::type >= 0, F::bytes, F::elems};
++    }
++};
++struct RowDot {
++    const uint8_t* row; Vec v; int n, lane, G;
++    template <class F> __device__ float operator()(F) const { return F::dot_row(row, v, n, lane, G); }
++};
++
++// One matrix as the kernel sees it: row r of expert e starts at p + e * expert_stride + r * row_stride.
++struct Mat {
++    const uint8_t* p;
++    long long expert_stride, row_stride;
++    int type;
++};
++
++// Dot of row r of expert `expert`, over a group of G lanes (lane = index within the group).
++__device__ __forceinline__ float row_dot(const Mat& m, int expert, int r, const Vec& v, int n, int lane, int G) {
++    return visit_format(m.type, RowDot{m.p + expert * m.expert_stride + r * m.row_stride, v, n, lane, G});
++}
++
++struct Params {
++    Mat gate, up, down;     // routed bank: expert ids[s]
++    Mat sgate, sup, sdown;  // shared expert (expert 0)
++    const int* ids;         // [K]
++    const float* x;         // [H]
++    float* act;             // [(K+1)*I] scratch
++    float* eout;            // [K][H]: routed slot s writes eout + s * H
++    float* sout;            // [H]: shared expert
++    int K, H, I, E, nf;
++};
++
++__global__ void __launch_bounds__(AM_THREADS)
++moe_slots(const Params p) {
++    cg::grid_group grid = cg::this_grid();
++    // Shared memory: two p.nf int8 terms, then two fp32 scales per 32 values. Quantized rows read their
++    // activations from global memory, so no fp32 copy is needed.
++    extern __shared__ __align__(16) float smem[];
++    int8_t* xq = reinterpret_cast<int8_t*>(smem);
++    int8_t* xr = xq + p.nf;
++    float* xd = reinterpret_cast<float*>(xr + p.nf);
++    float* xd2 = xd + (p.nf >> 5);
++    const int lane = threadIdx.x & 31;
++    const int warp = threadIdx.x >> 5;
++    const int gw = blockIdx.x * AM_WARPS + warp;
++    const int nw = gridDim.x * AM_WARPS;
++    const int S = p.K + 1;
++
++    quantize_values(p.x, xq, xr, xd, xd2, p.H);
++    __syncthreads();
++    const Vec xv{nullptr, xq, xr, xd, xd2};
++
++    // Phase A: gate and up for every slot, fused SiLU * mul into act.
++    for (int u = gw; u < S * p.I; u += nw) {
++        const int s = u / p.I, i = u - s * p.I;
++        const bool routed = s < p.K;
++        const int e = routed ? min(max(p.ids[s], 0), p.E - 1) : 0;
++        const Mat& G = routed ? p.gate : p.sgate;
++        const Mat& U = routed ? p.up : p.sup;
++        const float g = row_dot(G, e, i, xv, p.H, lane, 32);
++        const float up = row_dot(U, e, i, xv, p.H, lane, 32);
++        if (lane == 0) p.act[u] = (g / (1.f + __expf(-g))) * up;
++    }
++    grid.sync();
++
++    // Phase C: down rows of every slot. The warp runs the slots in steps of four, one 8-lane group per slot.
++    // Padding slots (s >= S) recompute slot S-1 and are not written.
++    quantize_values(p.act, xq, xr, xd, xd2, S * p.I);
++    __syncthreads();
++    const int grp = lane >> 3, glane = lane & 7;
++    for (int j = gw; j < p.H; j += nw) {
++        #pragma unroll
++        for (int step = 0; step < 3; step++) {
++            const int s = step * 4 + grp;
++            const int sc = min(s, S - 1);
++            const bool routed = sc < p.K;
++            const Mat& D = routed ? p.down : p.sdown;
++            const int e = routed ? min(max(p.ids[sc], 0), p.E - 1) : 0;
++            const Vec vs{nullptr, xq + sc * p.I, xr + sc * p.I, xd + sc * (p.I >> 5), xd2 + sc * (p.I >> 5)};
++            const float v = row_dot(D, e, j, vs, p.I, glane, 8);
++            if (glane == 0 && s < S) {
++                if (s < p.K) p.eout[s * p.H + j] = v;
++                else p.sout[j] = v;
++            }
++        }
++    }
++}
++
++// Bytes of one row of n values in format t (n a multiple of the format's block size).
++size_t row_bytes(int t, int n) {
++    const FormatInfo fi = visit_format(t, InfoOp{});
++    return (size_t)(n / fi.elems) * fi.bytes;
++}
++
++bool supported_type(int t) { return t == T_Q8_0 || t == T_Q4_K || t == T_Q5_K || t == T_Q6_K; }
++
++// Cooperative grid for the launch: every block co-resident, so blocks = SMs * blocks per SM.
++inline int grid_for(size_t smem) {
++    static int grid = 0;
++    static size_t grid_smem = 0;
++    if (grid == 0 || grid_smem != smem) {
++        int dev = 0, sms = 0, bpsm = 0;
++        cudaGetDevice(&dev);
++        cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev);
++        cudaOccupancyMaxActiveBlocksPerMultiprocessor(&bpsm, moe_slots, AM_THREADS, smem);
++        grid = sms * bpsm;
++        grid_smem = smem;
++    }
++    return grid;
++}
++
++
++void decode(const float* x, const int32_t* ids, int K, int H, int I, int E, const uint8_t* blobs, size_t stride,
++            size_t gu_row, size_t up_off, int gu_type, size_t down_off, size_t d_row, int d_type,
++            const Weights& sgate, const Weights& sup, const Weights& sdown, float* act, float* eout, float* sout,
++            cudaStream_t st) {
++    Params p;
++    p.gate = Mat{blobs, (long long)stride, (long long)gu_row, gu_type};
++    p.up = Mat{blobs + up_off, (long long)stride, (long long)gu_row, gu_type};
++    p.down = Mat{blobs + down_off, (long long)stride, (long long)d_row, d_type};
++    p.sgate = Mat{sgate.p, 0, (long long)row_bytes(sgate.type, H), sgate.type};
++    p.sup = Mat{sup.p, 0, (long long)row_bytes(sup.type, H), sup.type};
++    p.sdown = Mat{sdown.p, 0, (long long)row_bytes(sdown.type, I), sdown.type};
++    p.ids = ids; p.x = x; p.act = act; p.eout = eout; p.sout = sout;
++    p.K = K; p.H = H; p.I = I; p.E = E;
++    p.nf = std::max(H, (K + 1) * I);
++    const size_t smem = (size_t)p.nf * 2 + (size_t)(p.nf / 32) * 8;
++    const int grid = grid_for(smem);
++    void* args[] = {(void*)&p};
++    cudaLaunchCooperativeKernel((void*)moe_slots, dim3(grid), dim3(AM_THREADS), args, smem, st);
++}
++
++}  // namespace q36am
+diff --git a/engine/src/qwen35/q36_active_moe.hpp b/engine/src/qwen35/q36_active_moe.hpp
+new file mode 100644
+index 0000000..7c7e415
+--- /dev/null
++++ b/engine/src/qwen35/q36_active_moe.hpp
+@@ -0,0 +1,29 @@
++// Fused active-expert MoE decode step (Qwen3.6, one token) for the Strata engine. Implementation: q36_active_moe.cu.
++#pragma once
++#include <cuda_runtime.h>
++#include <stdint.h>
++
++namespace q36am {
++
++// One weight matrix in GGUF blocks: n_in values per row, rows back to back.
++struct Weights {
++    const uint8_t* p;
++    int type;   // ggml type id (Q8_0 = 8, Q4_K = 12, Q5_K = 13, Q6_K = 14)
++    int n_in;
++};
++
++// Types the kernel reads.
++bool supported_type(int t);
++// Bytes of one row of n values of type t.
++size_t row_bytes(int t, int n);
++
++// One token's routed and shared expert down rows, unweighted: eout[s * H + j] for the K routed experts (s in
++// [0, K)), sout[j] for the shared expert. ids: device int32 [K]. blobs: the layer's routed experts, `stride` bytes
++// apart; gate rows at blobs, up rows at blobs + up_off, down rows at blobs + down_off (GGUF layout, row strides
++// gu_row and d_row). act: device fp32 scratch of (K + 1) * I values. Launched cooperatively on st.
++void decode(const float* x, const int32_t* ids, int K, int H, int I, int E, const uint8_t* blobs, size_t stride,
++            size_t gu_row, size_t up_off, int gu_type, size_t down_off, size_t d_row, int d_type,
++            const Weights& sgate, const Weights& sup, const Weights& sdown, float* act, float* eout, float* sout,
++            cudaStream_t st);
++
++}  // namespace q36am
+diff --git a/engine/src/qwen35/q36_engine.cu b/engine/src/qwen35/q36_engine.cu
+index 21183f8..fd09454 100644
+--- a/engine/src/qwen35/q36_engine.cu
++++ b/engine/src/qwen35/q36_engine.cu
+@@ -28,6 +28,7 @@
+ #include "strata/prefill/moe_fused.hpp"
+ #include "strata/prefill/fused_tile_rule.hpp"
+ #include "strata/prefill/own_only_switches.hpp"
++#include "q36_active_moe.hpp"
+ #include "strata/prefill/moe_fused_q36.hpp"
+ #include "strata/prefill/mmq_ids_margin.hpp"
+ #include "strata/prefill/moe_mmq.hpp"
+@@ -948,6 +949,20 @@ float f16_to_f32(uint16_t h) {
+ }
+ 
+ /// A tensor as f32 on the device (F32 as it is, BF16 / F16 widened).
++/// STRATA_VRAM_TRACE=1: cudaMalloc for load(), logged with its size, the device memory the call added (cudaMemGetInfo
++/// before and after: the 2 MiB rounding is in it), its call site and a label. Measurement only; without the variable it is a cudaMalloc.
++void vram_malloc(void** p, size_t bytes, const char* label, const char* file, int line) {
++    static const bool on = std::getenv("STRATA_VRAM_TRACE") != nullptr;
++    size_t fr = 0, tot = 0;
++    if (on) CK(cudaMemGetInfo(&fr, &tot));
++    CK(cudaMalloc(p, bytes));
++    if (on) {
++        size_t fr2 = 0;
++        CK(cudaMemGetInfo(&fr2, &tot));
++        std::fprintf(stderr, "strata-q36 alloc: req %zu added %zu at %s:%d label %s\n", bytes, fr - fr2, file, line, label);
++    }
++}
++
+ float* upload_f32(const strata::TensorInfo& t, const uint8_t* src) {
+     std::vector<float> h((size_t) t.elements());
+     if (t.type == 0) std::memcpy(h.data(), src, h.size() * 4);
+@@ -968,11 +983,20 @@ float* upload_f32(const strata::TensorInfo& t, const uint8_t* src) {
+         std::exit(1);
+     }
+     float* d = nullptr;
+-    CK(cudaMalloc(&d, h.size() * 4));
++    vram_malloc((void**) &d, h.size() * 4, t.name.c_str(), __FILE__, __LINE__);
+     CK(cudaMemcpy(d, h.data(), h.size() * 4, cudaMemcpyHostToDevice));
+     return d;
+ }
+ 
++/// STRATA_VRAM_TRACE=1: device memory in use (every process) at a checkpoint, one stderr line (measurement only).
++void vram_trace(const char* tag) {
++    static const bool on = std::getenv("STRATA_VRAM_TRACE") != nullptr;
++    if (!on) return;
++    size_t fr = 0, tot = 0;
++    CK(cudaMemGetInfo(&fr, &tot));
++    std::fprintf(stderr, "strata-q36 vram: %-18s used %8.1f MiB of %.0f MiB\n", tag, (tot - fr) / 1048576.0, tot / 1048576.0);
++}
++
+ bool load(const std::string& path, Model& m, std::string& err, bool want_mtp) {
+     const auto t0 = Clock::now();
+     m.file = std::make_shared<strata::GgufModel>(strata::GgufModel::open(path));
+@@ -1021,7 +1045,7 @@ bool load(const std::string& path, Model& m, std::string& err, bool want_mtp) {
+         }
+         const uint64_t nb = strata::tensor_payload_bytes(*t);
+         uint8_t* d = nullptr;
+-        CK(cudaMalloc(&d, nb));
++        vram_malloc((void**) &d, nb, name.c_str(), __FILE__, __LINE__);
+         CK(cudaMemcpy(d, gm.shard(s).tensor_data(*t), nb, cudaMemcpyHostToDevice));
+         bytes += nb;
+         w.d = d;
+@@ -1031,7 +1055,7 @@ bool load(const std::string& path, Model& m, std::string& err, bool want_mtp) {
+             std::vector<uint8_t> packed(nb);
+             K::native_q8_0_pack_host(gm.shard(s).tensor_data(*t), packed.data(), w.n_in, w.n_out);
+             uint8_t* pd = nullptr;
+-            CK(cudaMalloc(&pd, nb));
++            vram_malloc((void**) &pd, nb, ("packed copy of " + name).c_str(), __FILE__, __LINE__);
+             CK(cudaMemcpy(pd, packed.data(), nb, cudaMemcpyHostToDevice));
+             K::native_q8_0_packed_register(d, pd, w.n_in, w.n_out);
+             m.packed.emplace_back(d, pd, (size_t) nb);
+@@ -1074,7 +1098,7 @@ bool load(const std::string& path, Model& m, std::string& err, bool want_mtp) {
+         y.sh_up = mat(L(l, "ffn_up_shexp.weight"));
+         y.sh_down = mat(L(l, "ffn_down_shexp.weight"));
+         y.sh_gate_inp = f32(L(l, "ffn_gate_inp_shexp.weight"));
+-        CK(cudaMalloc(&y.router_ext, (size_t) (g.n_expert + 1) * g.n_embd * 4));
++        vram_malloc((void**) &y.router_ext, (size_t) (g.n_expert + 1) * g.n_embd * 4, (L(l, "ffn_gate_inp.weight") + " + ffn_gate_inp_shexp (router_ext)").c_str(), __FILE__, __LINE__);
+         CK(cudaMemcpy(y.router_ext, y.router, (size_t) g.n_expert * g.n_embd * 4, cudaMemcpyDeviceToDevice));
+         CK(cudaMemcpy(y.router_ext + (size_t) g.n_expert * g.n_embd, y.sh_gate_inp, (size_t) g.n_embd * 4,
+                       cudaMemcpyDeviceToDevice));
+@@ -1120,7 +1144,7 @@ bool load(const std::string& path, Model& m, std::string& err, bool want_mtp) {
+         m.embd_row = row_bytes(m.embd_type, (int64_t) t->shape[0]);
+         const uint64_t nb = strata::tensor_payload_bytes(*t);
+         uint8_t* d = nullptr;
+-        CK(cudaMalloc(&d, nb));
++        vram_malloc((void**) &d, nb, "token_embd.weight", __FILE__, __LINE__);
+         CK(cudaMemcpy(d, gm.shard(s).tensor_data(*t), nb, cudaMemcpyHostToDevice));
+         m.embd = d;
+         bytes += nb;
+@@ -1297,6 +1321,7 @@ struct Engine {
+     cudaEvent_t ev_copy[2] = {}, ev_used[2] = {};
+     std::vector<int> stream_seq;   // the state indices a streamed forward visits, in order
+     int stream_pos = 0;
++    int n_stage = 2;   // staging buffers: 2 (double-buffered copies); 1 in split mode (the copy waits for the layer before it)
+     long long hy_cpu = 0, hy_gpu = 0, hy_swaps = 0;   // entries computed on the CPU / GPU, slot replacements
+     double hy_cpu_ms = 0;
+     // STRATA_CPU_PHASE=1 (measurement only): where moe_hybrid_cpu's host time goes, summed over calls, and the GPU span of
+@@ -1396,6 +1421,7 @@ struct Engine {
+         eparts = dalloc(T * Kp * N); moe_out = dalloc(T * N);
+         sg = dalloc(T * g.n_ff_shexp); su = dalloc(T * g.n_ff_shexp); shh = dalloc(T * g.n_ff_shexp); sy = dalloc(T * N);
+         sgate = dalloc(T); ewts = dalloc(T * Kp); logits = dalloc((size_t) kVerify * g.n_vocab);
++        if (am_on) am_act = dalloc((Kp + 1) * FF);
+         const int max_in = (int) std::max<int64_t>({2 * g.n_embd, g.ssm_value_dim, g.n_head * g.head_dim, g.n_ff_shexp});
+         CK(cudaMalloc(&q8, K::native_q8_1_bytes(max_in, 1) * T));
+         CK(cudaMalloc(&xq, K::native_q8_1_bytes((int) N, 1) * T));
+@@ -1703,6 +1729,21 @@ struct Engine {
+     // ---- decode kernels of this engine (q36_kernels.cuh), each the old kernel's bits (STRATA_Q36_VERIFY=1 compares)
+     bool fast_k = std::getenv("STRATA_Q36_OLD_KERNELS") == nullptr;
+     bool verify_k = std::getenv("STRATA_Q36_VERIFY") != nullptr;
++    // STRATA_Q36_ACTIVE_MOE=1: the fused decode MoE (q36_active_moe.cu) on layers whose experts are all resident
++    bool am_on = std::getenv("STRATA_Q36_ACTIVE_MOE") != nullptr && std::getenv("STRATA_Q36_ACTIVE_MOE")[0] == '1';
++    bool am_reported = false;
++    size_t am_taken = 0;
++    float* am_act = nullptr;   // (K + 1) * FF fp32 scratch of the fused step
++    /// The fused step may run on this layer: its experts all resident, and the types the kernel reads.
++    bool am_layer(const Layer& L) const {
++        const auto& g = m->g;
++        const int N = (int) g.n_embd, FF = (int) g.n_ff;
++        if (m->hybrid && L.n_slots < (int) g.n_expert) return false;
++        return g.n_expert == 256 && m->top_k == 8 && N % 256 == 0 && FF % 256 == 0 && L.blobs && L.stride &&
++               q36am::supported_type(L.L.gu_type) && q36am::supported_type(L.L.d_type) &&
++               q36am::supported_type(L.sh_gate.type) && q36am::supported_type(L.sh_up.type) &&
++               q36am::supported_type(L.sh_down.type);
++    }
+     float* vbuf = nullptr;                       // verify scratch
+     long long v_calls = 0, v_bad = 0;
+     std::map<std::string, long long> v_by;   // mismatches per check
+@@ -2143,7 +2184,16 @@ struct Engine {
+             K::native_router_topk(logits_r, ids, ewts, (int) g.n_expert, Kp, T, st);
+         const int64_t n_ent = (int64_t) T * Kp;
+         const int32_t* prow = nullptr;
+-        if (hy_rows) {
++        // the fused step: routed and shared down rows (unweighted) into eparts and sy; the combine below is unchanged
++        const bool am = am_on && T == 1 && li < m->layers.size() && am_layer(L);
++        if (am) {
++            if (am_taken++ == 0)
++                std::fprintf(stderr, "strata-q36: STRATA_Q36_ACTIVE_MOE=1: fused decode MoE taken (layer %zu)\n", li);
++            grouped_by_route = false;
++            q36am::decode(h, ids, Kp, N, FF, (int) g.n_expert, L.blobs, L.stride, L.L.gu_row, L.L.up_off, L.L.gu_type,
++                          L.L.down_off, L.L.d_row, L.L.d_type, {L.sh_gate.d, L.sh_gate.type, N}, {L.sh_up.d, L.sh_up.type, N},
++                          {L.sh_down.d, L.sh_down.type, FF}, am_act, eparts, sy, st);
++        } else if (hy_rows) {
+             moe_hybrid_gpu(L, li, T);
+         } else if (T > kGemmT && use_pf) {
+             // a prompt chunk: each expert's weights read once for all its rows, on Strata's fused int8 kernels where they
+@@ -2222,19 +2272,21 @@ struct Engine {
+                                      std::min<int64_t>(n_ent, g.n_expert), n_ent, xq, escr, eparts, st);
+         }
+         // the shared expert, scaled by sigmoid(w . h)
+-        if (T > kGemmT) k_to_f16<<<grid1((int64_t) N * T), kThreads, 0, st>>>(h, x16, (int64_t) N * T);
+-        if (T <= kGemmT) {
+-            if (!shared_gu(L, T)) {
++        if (!am) {
++            if (T > kGemmT) k_to_f16<<<grid1((int64_t) N * T), kThreads, 0, st>>>(h, x16, (int64_t) N * T);
++            if (T <= kGemmT) {
++                if (!shared_gu(L, T)) {
++                    apply(L.sh_gate, xq, sg, T);
++                    apply(L.sh_up, xq, su, T);
++                    K::native_swiglu_quantize_q8_1(sg, su, q8, FS, T, st);   // SwiGLU and its q8_1 image in one launch
++                }
++                mmq(L.sh_down, q8, sy, T);
++            } else {
+                 apply(L.sh_gate, xq, sg, T);
+                 apply(L.sh_up, xq, su, T);
+-                K::native_swiglu_quantize_q8_1(sg, su, q8, FS, T, st);   // SwiGLU and its q8_1 image in one launch
++                k_swiglu<<<grid1((int64_t) T * FS), kThreads, 0, st>>>(sg, su, shh, (int64_t) T * FS);
++                mm(L.sh_down, shh, sy, T);
+             }
+-            mmq(L.sh_down, q8, sy, T);
+-        } else {
+-            apply(L.sh_gate, xq, sg, T);
+-            apply(L.sh_up, xq, su, T);
+-            k_swiglu<<<grid1((int64_t) T * FS), kThreads, 0, st>>>(sg, su, shh, (int64_t) T * FS);
+-            mm(L.sh_down, shh, sy, T);
+         }
+         if (!ext) f32mm(L.sh_gate_inp, h, sgate, N, 1, T);
+         if (hy_rows) moe_hybrid_cpu(li, T);   // the CPU pool's experts (while the GPU runs the rest), merged
+@@ -2248,6 +2300,12 @@ struct Engine {
+     void forward(int T, int64_t p0, int heads, bool graph_mode, bool verify) {
+         const auto& g = m->g;
+         const int N = (int) g.n_embd;
++        if (am_on && !am_reported) {
++            am_reported = true;
++            int n_am = 0;
++            for (const Layer& l : m->layers) n_am += am_layer(l) ? 1 : 0;
++            std::fprintf(stderr, "strata-q36: STRATA_Q36_ACTIVE_MOE=1: %d of %zu layers eligible (all experts resident)\n", n_am, m->layers.size());
++        }
+         if (main_hybrid && T > hybrid_t && use_pf) {
+             std::vector<int> seq;
+             for (size_t l = 0; l < m->layers.size(); ++l)
+@@ -2336,10 +2394,10 @@ struct Engine {
+     void stream_begin(const std::vector<int>& seq) {
+         stream_seq = seq;
+         stream_pos = 0;
+-        for (int i = 0; i < 2 && i < (int) seq.size(); ++i) stream_kick(i);
++        for (int i = 0; i < n_stage && i < (int) seq.size(); ++i) stream_kick(i);
+     }
+-    void stream_kick(int i) {   // the i-th layer of the sequence into staging buffer i % 2, after its last reader
+-        const int b = i % 2;
++    void stream_kick(int i) {   // the i-th layer of the sequence into staging buffer i % n_stage, after its last reader
++        const int b = i % n_stage;
+         const Layer& L = layer_at(stream_seq[(size_t) i]);
+         CK(cudaStreamWaitEvent(cst, ev_used[b], 0));
+         // the experts with a VRAM slot come from it (device to device, at VRAM speed), only the others over PCIe; runs
+@@ -2377,14 +2435,14 @@ struct Engine {
+             std::fprintf(stderr, "strata-q36: the expert stream is out of step (layer %d)\n", li);
+             std::exit(1);
+         }
+-        const int b = stream_pos % 2;
++        const int b = stream_pos % n_stage;
+         CK(cudaStreamWaitEvent(st, ev_copy[b], 0));
+         return stage[b];
+     }
+     void stream_done() {
+-        const int b = stream_pos % 2;
++        const int b = stream_pos % n_stage;
+         CK(cudaEventRecord(ev_used[b], st));
+-        if (stream_pos + 2 < (int) stream_seq.size()) stream_kick(stream_pos + 2);
++        if (stream_pos + n_stage < (int) stream_seq.size()) stream_kick(stream_pos + n_stage);
+         ++stream_pos;
+     }
+ 
+@@ -3098,9 +3156,13 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     for (Layer& L : m.layers) main_need += L.stride * (size_t) ne + kMmqTail;
+     const size_t slack = ((size_t) 512 << 20) + (E.kAttScoreFloats - ((size_t) 16 << 20)) * 6;   // reserve + scores
+     const bool mtp_cpu_ok = m.has_mtp && std::getenv("STRATA_Q36_NO_MTP_CPU") == nullptr;
+-    if (slots <= 0 && vram_gib < 0 && total > budget && packed_bytes > 0 &&
+-        (total <= budget + packed_bytes || (mtp_cpu_ok && main_need <= budget + packed_bytes + slack)) &&
+-        std::getenv("STRATA_Q36_KEEP_PACKED") == nullptr) {
++    // STRATA_Q36_FREE_PACKED=1 (default off): give them back whatever the placement needs; the VRAM goes to resident
++    // layers. Prefill never reads these copies (it dequantizes the GGUF blocks), so only the decode changes.
++    const char* fp = std::getenv("STRATA_Q36_FREE_PACKED");
++    const bool free_packed = fp && fp[0] == '1' && fp[1] == ' ';
++    if ((free_packed || (slots <= 0 && vram_gib < 0 && total > budget && packed_bytes > 0 &&
++        (total <= budget + packed_bytes || (mtp_cpu_ok && main_need <= budget + packed_bytes + slack)))) &&
++        packed_bytes > 0 && std::getenv("STRATA_Q36_KEEP_PACKED") == nullptr) {
+         CK(cudaDeviceSynchronize());
+         for (const auto& pk : m.packed) {
+             K::native_q8_0_packed_unregister(std::get<0>(pk));
+@@ -3109,9 +3171,10 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+         m.packed.clear();
+         E.reset_graphs();
+         CK(cudaMemGetInfo(&fr, &tot));
+-        std::fprintf(stderr, "strata-q36: the packed Q8_0 decode copies (%.2f GiB) given back so that every routed "
+-                     "expert fits in VRAM (STRATA_Q36_KEEP_PACKED=1 keeps them and runs the hybrid mode)\n",
+-                     (double) packed_bytes / (1 << 30));
++        std::fprintf(stderr, "strata-q36: the packed Q8_0 decode copies (%.2f GiB) given back%s\n",
++                     (double) packed_bytes / (1 << 30),
++                     free_packed ? " (STRATA_Q36_FREE_PACKED=1: the VRAM goes to resident expert layers)"
++                                 : " so that every routed expert fits in VRAM (STRATA_Q36_KEEP_PACKED=1 keeps them and runs the hybrid mode)");
+     }
+     size_t budget2 = vram_gib >= 0 ? budget : (fr > reserve ? fr - reserve : 0);
+     // the MAIN layers' experts fit, the MTP block's not all (UD-Q6_K_XL on 32 GB): the main layers all in VRAM - the
+@@ -3169,9 +3232,20 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     E.mtp_graph = false;                      // the MTP block's layer is hybrid either way
+     E.hybrid_t = std::max(1, std::min(hybrid_t, E.use_mmq ? E.tmax : E.tmax));
+     if (!E.use_pf) E.hybrid_t = E.tmax;   // no streamed prompt path: every batch on slots + the pool
+-    const size_t staging = E.use_pf && E.main_hybrid ? 2 * (max_layer + kMmqTail) : 0;
++    E.n_stage = !mtp_only && std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS") != nullptr && std::atoi(std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS")) > 0 ? 1 : 2;   // split mode: one staging buffer
++    const size_t staging = E.use_pf && E.main_hybrid ? (size_t) E.n_stage * (max_layer + kMmqTail) : 0;
+     size_t slot_bytes = budget2 > staging ? budget2 - staging : 0;
+     if (slot_bytes + staging + ((size_t) 256 << 20) > fr) slot_bytes = fr > staging + ((size_t) 512 << 20) ? fr - staging - ((size_t) 512 << 20) : 0;
++    // split mode (STRATA_Q36_GPU_EXPERT_LAYERS=N): the first N main layers keep every routed expert in VRAM and run
++    // without the CPU share (their decode is the all-resident path, where the fused step may run); the other layers
++    // stay hybrid on the slots that are left.  mtp_only already puts every main layer in VRAM.
++    size_t n_res = 0;
++    if (!mtp_only && std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS") != nullptr)
++        n_res = std::min<size_t>(m.layers.size(), (size_t) std::max(0, std::atoi(std::getenv("STRATA_Q36_GPU_EXPERT_LAYERS"))));
++    auto all_res = [&](size_t li) { return mtp_only ? li < m.layers.size() : li < n_res; };
++    size_t res_bytes = 0;
++    for (size_t li = 0; li < all.size(); ++li) if (all_res(li)) res_bytes += all[li]->stride * (size_t) ne + kMmqTail;
++    slot_bytes = slot_bytes > res_bytes ? slot_bytes - res_bytes : 0;
+     // --expert-slots: that many per layer (tests: the same split with and without the MTP block)
+     int S = slots > 0 ? (int) std::min<int64_t>(ne, slots) : (int) std::min<size_t>((size_t) ne, slot_bytes / per_slot);
+     if (mtp_only) {   // the main layers all, the MTP block what is left
+@@ -3182,10 +3256,18 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+         // sessions and the context left: said with the numbers instead of a cudaMalloc failure (8 slots on a 12 GB card)
+         const size_t Tn = (size_t) E.tmax, Nn = (size_t) g.n_embd, Kn = (size_t) m.top_k;
+         size_t need = staging + Tn * Kn * Nn * 4 + Tn * Kn * 4;
+-        for (Layer* L : all) {
+-            if (mtp_only && L != &m.mtp) need += L->stride * (size_t) ne + kMmqTail;
++        for (size_t li = 0; li < all.size(); ++li) {
++            Layer* L = all[li];
++            if (all_res(li)) need += L->stride * (size_t) ne + kMmqTail;
+             else need += (S > 0 ? (size_t) S * L->stride + kMmqTail : 0);
+         }
++        if (need > fr && n_res > 0 && E.kAttScoreFloats > ((size_t) 8 << 20)) {
++            // the resident layers need the room: the attention scores at 64 MB (as the nearly-fitting placement does)
++            E.shrink_att((size_t) 8 << 20);
++            CK(cudaMemGetInfo(&fr, &tot));
++            std::fprintf(stderr, "strata-q36: split: the attention scores buffer at 32 MB (was 256 MB) so that the resident "
++                         "layers fit (%.0f MiB free)\n", (double) fr / (1 << 20));
++        }
+         if (need > fr) {
+             err = "not enough VRAM left for the hybrid experts' buffers and slots (" + std::to_string((need >> 20)) +
+                   " MiB needed, " + std::to_string(fr >> 20) + " MiB free after the weights, the context and the sessions): use "
+@@ -3203,8 +3285,8 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     if (ptime) ms_pool = ms_since(tp);
+     // host memory: every expert, pinned where the driver allows it (the prompt's stream and the slot copies)
+     size_t host = 0;
+-    for (Layer* L : all)
+-        if (!mtp_only || L == &m.mtp) host += L->stride * (size_t) ne + kMmqTail;
++    for (size_t li = 0; li < all.size(); ++li)
++        if (!all_res(li)) host += all[li]->stride * (size_t) ne + kMmqTail;
+     // pageable, page aligned, first touched by the NUMA placement below; pinned afterwards (cudaHostRegister keeps the
+     // pages where they are). A cudaHostAlloc arena is faulted in by the driver on one node, which left every page on
+     // node 1 whatever touched it (the placement check of the first measurement).
+@@ -3219,7 +3301,7 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     E.hy.resize(all.size());
+     for (size_t li = 0; li < all.size(); ++li) {
+         Layer& L = *all[li];
+-        if (mtp_only && &L != &m.mtp) {   // a main layer: every expert in VRAM, as in the all-in-VRAM placement
++        if (all_res(li)) {   // a main layer: every expert in VRAM, as in the all-in-VRAM placement
+             CK(cudaMalloc(&L.blobs, L.stride * (size_t) ne + kMmqTail));
+             CK(cudaMemset(L.blobs, 0, L.stride * (size_t) ne + kMmqTail));
+             std::vector<uint8_t> blob(L.L.bytes, 0);
+@@ -3278,7 +3360,7 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     CK(cudaEventCreateWithFlags(&E.ev_route, cudaEventDisableTiming));
+     if (staging) {
+         CK(cudaStreamCreateWithFlags(&E.cst, cudaStreamNonBlocking));
+-        for (int b = 0; b < 2; ++b) {
++        for (int b = 0; b < E.n_stage; ++b) {
+             CK(cudaMalloc(&E.stage[b], max_layer + kMmqTail));
+             CK(cudaMemset(E.stage[b], 0, max_layer + kMmqTail));
+             CK(cudaEventCreateWithFlags(&E.ev_copy[b], cudaEventDisableTiming));
+@@ -3297,6 +3379,10 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+                  "staging); %.1f s\n", S, (long long) ne, (double) S * per_slot / (1 << 30), (double) host / (1 << 30),
+                  pinned ? "pinned" : "pageable", E.hybrid_t, E.pool->workers() + (E.pool->host_works() ? 1 : 0),
+                  (double) staging / (1 << 30), ms_since(t0) / 1000.0);
++    if (n_res > 0)
++        std::fprintf(stderr, "strata-q36: split (STRATA_Q36_GPU_EXPERT_LAYERS): %zu of %zu main layers keep every routed "
++                     "expert in VRAM (%.2f GiB); the other layers have %d of %lld experts per layer in VRAM\n", n_res,
++                     m.layers.size(), (double) res_bytes / (1 << 30), S, (long long) ne);
+     return true;
+ #endif
+ }
+@@ -4114,6 +4200,7 @@ int strata::qwen35::run(int argc, char** argv) {
+     }
+     if (mtp_d < 0 || mtp_d > 7) { std::fprintf(stderr, "strata-q36: --mtp takes 0 .. 7 drafts\n"); return 2; }
+     if (chunk < 0 || chunk > 4096 || ctx < 256) { std::fprintf(stderr, "strata-q36: bad --chunk / --max-context\n"); return 2; }
++    vram_trace("start");
+     Model m;
+     std::string err;
+     try {
+@@ -4122,6 +4209,7 @@ int strata::qwen35::run(int argc, char** argv) {
+         std::fprintf(stderr, "strata-q36: %s\n", e.what());
+         return 1;
+     }
++    vram_trace("weights loaded");
+     Engine E;
+     E.use_graph = graph;
+     if (chunk == 0) {
+@@ -4169,10 +4257,12 @@ int strata::qwen35::run(int argc, char** argv) {
+                          fr / 1073741824.0, fr_raw / 1073741824.0, packed / 1073741824.0, experts / 1073741824.0, chunk);
+     }
+     E.init(m, ctx, chunk, batch, vision);
++    vram_trace("engine init");
+     if (!place_experts(m, E, expert_vram, cpu_threads, hybrid_rows, expert_slots, err)) {
+         std::fprintf(stderr, "strata-q36: %s\n", err.c_str());
+         return 1;
+     }
++    vram_trace("experts placed");
+     E.expert_info = strata::qwen35::expert_info(m.layers, m.g.n_expert);   // #5012: what the placement left in VRAM
+     struct Report {
+         Engine& E;
+@@ -4203,6 +4293,7 @@ int strata::qwen35::run(int argc, char** argv) {
+     E.bmtp = (batch_mtp || (std::getenv("STRATA_BATCH_MTP") != nullptr && std::string(std::getenv("STRATA_BATCH_MTP")) != "0")) && E.n_sess > 1 && E.mtp_d > 0;
+     if (batch_mtp && !E.bmtp) std::fprintf(stderr, "strata-q36: --batch-mtp needs --batch N (2 or more) and --mtp N: ignored\n");
+     if (warm) E.warmup();
++    vram_trace("warmed up");
+     if (serve_mode) return serve(E);
+     if (bench_pp > 0 || bench_tg > 0) {
+         // llama-bench's shapes: a prompt of bench_pp tokens from a fresh state, then bench_tg tokens one at a time
