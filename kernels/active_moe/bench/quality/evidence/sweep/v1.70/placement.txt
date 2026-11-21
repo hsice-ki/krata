@@ -1,0 +1,2 @@
+strata-q36: hybrid experts: 8 of 256 per layer in VRAM (0.59 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.6 s
+strata-q36: hybrid experts: 25542 of 112888 batch entries on the GPU (22.6%), 87346 on the CPU pool in 4458 ms, 379 slot replacements
