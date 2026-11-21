@@ -1,0 +1,42 @@
+{
+ "decode": 48.21,
+ "fixed": [
+  {
+   "repeats": 23,
+   "prompt_tokens": 1253,
+   "tok_s": 345.6,
+   "ttft_s": 3.63,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  },
+  {
+   "repeats": 54,
+   "prompt_tokens": 2864,
+   "tok_s": 749.1,
+   "ttft_s": 3.82,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  }
+ ],
+ "probes": [
+  {
+   "repeats": 75,
+   "prompt_tokens": 3960,
+   "tok_s": 868.2,
+   "ttft_s": 4.56,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  }
+ ],
+ "gpu_used_mib": 7016,
+ "gpu_total_mib": 8192,
+ "decode_cold": 42.08,
+ "largest": {
+  "repeats": 75,
+  "prompt_tokens": 3960,
+  "tok_s": 868.2,
+  "ttft_s": 4.56,
+  "layer_major": true,
+  "free_mib_at_fallback": null
+ }
+}

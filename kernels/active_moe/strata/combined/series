@@ -1,0 +1,4 @@
+strata-cpu-path.patch
+strata-fast-load.patch
+strata-gpu-weights.patch
+strata-layer-major.patch
