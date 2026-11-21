@@ -1,0 +1,173 @@
+{
+  "reliable": false,
+  "reasons": [
+    "decode_tok_s drift 2.09% is above 2%",
+    "host gate before A1 invalid: foreign CPU 2.13 cores, above 1.5; foreign GPU compute process: 721279 python3, 722482 sglang::scheduler",
+    "host gate after A2 invalid: foreign CPU 1.75 cores, above 1.5; foreign GPU compute process: 721279 python3, 722482 sglang::scheduler"
+  ],
+  "metrics": {
+    "decode_tok_s": {
+      "a1": 46.38,
+      "b": 48.5,
+      "a2": 45.41,
+      "mean_a": 45.894999999999996,
+      "drift": 0.02091418714963359,
+      "diff_pct": 5.675999564222691
+    },
+    "prefill_tok_s": null
+  },
+  "protocol": "chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1",
+  "label_a": "slots25 node 0 chat p2 prefetch off",
+  "label_b": "slots25 node 0 chat p2 prefetch on",
+  "runs": [
+    {
+      "name": "A1",
+      "label": "slots25 node 0 chat p2 prefetch off",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "B",
+      "label": "slots25 node 0 chat p2 prefetch on",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "A2",
+      "label": "slots25 node 0 chat p2 prefetch off",
+      "exit": 0,
+      "ok": true
+    }
+  ],
+  "gate_before": {
+    "valid": false,
+    "reasons": [
+      "foreign CPU 2.13 cores, above 1.5",
+      "foreign GPU compute process: 721279 python3, 722482 sglang::scheduler"
+    ],
+    "foreign_total_cores": 2.135,
+    "foreign_busy": [
+      {
+        "pid": 722482,
+        "cores": 1.025,
+        "cmd": "sglang::scheduler"
+      },
+      {
+        "pid": 734303,
+        "cores": 1.0,
+        "cmd": "python3 -m sglang.bench_serving --backend sglang --host 127.0.0.1 --port 30000 --dataset-name random --random-input-len "
+      },
+      {
+        "pid": 391731,
+        "cores": 0.065,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": [
+        {
+          "pid": "721279",
+          "name": "python3",
+          "mib": "122"
+        },
+        {
+          "pid": "722482",
+          "name": "sglang::scheduler",
+          "mib": "11140"
+        }
+      ]
+    },
+    "uptime": "00:40:23 up 1 day,  6:08, 11 users,  load average: 14.43, 10.99, 9.23",
+    "loadavg": [
+      14.43,
+      10.99,
+      9.23
+    ],
+    "node0_free_mb": 22279,
+    "gpu_clocks": {
+      "sm_mhz": 210,
+      "mem_mhz": 810
+    }
+  },
+  "gate_after": {
+    "valid": false,
+    "reasons": [
+      "foreign CPU 1.75 cores, above 1.5",
+      "foreign GPU compute process: 721279 python3, 722482 sglang::scheduler"
+    ],
+    "foreign_total_cores": 1.745,
+    "foreign_busy": [
+      {
+        "pid": 722482,
+        "cores": 1.025,
+        "cmd": "sglang::scheduler"
+      },
+      {
+        "pid": 320,
+        "cores": 0.5,
+        "cmd": ""
+      },
+      {
+        "pid": 391731,
+        "cores": 0.06,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": [
+        {
+          "pid": "721279",
+          "name": "python3",
+          "mib": "122"
+        },
+        {
+          "pid": "722482",
+          "name": "sglang::scheduler",
+          "mib": "11140"
+        }
+      ]
+    },
+    "uptime": "00:44:46 up 1 day,  6:13, 11 users,  load average: 11.63, 11.70, 9.98",
+    "loadavg": [
+      11.63,
+      11.7,
+      9.98
+    ],
+    "node0_free_mb": 22125,
+    "gpu_clocks": {
+      "sm_mhz": 285,
+      "mem_mhz": 5001
+    }
+  },
+  "wall_s": 265.1
+}

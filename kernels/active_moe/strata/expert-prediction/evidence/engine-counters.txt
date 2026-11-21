@@ -1,0 +1,15 @@
+== phase-base/engine-base.log
+strata-q36: hybrid experts: 25 of 256 per layer in VRAM (1.83 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.8 s
+strata-q36: hybrid experts: 426663 of 946328 batch entries on the GPU (45.1%), 519665 on the CPU pool in 27016 ms, 14315 slot replacements
+strata-q36 CPU PHASE: 53705 layer calls; per call (ms): route wait 0.2404, jobs+quant 0.0065, pool total 0.4996 (gate/up 0.2983, act quant 0.0055, down 0.1954), enqueue H2D+merge 0.0168; GPU span after shared expert to merge done 0.4357 (53664 spans)
+== phase-pf/engine-pf.log
+strata-q36: STRATA_Q36_PREFETCH: 6 threads, top-5 predicted misses per layer, prefetch instructions
+strata-q36: hybrid experts: 25 of 256 per layer in VRAM (1.83 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 14.8 s
+strata-q36: hybrid experts: 426663 of 946328 batch entries on the GPU (45.1%), 519665 on the CPU pool in 22974 ms, 14315 slot replacements
+strata-q36 PREFETCH: 52080 layer calls, 0 without a list in time, missed entries 431262, covered by the prefetch list 253494 (58.8%), chunks done in the window 80.9%
+strata-q36 CPU PHASE: 53705 layer calls; per call (ms): route wait 0.2046, jobs+quant 0.0072, pool total 0.4234 (gate/up 0.2353, act quant 0.0060, down 0.1819), enqueue H2D+merge 0.0214; GPU span after shared expert to merge done 0.3649 (53664 spans)
+== pairs/chat-21/engine-B.log
+strata-q36: STRATA_Q36_PREFETCH: 6 threads, top-5 predicted misses per layer, prefetch instructions
+strata-q36: hybrid experts: 25 of 256 per layer in VRAM (1.83 GiB), all 18.75 GiB in pinned host memory, the rest of a batch of <= 128 rows on 12 CPU threads, bigger prompt chunks streamed (1.10 GiB staging); 17.1 s
+strata-q36: hybrid experts: 426663 of 946328 batch entries on the GPU (45.1%), 519665 on the CPU pool in 23504 ms, 14315 slot replacements
+strata-q36 PREFETCH: 52080 layer calls, 0 without a list in time, missed entries 431262, covered by the prefetch list 253494 (58.8%), chunks done in the window 66.3%

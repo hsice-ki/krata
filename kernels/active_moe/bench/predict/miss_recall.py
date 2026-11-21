@@ -72,7 +72,6 @@ def main():
             for mode in ("oracle", "capped", "static"):
                 slot = slot_sets(ids, mode)
                 miss = sel & ~slot
-                hit_rate = (sel & slot).sum() / sel.sum()
                 for name, sc in (("P1", sc1), ("P2", prev + 1e-3 * sc1)):
                     masked = np.where(slot, -np.inf, sc)
                     order = np.argsort(-masked, axis=1)
