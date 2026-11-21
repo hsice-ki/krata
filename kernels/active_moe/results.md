@@ -103,48 +103,45 @@ directly comparable; see the note on each.
 | 2026-11-20 | paired B decode 256 tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84 check) | 58ee322+cpu-path+fast-load+layer-major | layer-major decode 256 (node 0) | 32.49 |  | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; decode path unchanged, +0.42% inside drift |
 | 2026-11-20 | paired A 3,750 prompt tokens, context 4096 (issue #84 near-limit check) | 58ee322+cpu-path+fast-load+layer-major | chunked 3750 prompt (node 0) |  | 142.8 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1; A1 142.80, A2 142.60, drift 0.14%; B ran the chunked path (layer-major buffers did not fit) |
 | 2026-11-20 | paired B 3,750 prompt tokens: layer-major requested, FELL BACK to chunked (buffers did not fit, 28 MiB free) (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 3750 prompt (node 0) |  | 142.6 | fallback, not a layer-major result: chunked vs chunked; drift of A 0.14% |
-| 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.25 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 1 of 4) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.25 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots v1.70 (node 0) | 38.96 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.13 (-0.4%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.21 (+0.2%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 1 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.13 (-0.4%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 2 of 4) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.21 (+0.2%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots v2.10 (node 0) | 41.28 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.1 (-0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.21 (+0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 2 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.1 (-0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots auto (node 0) | 43.21 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.11 (-0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.13 (+0.1%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 3 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.11 (+0.0%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 3 of 4) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.13 (+0.1%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots v2.42 (node 0) | 43.26 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.22 (+0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.21 (-0.0%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 4 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.22 (+0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots v3.20 (node 0) | 44.68 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.18 (-0.1%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.13 (-0.2%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 5 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.18 (-0.1%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots v2.80 (node 0) | 45.48 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.06 (-0.2%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 6 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.06 (-0.4%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) warm (node 0) | 33.25 |  | protocol: runs=1 warmup=on decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots auto warm (node 0) | 51.08 |  | protocol: runs=1 warmup=on decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) warm (node 0) | 32.96 (-0.9%) |  | protocol: runs=1 warmup=on decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.24 (+0.5%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 4 of 4) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.24 (+0.5%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots v2.90 (node 0) | 45.42 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.28 (+0.1%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | 58ee322+combined | alloff (node 0) | 32.35 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 7 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.28 (+0.1%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 1 of 6) | 58ee322+combined | alloff (node 0) | 32.35 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | 58ee322+combined | freepacked-auto (node 0) | 49.23 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | 58ee322+combined | alloff (node 0) | 32.44 (+0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | 58ee322+combined | alloff (node 0) |  | 145.4 | protocol: runs=1 warmup=off prefill-only prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 1 of 6) | 58ee322+combined | alloff (node 0) | 32.44 (+0.3%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 2 of 6) | 58ee322+combined | alloff (node 0) |  | 145.4 | protocol: runs=1 warmup=off prefill-only prefill-tokens=2397; paired A-B-A, reliable |
 | 2026-11-20 | paired B | 58ee322+combined | layer-major (node 0) |  | 757.1 | protocol: runs=1 warmup=off prefill-only prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | 58ee322+combined | alloff (node 0) |  | 145.2 (-0.1%) | protocol: runs=1 warmup=off prefill-only prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | 58ee322+combined | alloff (node 0) | 32.51 | 145.2 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired B | 58ee322+combined | combined-max-slots (node 0) | 50.24 | 720.6 | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | 58ee322+combined | alloff (node 0) | 32.46 (-0.2%) | 145.4 (+0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | 58ee322+combined | alloff (node 0) | 32.38 (-0.2%) | 145.2 (-0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired B | 58ee322+combined | combined-max-slots (node 0) | 50.35 (+0.2%) | 718.7 (-0.3%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | 58ee322+combined | alloff (node 0) | 32.27 (-0.3%) | 145.2 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired A1 | 58ee322+combined | alloff (node 0) | 32.42 (+0.5%) | 145.3 (+0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, UNRELIABLE |
-| 2026-11-20 | paired B | 58ee322+combined | combined-max-slots (node 0) | 50.05 (-0.6%) | 718.3 (-0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, UNRELIABLE |
-| 2026-11-20 | paired A2 | 58ee322+combined | alloff (node 0) | 33.68 (+3.9%) | 145.3 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, UNRELIABLE |
-| 2026-11-20 | paired A1 | 58ee322+combined | alloff (node 0) | 32.5 (-3.5%) | 145.5 (+0.1%) | **REGRESSION** protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired B | 58ee322+combined | combined-max-slots (node 0) | 50.35 (+0.6%) | 720.4 (+0.3%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired A2 | 58ee322+combined | alloff (node 0) | 32.51 (+0.0%) | 145.2 (-0.2%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 2 of 6) | 58ee322+combined | alloff (node 0) |  | 145.2 (-0.1%) | protocol: runs=1 warmup=off prefill-only prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 3 of 6) | 58ee322+combined | alloff (node 0) | 32.51 | 145.2 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired B (run 1 of 4) | 58ee322+combined | combined-max-slots (node 0) | 50.24 | 720.6 | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 3 of 6) | 58ee322+combined | alloff (node 0) | 32.46 (-0.2%) | 145.4 (+0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 4 of 6) | 58ee322+combined | alloff (node 0) | 32.38 (-0.2%) | 145.2 (-0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired B (run 2 of 4) | 58ee322+combined | combined-max-slots (node 0) | 50.35 (+0.2%) | 718.7 (-0.3%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 4 of 6) | 58ee322+combined | alloff (node 0) | 32.27 (-0.3%) | 145.2 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A1 (run 5 of 6) | 58ee322+combined | alloff (node 0) | 32.42 (+0.5%) | 145.3 (+0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, UNRELIABLE |
+| 2026-11-20 | paired B (run 3 of 4) | 58ee322+combined | combined-max-slots (node 0) | 50.05 (-0.6%) | 718.3 (-0.1%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, UNRELIABLE |
+| 2026-11-20 | paired A2 (run 5 of 6) | 58ee322+combined | alloff (node 0) | 33.68 (+3.9%) | 145.3 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, UNRELIABLE |
+| 2026-11-20 | paired A1 (run 6 of 6) | 58ee322+combined | alloff (node 0) | 32.5 (-3.5%) | 145.5 (+0.1%) | **REGRESSION** protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired B (run 4 of 4) | 58ee322+combined | combined-max-slots (node 0) | 50.35 (+0.6%) | 720.4 (+0.3%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
+| 2026-11-20 | paired A2 (run 6 of 6) | 58ee322+combined | alloff (node 0) | 32.51 (+0.0%) | 145.2 (-0.2%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
 | 2026-11-20 | paired A1 | 58ee322+combined | alloff-mtp0 (node 0) | 28.33 | 148.9 | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
 | 2026-11-20 | paired B | 58ee322+combined | combined-max-slots-mtp0 (node 0) | 43 | 824.6 | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
 | 2026-11-20 | paired A2 | 58ee322+combined | alloff-mtp0 (node 0) | 28.23 (-0.4%) | 148.9 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
