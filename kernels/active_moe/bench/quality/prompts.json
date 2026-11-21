@@ -1,0 +1,42 @@
+[
+ {
+  "id": 0,
+  "kind": "code",
+  "prompt": "Write a Python function that returns the n-th Fibonacci number using iteration, with a docstring and two example calls."
+ },
+ {
+  "id": 1,
+  "kind": "prose",
+  "prompt": "Write a short, vivid paragraph about a lighthouse keeper watching a storm roll in at dusk."
+ },
+ {
+  "id": 2,
+  "kind": "list",
+  "prompt": "List ten practical tips for keeping a small vegetable garden healthy, as a numbered list with one sentence each."
+ },
+ {
+  "id": 3,
+  "kind": "math",
+  "prompt": "A train leaves at 9:15 and travels 180 km at 72 km/h, then stops for 25 minutes, then travels 90 km at 60 km/h. At what time does it arrive? Solve step by step."
+ },
+ {
+  "id": 4,
+  "kind": "qa",
+  "prompt": "What causes the seasons on Earth? Answer in three sentences."
+ },
+ {
+  "id": 5,
+  "kind": "summary",
+  "prompt": "Summarize the following paragraph in two sentences.\n\nThe city council voted on Tuesday to replace the aging downtown bus fleet with 40 electric buses over the next three years. The plan costs 52 million dollars, of which 30 million comes from a federal grant. Supporters say the buses will cut fuel costs and noise, while critics worry that the charging depots will take space from a planned park and that the grant may not be renewed if the schedule slips."
+ },
+ {
+  "id": 6,
+  "kind": "translation",
+  "prompt": "Translate into French and then into German: 'The library opens at eight in the morning, and it is closed on Sundays.'"
+ },
+ {
+  "id": 7,
+  "kind": "chat",
+  "prompt": "Hi! I just moved to a new city and I feel a bit lonely. Any advice on how to meet people?"
+ }
+]
