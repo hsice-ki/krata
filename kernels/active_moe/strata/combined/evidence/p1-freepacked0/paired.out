@@ -1,0 +1,10 @@
+{"engine": "alloff", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 32.51, "decode_tok_s_min": 32.51, "decode_tok_s_max": 32.51, "decode_runs_tok_s": [32.51], "decode_ttft_s": 0.749, "decode_ttft_s_min": 0.749, "decode_ttft_s_max": 0.749, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "freepacked0", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 33.12, "decode_tok_s_min": 33.12, "decode_tok_s_max": 33.12, "decode_runs_tok_s": [33.12], "decode_ttft_s": 0.773, "decode_ttft_s_min": 0.773, "decode_ttft_s_max": 0.773, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "alloff", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 32.46, "decode_tok_s_min": 32.46, "decode_tok_s_max": 32.46, "decode_runs_tok_s": [32.46], "decode_ttft_s": 0.746, "decode_ttft_s_min": 0.746, "decode_ttft_s_max": 0.746, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+protocol: runs=1 warmup=off decode-only
+A = alloff, B = freepacked0, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+decode_tok_s       32.51     33.12     32.46   0.15%         +1.95%
+verdict: RELIABLE
+wall: 325.2 s, report: /home/runner/krata-work/combined/out/p1-freepacked0/report.json
+exit 0

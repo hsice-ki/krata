@@ -1,0 +1,31 @@
+cfg S --native /home/runner/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0 --pool-workers 11 --mtp 1
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+ready: http://127.0.0.1:8240/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 4096 tokens)
+       open http://127.0.0.1:8240/ in a browser to chat; close this window to stop the model
+[strata] answering: 8 of max 256 tokens, 32.0 tok/s, 1 s
+[strata] answering: 60 of max 256 tokens, 50.7 tok/s, 2 s
+[strata] answering: 106 of max 256 tokens, 47.9 tok/s, 3 s
+[strata] answering: 153 of max 256 tokens, 47.4 tok/s, 4 s
+[strata] answering: 197 of max 256 tokens, 46.2 tok/s, 5 s
+[strata] answering: 240 of max 256 tokens, 45.6 tok/s, 6 s
+[strata] done: 256 tokens in 7 s (44.9 tok/s) (length, cancel=False)
+decode 44.74
+[strata] reading the prompt: 512 of 1,252 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,252 tokens, 7 s so far
+[strata] reading the prompt: 1,252 of 1,252 tokens, 10 s so far
+[strata] done: 1 tokens in 10 s (no speed) (length, cancel=False)
+{"repeats": 23, "prompt_tokens": 1252, "tok_s": 125.0, "ttft_s": 10.02, "layer_major": false, "free_mib_at_fallback": null}
+[strata] reading the prompt: 512 of 2,864 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,864 tokens, 7 s so far
+[strata] reading the prompt: 1,536 of 2,864 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,864 tokens, 13 s so far
+[strata] reading the prompt: 2,560 of 2,864 tokens, 16 s so far
+[strata] reading the prompt: 2,864 of 2,864 tokens, 20 s so far
+[strata] done: 1 tokens in 20 s (no speed) (length, cancel=False)
+{"repeats": 54, "prompt_tokens": 2864, "tok_s": 145.0, "ttft_s": 19.76, "layer_major": false, "free_mib_at_fallback": null}
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped
+exit 0
