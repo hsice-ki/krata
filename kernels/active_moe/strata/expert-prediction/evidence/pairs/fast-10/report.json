@@ -1,0 +1,126 @@
+{
+  "reliable": true,
+  "reasons": [],
+  "metrics": {
+    "decode_tok_s": {
+      "a1": 46.31,
+      "b": 49.88,
+      "a2": 46.36,
+      "mean_a": 46.335,
+      "drift": 0.0010796804145972178,
+      "diff_pct": 7.650803927916265
+    },
+    "prefill_tok_s": null
+  },
+  "protocol": "runs=1 warmup=off decode-only",
+  "label_a": "slots25 node 0 fast p10 prefetch off",
+  "label_b": "slots25 node 0 fast p10 prefetch on",
+  "runs": [
+    {
+      "name": "A1",
+      "label": "slots25 node 0 fast p10 prefetch off",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "B",
+      "label": "slots25 node 0 fast p10 prefetch on",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "A2",
+      "label": "slots25 node 0 fast p10 prefetch off",
+      "exit": 0,
+      "ok": true
+    }
+  ],
+  "gate_before": {
+    "valid": true,
+    "reasons": [],
+    "foreign_total_cores": 0.195,
+    "foreign_busy": [
+      {
+        "pid": 391731,
+        "cores": 0.095,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": []
+    },
+    "uptime": "00:58:14 up 1 day,  6:26,  7 users,  load average: 9.99, 11.93, 11.26",
+    "loadavg": [
+      9.99,
+      11.93,
+      11.26
+    ],
+    "node0_free_mb": 22479,
+    "gpu_clocks": {
+      "sm_mhz": 210,
+      "mem_mhz": 405
+    }
+  },
+  "gate_after": {
+    "valid": true,
+    "reasons": [],
+    "foreign_total_cores": 1.12,
+    "foreign_busy": [
+      {
+        "pid": 749803,
+        "cores": 0.99,
+        "cmd": "/opt/sglang/bin/python /opt/sglang/bin/hf download unsloth/Qwen3.5-2B-MTP-GGUF mmproj-BF16.gguf --local-dir /models/gguf"
+      },
+      {
+        "pid": 391731,
+        "cores": 0.075,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": []
+    },
+    "uptime": "01:00:03 up 1 day,  6:28,  9 users,  load average: 8.06, 10.53, 10.82",
+    "loadavg": [
+      8.06,
+      10.53,
+      10.82
+    ],
+    "node0_free_mb": 21766,
+    "gpu_clocks": {
+      "sm_mhz": 292,
+      "mem_mhz": 5001
+    }
+  },
+  "wall_s": 111.3
+}

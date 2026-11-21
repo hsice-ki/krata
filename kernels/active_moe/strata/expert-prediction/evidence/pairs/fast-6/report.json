@@ -1,0 +1,155 @@
+{
+  "reliable": false,
+  "reasons": [
+    "host gate before A1 invalid: foreign GPU compute process: 722482 sglang::scheduler",
+    "host gate after A2 invalid: foreign GPU compute process: 721279 python3, 722482 sglang::scheduler"
+  ],
+  "metrics": {
+    "decode_tok_s": {
+      "a1": 46.19,
+      "b": 49.65,
+      "a2": 46.55,
+      "mean_a": 46.37,
+      "drift": 0.007793894782420425,
+      "diff_pct": 7.073538926029764
+    },
+    "prefill_tok_s": null
+  },
+  "protocol": "runs=1 warmup=off decode-only",
+  "label_a": "slots25 node 0 fast p6 prefetch off",
+  "label_b": "slots25 node 0 fast p6 prefetch on",
+  "runs": [
+    {
+      "name": "A1",
+      "label": "slots25 node 0 fast p6 prefetch off",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "B",
+      "label": "slots25 node 0 fast p6 prefetch on",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "A2",
+      "label": "slots25 node 0 fast p6 prefetch off",
+      "exit": 0,
+      "ok": true
+    }
+  ],
+  "gate_before": {
+    "valid": false,
+    "reasons": [
+      "foreign GPU compute process: 722482 sglang::scheduler"
+    ],
+    "foreign_total_cores": 1.165,
+    "foreign_busy": [
+      {
+        "pid": 723705,
+        "cores": 1.0,
+        "cmd": "/usr/libexec/gcc/x86_64-linux-gnu/13/cc1plus -quiet -I /opt/sglang/lib/python3.12/site-packages/tvm_ffi/include -I /sgl-"
+      },
+      {
+        "pid": 391731,
+        "cores": 0.055,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": [
+        {
+          "pid": "722482",
+          "name": "sglang::scheduler",
+          "mib": "10924"
+        }
+      ]
+    },
+    "uptime": "00:30:12 up 1 day,  5:58,  8 users,  load average: 9.15, 8.49, 8.07",
+    "loadavg": [
+      9.15,
+      8.49,
+      8.07
+    ],
+    "node0_free_mb": 22167,
+    "gpu_clocks": {
+      "sm_mhz": 210,
+      "mem_mhz": 405
+    }
+  },
+  "gate_after": {
+    "valid": false,
+    "reasons": [
+      "foreign GPU compute process: 721279 python3, 722482 sglang::scheduler"
+    ],
+    "foreign_total_cores": 1.13,
+    "foreign_busy": [
+      {
+        "pid": 722482,
+        "cores": 1.025,
+        "cmd": "sglang::scheduler"
+      },
+      {
+        "pid": 391731,
+        "cores": 0.055,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=/home/runner/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": [
+        {
+          "pid": "721279",
+          "name": "python3",
+          "mib": "122"
+        },
+        {
+          "pid": "722482",
+          "name": "sglang::scheduler",
+          "mib": "11120"
+        }
+      ]
+    },
+    "uptime": "00:32:04 up 1 day,  6:00,  8 users,  load average: 8.99, 8.64, 8.17",
+    "loadavg": [
+      8.99,
+      8.64,
+      8.17
+    ],
+    "node0_free_mb": 22507,
+    "gpu_clocks": {
+      "sm_mhz": 337,
+      "mem_mhz": 5001
+    }
+  },
+  "wall_s": 113.9
+}
