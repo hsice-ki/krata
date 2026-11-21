@@ -20,6 +20,8 @@
 # Everything it starts runs under kernels/active_moe/bench/managed.py: stopping it leaves no process behind.
 #
 # Settings (environment): KRATA_PORT (8080), KRATA_EXPERT_VRAM (3.0), KRATA_MTP (1, 0 turns drafting off),
+# KRATA_LAYER_MAJOR (1; 0 uses the chunked prompt path: short messages answer in about 0.4 s instead of 3.4 s,
+# prompts over about 500 tokens take about 2x longer, see kernels/active_moe/serve_chat.md),
 # KRATA_SERVE_DIR (~/krata-serve: logs, config, pid), COMBINED, KRATA_ENGINE, KRATA_PY, KRATA_LAUNCH_RECORD.
 set -eu
 
@@ -33,6 +35,7 @@ PY=${KRATA_PY:-$HOME/krata-work/strata-prototype/venv-strata/bin/python}
 RECORD=${KRATA_LAUNCH_RECORD:-$HOME/.local/state/strata/launch/q36-3050.json}
 EXPERT_VRAM=${KRATA_EXPERT_VRAM:-3.0}
 MTP=${KRATA_MTP:-1}
+LAYER_MAJOR=${KRATA_LAYER_MAJOR:-1}
 MANAGED=$ROOT/kernels/active_moe/bench/managed.py
 PIDFILE=$STATE/managed.pid
 URL=http://127.0.0.1:$PORT
@@ -62,7 +65,7 @@ PYCFG
 #!/bin/sh
 cd "$FRONT" || exit 1
 exec numactl --cpunodebind=0 --membind=0 env CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 \\
-  STRATA_NUMA_POOL=0 STRATA_Q36_FREE_PACKED=1 STRATA_Q36_LAYER_MAJOR=1 \\
+  STRATA_NUMA_POOL=0 STRATA_Q36_FREE_PACKED=1 STRATA_Q36_LAYER_MAJOR=$LAYER_MAJOR \\
   "$PY" serve/server.py --engine strata --config "$STATE/cfg.json" --port $PORT
 EOF
   : > "$STATE/timeline.txt"
