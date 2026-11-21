@@ -1,0 +1,23 @@
+{
+ "engine": "B g25-2",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "runs": 1,
+ "protocol": "runs=1 warmup=off decode-only",
+ "decode_tokens": 256,
+ "decode_tok_s": 50.72,
+ "decode_tok_s_min": 50.72,
+ "decode_tok_s_max": 50.72,
+ "decode_runs_tok_s": [
+  50.72
+ ],
+ "decode_ttft_s": 0.594,
+ "decode_ttft_s_min": 0.594,
+ "decode_ttft_s_max": 0.594,
+ "prefill_prompt_tokens": null,
+ "prefill_tok_s": null,
+ "prefill_tok_s_min": null,
+ "prefill_tok_s_max": null,
+ "prefill_runs_tok_s": null,
+ "greedy_md5": "a804607b874379abdf24756a4e75a0cb",
+ "greedy_chars": 1454
+}

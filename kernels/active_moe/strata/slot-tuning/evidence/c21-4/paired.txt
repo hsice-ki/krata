@@ -1,0 +1,6 @@
+protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1
+A = A c21-4, B = B c21-4, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+decode_tok_s       39.47     45.18     41.01   3.90%        +12.28%
+verdict: UNRELIABLE: decode_tok_s drift 3.90% is above 2%
+wall: 261.2 s, report: ~/krata-work/slot-tuning/out/c21-4/report.json

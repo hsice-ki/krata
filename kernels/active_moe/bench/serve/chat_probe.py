@@ -6,7 +6,9 @@ import sys
 import time
 import urllib.request
 
-URL = "http://127.0.0.1:8080"
+URL = os.environ.get("PROBE_URL", "http://127.0.0.1:8080")
+OUT = os.environ.get("PROBE_OUT")   # a JSON file with one row per turn (slot_session.py)
+ROWS = []
 TURNS = [
     "hi",
     "What is the difference between a process and a thread?",
@@ -59,6 +61,9 @@ for rnd in range(1, int(sys.argv[1] if len(sys.argv) > 1 else 2) + 1):
         messages.append({"role": "user", "content": q})
         reply, p, n, ttft, tps = turn(m, messages)
         messages.append({"role": "assistant", "content": reply})
+        ROWS.append({"round": rnd, "turn": q[:24], "prompt_tokens": p, "reply_tokens": n, "first_token_s": ttft, "tok_s": tps})
         print(f"prompt {p:4d} tok | reply {n:3d} tok | first token {ttft:5.2f} s | {tps:5.1f} tok/s | {q[:44]!r}")
         if rnd == 1 and q.startswith("Write a haiku"):
             print("   sample reply:", reply.replace("\n", " / ")[:120])
+if OUT:
+    json.dump(ROWS, open(OUT, "w"), indent=1)

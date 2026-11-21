@@ -1,0 +1,50 @@
+{
+ "exe": "~/krata-work/slot-tuning/Strata/build/strata",
+ "args": [
+  "--native",
+  "~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
+  "--max-context",
+  "4096",
+  "--prefill",
+  "auto",
+  "--kv",
+  "q4_0",
+  "--pool-workers",
+  "11",
+  "--mtp",
+  "1",
+  "--expert-vram",
+  "4.0",
+  "--expert-slots",
+  "25"
+ ],
+ "cwd": "~/.local/share/strata/terminal/0.1.59.1",
+ "tokenizer": "~/.local/share/strata/Strata-data/packs/qwen36-ud-q4_k_xl/tokenizer",
+ "model_name": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "arch": "qwen35moe",
+ "log": "~/krata-work/slot-tuning/out/c25-3/engine-B.log",
+ "lib_dirs": [],
+ "port": 8230,
+ "gpu": 0,
+ "gpus_asked": true,
+ "args_written": [
+  "--native",
+  "~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
+  "--max-context",
+  "4096",
+  "--prefill",
+  "auto"
+ ],
+ "host": "127.0.0.1",
+ "drafting": "mtp",
+ "open_browser": false,
+ "mtp": true,
+ "args_derived": [
+  "--native",
+  "~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
+  "--max-context",
+  "4096",
+  "--prefill",
+  "auto"
+ ]
+}
