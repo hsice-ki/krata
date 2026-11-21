@@ -50,3 +50,15 @@ on all 40 layers is 75 MiB); `X = 0` is no slots; with no `--expert-vram` the en
   with `--bench-script bench/bench_greedy.py` for the decode text md5.
 
 Evidence of every run (paired reports and run JSON, sweep JSON, engine placement lines): [`evidence/`](evidence/).
+
+## Start a server with the best setting
+
+Run from `kernels/active_moe` on the GPU host (GPU 0, node 0). `serve.sh` writes the front-end config (the launch record's model arguments plus
+`--kv q4_0 --pool-workers 11`, and the MTP flags because `--mtp 1` is given) and then runs the front end under
+`numactl --cpunodebind=0 --membind=0` with `STRATA_NUMA_POOL=0`; the engine inherits that placement. The environment variables reach the engine.
+
+    export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0
+    env STRATA_Q36_FREE_PACKED=1 STRATA_Q36_LAYER_MAJOR=1         sh strata/combined/run/serve.sh ~/krata-work/combined/out/best best         ~/krata-work/combined/Strata/build/strata 8230 --mtp 1 --expert-vram 3.0
+
+The server answers on `http://127.0.0.1:8230/v1` when `http://127.0.0.1:8230/v1/models` responds (about 25 s). To run it for a benchmark, put the same
+`env ... sh ...` line after `bench/managed.py --gpu 0 --server "..." --ready-url http://127.0.0.1:8230/v1/models -- <bench command>`, so the GPU lock and the teardown are handled.
