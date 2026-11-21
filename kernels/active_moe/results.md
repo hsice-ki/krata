@@ -156,6 +156,24 @@ directly comparable; see the note on each.
 | 2026-11-20 | FREE_PACKED + LAYER_MAJOR, 21 slots per layer (1.54 (engine maximum) GiB), --mtp 1 (issue #94/#95) | 58ee322+combined | slots+layer-major (node 0) | 51.82 (+3.2%) | 746.7 (-0.1%) | single session sweep (bench/../strata/combined/run/sweep.py), not paired: decode is the second request (cold first request 45.04), prefill 2865 tokens on the layer-major path=True; layer-major took the 3,95x token prompt too |
 | 2026-11-20 | cap 128 + round robin, 25 slots, bench_greedy protocol (issue #99) | 58ee322+combined+slot-tuning | slot-tuning bench decode warm (node 0) | 51.4 |  | paired A-B-A with bench_greedy.py, 21 slots stock policy as A (50.2 to 50.4): B 50.72 (+0.8%) and 52.13 (+4.5%) reliable; first pair unreliable (A drift 3.4%). The warm same-prompt bench has little left to gain |
 | 2026-11-20 | cap 128 + round robin, 21 slots, bench_server cold request (issue #99) | 58ee322+combined+slot-tuning | slot-tuning bench decode cold (node 0) | 45.99 |  | paired A-B-A, 1 run no warm-up: A 45.08/44.95, B 45.99 (+2.17%), reliable (drift 0.29%) |
+| 2026-11-21 | paired A1 | ce0d6ba | slots25 node 0 fast p3 prefetch off (node 0) | 46.22 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired B | ce0d6ba | slots25 node 0 fast p3 prefetch on (node 0) | 49.96 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired A2 | ce0d6ba | slots25 node 0 fast p3 prefetch off (node 0) | 46.54 (+0.7%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired A1 | ce0d6ba | slots25 node 0 fast p4 prefetch off (node 0) | 46.57 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired B | ce0d6ba | slots25 node 0 fast p4 prefetch on (node 0) | 49.85 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired A2 | ce0d6ba | slots25 node 0 fast p4 prefetch off (node 0) | 46.22 (-0.8%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired A1 | ce0d6ba | slots25 node 0 fast p10 prefetch off (node 0) | 46.31 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired B | ce0d6ba | slots25 node 0 fast p10 prefetch on (node 0) | 49.88 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired A2 | ce0d6ba | slots25 node 0 fast p10 prefetch off (node 0) | 46.36 (+0.1%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
+| 2026-11-21 | paired A1 | ce0d6ba | slots25 node 0 chat p21 prefetch off (node 0) | 45.51 |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired B | ce0d6ba | slots25 node 0 chat p21 prefetch on (node 0) | 49.03 |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired A2 | ce0d6ba | slots25 node 0 chat p21 prefetch off (node 0) | 45.53 (+0.0%) |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired A1 | ce0d6ba | slots25 node 0 chat p22 prefetch off (node 0) | 46.49 |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired B | ce0d6ba | slots25 node 0 chat p22 prefetch on (node 0) | 49.14 |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired A2 | ce0d6ba | slots25 node 0 chat p22 prefetch off (node 0) | 47.03 (+1.2%) |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired A1 | ce0d6ba | slots25 node 0 chat p23 prefetch off (node 0) | 45.46 |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired B | ce0d6ba | slots25 node 0 chat p23 prefetch on (node 0) | 49.49 |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
+| 2026-11-21 | paired A2 | ce0d6ba | slots25 node 0 chat p23 prefetch off (node 0) | 45.32 (-0.3%) |  | protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1; paired A-B-A, reliable |
 
 ### MoE block only (the fused kernel, 40 layers, router included)
 

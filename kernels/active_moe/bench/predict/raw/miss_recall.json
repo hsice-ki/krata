@@ -1,0 +1,218 @@
+[
+ {
+  "slots": "capped",
+  "predictor": "P1",
+  "K": 3,
+  "miss_recall_pct": 54.95396516330253,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 2.2893148935233105
+ },
+ {
+  "slots": "capped",
+  "predictor": "P1",
+  "K": 5,
+  "miss_recall_pct": 74.99185029206791,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 3.1240686501207544
+ },
+ {
+  "slots": "capped",
+  "predictor": "P1",
+  "K": 8,
+  "miss_recall_pct": 88.30750389864407,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 3.6787824733716517
+ },
+ {
+  "slots": "capped",
+  "predictor": "P1",
+  "K": 12,
+  "miss_recall_pct": 93.7185575457485,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 3.9042003420760936
+ },
+ {
+  "slots": "capped",
+  "predictor": "P2",
+  "K": 3,
+  "miss_recall_pct": 29.1971876899763,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 1.21631908505656
+ },
+ {
+  "slots": "capped",
+  "predictor": "P2",
+  "K": 5,
+  "miss_recall_pct": 43.90181584303222,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 1.8288958870121195
+ },
+ {
+  "slots": "capped",
+  "predictor": "P2",
+  "K": 8,
+  "miss_recall_pct": 68.61595933075479,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 2.8584568404207684
+ },
+ {
+  "slots": "capped",
+  "predictor": "P2",
+  "K": 12,
+  "miss_recall_pct": 89.05674839869252,
+  "misses_per_token_layer": 4.1658775426310495,
+  "slot_hit_rate_pct": 47.92653071711188,
+  "covered_per_token_layer": 3.7099950817385685
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P1",
+  "K": 3,
+  "miss_recall_pct": 61.53614412108488,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 1.9342347699061126
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P1",
+  "K": 5,
+  "miss_recall_pct": 78.43835350908638,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 2.4655134444713602
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P1",
+  "K": 8,
+  "miss_recall_pct": 88.55826369030034,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 2.7836075080564058
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P1",
+  "K": 12,
+  "miss_recall_pct": 93.32547866570293,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 2.933452986559199
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P2",
+  "K": 3,
+  "miss_recall_pct": 34.51997977559316,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 1.0850492193177563
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P2",
+  "K": 5,
+  "miss_recall_pct": 55.98856129968671,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 1.759860380100861
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P2",
+  "K": 8,
+  "miss_recall_pct": 78.68053260718527,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 2.4731257386568006
+ },
+ {
+  "slots": "oracle",
+  "predictor": "P2",
+  "K": 12,
+  "miss_recall_pct": 90.75994493169591,
+  "misses_per_token_layer": 3.1432498697027755,
+  "slot_hit_rate_pct": 60.709376628715304,
+  "covered_per_token_layer": 2.852811850807843
+ },
+ {
+  "slots": "static",
+  "predictor": "P1",
+  "K": 3,
+  "miss_recall_pct": 60.172488055051936,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 1.9843643330617278
+ },
+ {
+  "slots": "static",
+  "predictor": "P1",
+  "K": 5,
+  "miss_recall_pct": 77.63643061690802,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 2.5602890763211406
+ },
+ {
+  "slots": "static",
+  "predictor": "P1",
+  "K": 8,
+  "miss_recall_pct": 88.2293430028147,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 2.9096214406835648
+ },
+ {
+  "slots": "static",
+  "predictor": "P1",
+  "K": 12,
+  "miss_recall_pct": 93.13753969128445,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 3.071483626593847
+ },
+ {
+  "slots": "static",
+  "predictor": "P2",
+  "K": 3,
+  "miss_recall_pct": 30.773168969957606,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 1.0148355318696
+ },
+ {
+  "slots": "static",
+  "predictor": "P2",
+  "K": 5,
+  "miss_recall_pct": 49.2706152608189,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 1.6248430927789645
+ },
+ {
+  "slots": "static",
+  "predictor": "P2",
+  "K": 8,
+  "miss_recall_pct": 74.04265122755001,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 2.4417736572045188
+ },
+ {
+  "slots": "static",
+  "predictor": "P2",
+  "K": 12,
+  "miss_recall_pct": 89.60152343302204,
+  "misses_per_token_layer": 3.297793388975754,
+  "slot_hit_rate_pct": 58.77758263780308,
+  "covered_per_token_layer": 2.9548731161957615
+ }
+]

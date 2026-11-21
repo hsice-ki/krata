@@ -1,0 +1,301 @@
+diff --git a/engine/src/qwen35/q36_engine.cu b/engine/src/qwen35/q36_engine.cu
+index b8fcb2c..2df3834 100644
+--- a/engine/src/qwen35/q36_engine.cu
++++ b/engine/src/qwen35/q36_engine.cu
+@@ -29,6 +29,7 @@
+ #include "strata/prefill/fused_tile_rule.hpp"
+ #include "strata/prefill/own_only_switches.hpp"
+ #include "q36_active_moe.hpp"
++#include "q36_prefetch.hpp"
+ #include "strata/prefill/moe_fused_q36.hpp"
+ #include "strata/prefill/mmq_ids_margin.hpp"
+ #include "strata/prefill/moe_mmq.hpp"
+@@ -1316,6 +1317,14 @@ struct Engine {
+     int32_t *h_ids = nullptr, *h_miss = nullptr, *d_miss = nullptr, *h_cnt = nullptr;
+     uint8_t* acts = nullptr;   // per token: its quantized activation (kNativeActBytes)
+     cudaEvent_t ev_route = nullptr;
++    // STRATA_Q36_PREFETCH=1 (#69): the next layers' predicted missed experts are read into L3 during the GPU's attention
++    std::unique_ptr<q36pf::Prefetcher> pf;
++    cudaStream_t pst = nullptr;
++    cudaEvent_t ev_pf_x = nullptr, ev_pf_done = nullptr;
++    float *pf_xp = nullptr, *pf_hp = nullptr, *pf_logd = nullptr, *pf_logh[2] = {nullptr, nullptr};
++    uint64_t pf_gen = 0, pf_armed_li = ~0ull;
++    int pf_par = 0;
++    long long pf_calls = 0, pf_nolist = 0, pf_miss = 0, pf_cov = 0, pf_chunks = 0, pf_chunks_done = 0;
+     uint8_t* stage[2] = {};
+     cudaStream_t cst = nullptr;
+     cudaEvent_t ev_copy[2] = {}, ev_used[2] = {};
+@@ -2065,6 +2074,24 @@ struct Engine {
+         const int HK = (int) g.ssm_k_heads, HV = (int) g.ssm_v_heads, D = (int) g.ssm_state_size;
+         const int C = (int) g.ssm_conv_channels;
+         const int H = (int) g.n_head, HKV = (int) g.n_head_kv, HD = (int) g.head_dim;
++        if (pf && !graph_mode && T <= kGemmT && li < m->layers.size() && lhy(li)) {
++            // the layer's router on its own normed input (the residual before attention), on a second stream: the logits
++            // reach the prefetch threads while this stream runs the attention
++            CK(cudaStreamWaitEvent(st, ev_pf_done, 0));
++            CK(cudaMemcpyAsync(pf_xp, x, (size_t) T * N * 4, cudaMemcpyDeviceToDevice, st));
++            CK(cudaEventRecord(ev_pf_x, st));
++            CK(cudaStreamWaitEvent(pst, ev_pf_x, 0));
++            k_rms<<<T, kThreads, 0, pst>>>(pf_xp, L.post_norm, pf_hp, N, m->eps);
++            k_gemv_f32<<<dim3(rows8((int) g.n_expert), T), kThreads, 0, pst>>>(L.router, pf_hp, pf_logd, N, (int) g.n_expert);
++            pf_par ^= 1;
++            CK(cudaMemcpyAsync(pf_logh[pf_par], pf_logd, (size_t) T * g.n_expert * 4, cudaMemcpyDeviceToHost, pst));
++            CK(cudaEventRecord(ev_pf_done, pst));
++            q36pf::Req rq;
++            rq.ev = ev_pf_done; rq.logits = pf_logh[pf_par]; rq.T = T; rq.slot_of = hy[li].slot_of.data();
++            rq.blobs = L.hblobs; rq.stride = L.stride;
++            pf_gen = pf->arm(rq);
++            pf_armed_li = li;
++        }
+         if (!L.attn) {
+             float* qkv_b = verify ? v_qkv[li] : qkv;
+             float* hc_b = verify ? v_hc[li] : hc;
+@@ -2504,6 +2531,15 @@ struct Engine {
+         }
+         const auto t0 = Clock::now();
+         if (cph_on) cph.route += std::chrono::duration<double, std::milli>(t0 - tw).count();
++        uint64_t pf_mask[4] = {0, 0, 0, 0};
++        bool pf_have = false;
++        if (pf && pf_armed_li == li) {
++            int cd = 0, ct = 0;
++            pf_have = pf->cancel(pf_gen, pf_mask, &cd, &ct);
++            pf_armed_li = ~0ull;
++            ++pf_calls;
++            if (pf_have) { pf_chunks += ct; pf_chunks_done += cd; } else ++pf_nolist;
++        }
+         // the missed entries per expert (up to MAXT tokens per job)
+         jobs.clear();
+         std::vector<char> quantized((size_t) T, 0);
+@@ -2520,6 +2556,7 @@ struct Engine {
+             h_miss[e] = H.slot_of[(size_t) x] < 0;
+             if (!h_miss[e]) continue;
+             ++n_miss;
++            if (pf_have) { ++pf_miss; pf_cov += (pf_mask[x >> 6] >> (x & 63)) & 1; }
+             const int t = e / Kp;
+             if (!quantized[(size_t) t]) {
+                 C::native_quant_act(H.fmt, h_h + (size_t) t * N, acts + (size_t) t * C::kNativeActBytes);
+@@ -3474,6 +3511,27 @@ bool place_experts(Model& m, Engine& E, double vram_gib, int threads, int hybrid
+     CK(cudaMalloc(&E.d_miss, T * Kp * 4));
+     E.acts = (uint8_t*) std::malloc(T * C::kNativeActBytes + 64);
+     CK(cudaEventCreateWithFlags(&E.ev_route, cudaEventDisableTiming));
++    if (std::getenv("STRATA_Q36_PREFETCH") != nullptr && std::atoi(std::getenv("STRATA_Q36_PREFETCH")) > 0) {
++        CK(cudaStreamCreateWithFlags(&E.pst, cudaStreamNonBlocking));
++        CK(cudaEventCreateWithFlags(&E.ev_pf_x, cudaEventDisableTiming));
++        CK(cudaEventCreateWithFlags(&E.ev_pf_done, cudaEventDisableTiming));
++        CK(cudaMalloc(&E.pf_xp, 8 * N * 4));
++        CK(cudaMalloc(&E.pf_hp, 8 * N * 4));
++        CK(cudaMalloc(&E.pf_logd, 8 * 256 * 4));
++        for (int b = 0; b < 2; ++b) CK(cudaHostAlloc((void**) &E.pf_logh[b], 8 * 256 * 4, cudaHostAllocDefault));
++        const int nthr = std::getenv("STRATA_Q36_PREFETCH_THREADS") ? std::atoi(std::getenv("STRATA_Q36_PREFETCH_THREADS")) : 6;
++        const int kk = std::getenv("STRATA_Q36_PREFETCH_K") ? std::atoi(std::getenv("STRATA_Q36_PREFETCH_K")) : 5;
++        std::vector<int> cpus;   // default: the hyperthread siblings 25.. of the pool's cores (CPUs 24..35 are node 0's second threads)
++        for (int i = 0; i < std::max(1, nthr); ++i) cpus.push_back(25 + i);
++        if (const char* cl = std::getenv("STRATA_Q36_PREFETCH_CPUS")) {
++            cpus.clear();
++            for (const char* p = cl; *p;) { cpus.push_back(std::atoi(p)); while (*p && *p != ',') ++p; if (*p == ',') ++p; }
++        }
++        const bool lm = std::getenv("STRATA_Q36_PREFETCH_LOAD") != nullptr;
++        E.pf.reset(new q36pf::Prefetcher(std::max(1, nthr), kk, cpus, lm));
++        std::fprintf(stderr, "strata-q36: STRATA_Q36_PREFETCH: %d threads, top-%d predicted misses per layer, %s\n", nthr, kk,
++                     lm ? "loads" : "prefetch instructions");
++    }
+     if (staging) {
+         CK(cudaStreamCreateWithFlags(&E.cst, cudaStreamNonBlocking));
+         for (int b = 0; b < E.n_stage; ++b) {
+@@ -4404,6 +4462,11 @@ int strata::qwen35::run(int argc, char** argv) {
+             std::fprintf(stderr, "strata-q36: hybrid experts: %lld of %lld batch entries on the GPU (%.1f%%), %lld on the "
+                          "CPU pool in %.0f ms, %lld slot replacements\n", E.hy_gpu, n, n ? 100.0 * E.hy_gpu / n : 0.0,
+                          E.hy_cpu, E.hy_cpu_ms, E.hy_swaps);
++            if (E.pf && E.pf_calls > 0)
++                std::fprintf(stderr, "strata-q36 PREFETCH: %lld layer calls, %lld without a list in time, missed entries %lld, "
++                             "covered by the prefetch list %lld (%.1f%%), chunks done in the window %.1f%%\n", E.pf_calls,
++                             E.pf_nolist, E.pf_miss, E.pf_cov, E.pf_miss ? 100.0 * E.pf_cov / E.pf_miss : 0.0,
++                             E.pf_chunks ? 100.0 * E.pf_chunks_done / E.pf_chunks : 0.0);
+             if (E.cph_on && E.cph.calls > 0) {
+                 const auto& c = E.cph;
+                 const double k = 1.0 / (double) c.calls, kg = c.gpu_n ? 1.0 / (double) c.gpu_n : 0.0;
+diff --git a/engine/src/qwen35/q36_prefetch.hpp b/engine/src/qwen35/q36_prefetch.hpp
+new file mode 100644
+index 0000000..ab69f0a
+--- /dev/null
++++ b/engine/src/qwen35/q36_prefetch.hpp
+@@ -0,0 +1,179 @@
++#pragma once
++// Expert prefetch for the hybrid decode (STRATA_Q36_PREFETCH=1, issue #69).
++// While the GPU runs a layer's attention, these threads pull the weights of the experts the layer is predicted to
++// miss (not in the GPU slots) into the CPU cache, so the CPU expert phase finds part of them in L3. Nothing is
++// computed here and the output does not change. The prediction is the layer's own router on its (normed) input,
++// run on a second GPU stream and copied to the host (the engine does that, see arm()).
++#include <cuda_runtime.h>
++
++#include <algorithm>
++#include <atomic>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <thread>
++#include <vector>
++#if defined(__x86_64__) || defined(_M_X64)
++#include <immintrin.h>
++#define Q36PF_PAUSE() _mm_pause()
++#define Q36PF_PREFETCH(p) _mm_prefetch((const char*) (p), _MM_HINT_T1)
++#else
++#define Q36PF_PAUSE() ((void) 0)
++#define Q36PF_PREFETCH(p) __builtin_prefetch((const void*) (p))
++#endif
++#if defined(__linux__)
++#include <sched.h>
++#endif
++
++namespace q36pf {
++
++struct Req {
++    cudaEvent_t ev = nullptr;          // logits are on the host when it completes
++    const float* logits = nullptr;     // [T][256]
++    int T = 1;
++    const int* slot_of = nullptr;      // [256]: >= 0 when the expert has a GPU slot
++    const uint8_t* blobs = nullptr;    // the layer's experts in host memory
++    size_t stride = 0;                 // bytes per expert
++};
++
++class Prefetcher {
++public:
++    // nthr threads (thread 0 also waits for the prediction), K experts per layer, cpus: logical CPUs to pin to
++    // (thread i takes cpus[i % size]); load_mode: plain loads instead of prefetch instructions.
++    Prefetcher(int nthr, int k, std::vector<int> cpus, bool load_mode) : k_(k), load_(load_mode), cpus_(std::move(cpus)) {
++        for (int i = 0; i < nthr; ++i) th_.emplace_back([this, i] { run(i); });
++    }
++    ~Prefetcher() {
++        stop_.store(true, std::memory_order_release);
++        for (auto& t : th_) t.join();
++    }
++    // Host, at the start of a layer: the layer's request. Returns its generation.
++    uint64_t arm(const Req& r) {
++        const uint64_t g = req_gen_.load(std::memory_order_relaxed) + 1;
++        req_[g & 1] = r;
++        next_.store(0, std::memory_order_relaxed);
++        done_.store(0, std::memory_order_relaxed);
++        total_.store(0, std::memory_order_relaxed);
++        req_gen_.store(g, std::memory_order_release);
++        return g;
++    }
++    // Host, when the CPU phase starts: stop touching pages. Fills what was done for generation g.
++    // list_mask: 4 words, bit e set when expert e was in the prefetch list (false: the list was not ready).
++    bool cancel(uint64_t g, uint64_t mask[4], int* chunks_done, int* chunks_total) {
++        abort_gen_.store(g, std::memory_order_release);
++        const bool have = list_gen_.load(std::memory_order_acquire) == g;
++        if (have) {
++            for (int i = 0; i < 4; ++i) mask[i] = mask_[i];
++            *chunks_total = total_.load(std::memory_order_relaxed);
++            *chunks_done = std::min(done_.load(std::memory_order_relaxed), *chunks_total);
++        }
++        return have;
++    }
++
++private:
++    static constexpr size_t kChunk = 8192;
++    int k_;
++    bool load_;
++    std::vector<int> cpus_;
++    std::vector<std::thread> th_;
++    std::atomic<bool> stop_{false};
++    std::atomic<uint64_t> req_gen_{0}, list_gen_{0}, abort_gen_{0};
++    std::atomic<int> next_{0}, done_{0}, total_{0};
++    Req req_[2];
++    int list_[16] = {};
++    int n_list_ = 0;
++    uint64_t mask_[4] = {};
++    volatile uint64_t sink_ = 0;
++
++    bool dead(uint64_t g) const {
++        return stop_.load(std::memory_order_relaxed) || req_gen_.load(std::memory_order_acquire) != g ||
++               abort_gen_.load(std::memory_order_acquire) >= g;
++    }
++    void pin(int id) {
++#if defined(__linux__)
++        if (cpus_.empty()) return;
++        cpu_set_t s;
++        CPU_ZERO(&s);
++        CPU_SET(cpus_[(size_t) id % cpus_.size()], &s);
++        sched_setaffinity(0, sizeof s, &s);
++#else
++        (void) id;
++#endif
++    }
++    template <class F>
++    void spin_until(F&& f) {
++        unsigned n = 0;
++        while (!f()) {
++            Q36PF_PAUSE();
++            if (++n > 20000) {   // idle: do not hog the core
++                std::this_thread::yield();
++                n = 0;
++            }
++        }
++    }
++    bool pick(uint64_t g, const Req& r) {   // the leader: wait for the logits, take the top-k not in the slots
++        if (cudaEventQuery(r.ev) != cudaSuccess) {
++            bool ok = false;
++            spin_until([&] { return (ok = cudaEventQuery(r.ev) == cudaSuccess) || dead(g); });
++            if (!ok) return false;
++        }
++        float best[256];
++        for (int e = 0; e < 256; ++e) {
++            float v = r.logits[e];
++            for (int t = 1; t < r.T; ++t) v = std::max(v, r.logits[t * 256 + e]);
++            best[e] = r.slot_of[e] >= 0 ? -1e30f : v;
++        }
++        n_list_ = 0;
++        mask_[0] = mask_[1] = mask_[2] = mask_[3] = 0;
++        for (int j = 0; j < k_ && j < 16; ++j) {
++            int b = 0;
++            for (int e = 1; e < 256; ++e) if (best[e] > best[b]) b = e;
++            if (best[b] <= -1e29f) break;
++            list_[n_list_++] = b;
++            mask_[b >> 6] |= 1ULL << (b & 63);
++            best[b] = -1e30f;
++        }
++        const size_t per = (r.stride + kChunk - 1) / kChunk;
++        total_.store((int) (per * (size_t) n_list_), std::memory_order_relaxed);
++        list_gen_.store(g, std::memory_order_release);
++        return true;
++    }
++    void touch(const Req& r, int c) {
++        const size_t per = (r.stride + kChunk - 1) / kChunk;
++        const uint8_t* p = r.blobs + (size_t) list_[(size_t) c / per] * r.stride + ((size_t) c % per) * kChunk;
++        const uint8_t* end = r.blobs + (size_t) list_[(size_t) c / per] * r.stride + r.stride;
++        const uint8_t* q = p + kChunk < end ? p + kChunk : end;
++        if (load_) {
++            uint64_t s = 0;
++            for (const uint8_t* a = p; a < q; a += 64) s += *(const volatile uint8_t*) a;
++            sink_ = s;
++        } else {
++            for (const uint8_t* a = p; a < q; a += 64) Q36PF_PREFETCH(a);
++        }
++    }
++    void run(int id) {
++        pin(id);
++        if (id == 0) cudaSetDevice(0);
++        uint64_t seen = 0;
++        for (;;) {
++            uint64_t g = 0;
++            spin_until([&] { return stop_.load(std::memory_order_relaxed) || (g = req_gen_.load(std::memory_order_acquire)) != seen; });
++            if (stop_.load()) return;
++            seen = g;
++            const Req r = req_[g & 1];
++            if (id == 0) {
++                if (!pick(g, r)) continue;
++            } else {
++                spin_until([&] { return list_gen_.load(std::memory_order_acquire) == g || dead(g); });
++            }
++            while (list_gen_.load(std::memory_order_acquire) == g && !dead(g)) {
++                const int c = next_.fetch_add(1, std::memory_order_relaxed);
++                if (c >= total_.load(std::memory_order_relaxed)) break;
++                touch(r, c);
++                done_.fetch_add(1, std::memory_order_relaxed);
++            }
++        }
++    }
++};
++
++}  // namespace q36pf
