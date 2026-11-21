@@ -1,0 +1,36 @@
+--- a/serve/frontend.py
++++ b/serve/frontend.py
+@@ -590,6 +590,15 @@
+             call.pop("_call_id", None)
+ 
+ 
++def _keep_think_blocks(kwargs: dict) -> dict:
++    """STRATA_PRESERVE_THINKING=1: a past assistant turn keeps the think block the generation prompt wrote for it
++    (the empty block with thinking off), so the next request starts with the tokens the engine still holds and
++    its conversation state is reused. The template drops that block otherwise, and prefix reuse is 0."""
++    if os.environ.get("STRATA_PRESERVE_THINKING") == "1":
++        kwargs.setdefault("preserve_thinking", True)
++    return kwargs
++
++
+ def openai_to_messages(req: dict) -> tuple[list[dict], list[dict] | None, dict]:
+     """OpenAI Chat Completions -> (template messages, template tools, template kwargs)."""
+     messages = []
+@@ -632,7 +641,7 @@
+             kwargs = {"enable_thinking": False}
+         elif k == "reasoning_effort" and "enable_thinking" not in kwargs:
+             kwargs.update(effort_kwargs(v))
+-    return _env_to_user(_late_system_to_user(messages)), tools, kwargs
++    return _env_to_user(_late_system_to_user(messages)), tools, _keep_think_blocks(kwargs)
+ 
+ 
+ BILLING_HEADER = "x-anthropic-billing-header:"
+@@ -838,7 +847,7 @@
+         # A config's reasoning_effort still applies: Service.with_shared sets output_config before this runs.  A
+         # request that gives its own reasoning_budget_tokens (#123) asks for thinking, so it thinks as before.
+         kwargs["enable_thinking"] = False
+-    return _env_to_user(_late_system_to_user(messages)), tools, kwargs
++    return _env_to_user(_late_system_to_user(messages)), tools, _keep_think_blocks(kwargs)
+ 
+ 
+ # ------------------------------------------------------------------------------------------------ output parser

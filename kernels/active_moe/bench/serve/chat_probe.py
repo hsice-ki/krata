@@ -1,6 +1,7 @@
 """Realistic chat against the running server: a multi-turn conversation, streamed, with time to first token and decode tok/s per turn.
 usage: python3 chat_probe.py [rounds]   (round 2 repeats the same conversation to show the effect of warmed expert slots)"""
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -14,6 +15,7 @@ TURNS = [
     "Write a haiku about GPUs.",
     "What should I cook tonight with chicken, rice and broccoli?",
 ]
+TURNS = TURNS[:int(os.environ.get("PROBE_N", "6"))]   # PROBE_N=3: the first three turns (prefix reuse runs)
 
 
 def model():
