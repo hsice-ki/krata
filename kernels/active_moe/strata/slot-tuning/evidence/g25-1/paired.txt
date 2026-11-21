@@ -1,0 +1,9 @@
+{"engine": "A g25-1", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 52.0, "decode_tok_s_min": 52.0, "decode_tok_s_max": 52.0, "decode_runs_tok_s": [52.0], "decode_ttft_s": 0.495, "decode_ttft_s_min": 0.495, "decode_ttft_s_max": 0.495, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "B g25-1", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 50.79, "decode_tok_s_min": 50.79, "decode_tok_s_max": 50.79, "decode_runs_tok_s": [50.79], "decode_ttft_s": 0.588, "decode_ttft_s_min": 0.588, "decode_ttft_s_max": 0.588, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "A g25-1", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 50.24, "decode_tok_s_min": 50.24, "decode_tok_s_max": 50.24, "decode_runs_tok_s": [50.24], "decode_ttft_s": 0.518, "decode_ttft_s_min": 0.518, "decode_ttft_s_max": 0.518, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+protocol: runs=1 warmup=off decode-only
+A = A g25-1, B = B g25-1, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+decode_tok_s       52.00     50.79     50.24   3.38%         -0.65%
+verdict: UNRELIABLE: decode_tok_s drift 3.38% is above 2%
+wall: 130.3 s, report: /home/runner/krata-work/slot-tuning/out/g25-1/report.json

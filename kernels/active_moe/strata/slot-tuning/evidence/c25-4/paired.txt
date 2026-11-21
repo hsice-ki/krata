@@ -1,0 +1,6 @@
+protocol: chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1
+A = A c25-4, B = B c25-4, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+decode_tok_s       39.43     45.40     39.76   0.84%        +14.66%
+verdict: RELIABLE
+wall: 276.9 s, report: /home/runner/krata-work/slot-tuning/out/c25-4/report.json
