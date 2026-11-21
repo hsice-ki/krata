@@ -1,0 +1,26 @@
+{
+ "engine": "slots v2.90",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "runs": 1,
+ "protocol": "runs=1 warmup=off decode-only",
+ "decode_tokens": 256,
+ "decode_tok_s": 45.42,
+ "decode_tok_s_min": 45.42,
+ "decode_tok_s_max": 45.42,
+ "decode_runs_tok_s": [
+  45.42
+ ],
+ "decode_ttft_s": 0.957,
+ "decode_ttft_s_min": 0.957,
+ "decode_ttft_s_max": 0.957,
+ "prefill_prompt_tokens": null,
+ "prefill_tok_s": null,
+ "prefill_tok_s_min": null,
+ "prefill_tok_s_max": null,
+ "prefill_runs_tok_s": null,
+ "vram_free_mib": 241,
+ "gpu_entries": 43201,
+ "cpu_entries": 68727,
+ "hit_pct": 38.6,
+ "slot_replacements": 933
+}
