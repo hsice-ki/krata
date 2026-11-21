@@ -1,0 +1,12 @@
+--- a/serve/server.py
++++ b/serve/server.py
+@@ -2431,6 +2431,9 @@
+                 raise ValueError("prefill_only is a text prompt and max_new 0")
+             head = "GEN 0 prefill=1"
+         line = f"{head} {','.join(str(int(t)) for t in ids)}\n"   # (a bad id stays the request's own ValueError)
++        if os.environ.get("STRATA_DUMP_GEN_IDS"):   # debug: the ids sent to the engine, one GEN line per request
++            with open(os.environ["STRATA_DUMP_GEN_IDS"], "a") as f:
++                f.write(line)
+         try:
+             self.proc.stdin.write(line)
+             self.proc.stdin.flush()
