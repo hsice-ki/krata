@@ -1,0 +1,72 @@
+cfg S --native ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0 --pool-workers 11 --mtp 1 --expert-vram 3.0
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+ready: http://127.0.0.1:8240/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 4096 tokens)
+       open http://127.0.0.1:8240/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 56 of 56 tokens, 4 s so far
+[strata] answering: 52 of max 256 tokens, 51.5 tok/s, 5 s
+[strata] answering: 102 of max 256 tokens, 50.5 tok/s, 6 s
+[strata] answering: 148 of max 256 tokens, 48.7 tok/s, 7 s
+[strata] answering: 192 of max 256 tokens, 47.4 tok/s, 8 s
+[strata] answering: 239 of max 256 tokens, 47.1 tok/s, 9 s
+[strata] done: 256 tokens in 9 s (46.8 tok/s) (length, cancel=False)
+[strata] reading the prompt: 56 of 56 tokens, 3 s so far
+[strata] answering: 56 of max 256 tokens, 55.3 tok/s, 4 s
+[strata] answering: 111 of max 256 tokens, 54.7 tok/s, 5 s
+[strata] answering: 164 of max 256 tokens, 53.7 tok/s, 6 s
+[strata] answering: 212 of max 256 tokens, 52.1 tok/s, 7 s
+[strata] answering: 256 of max 256 tokens, 50.5 tok/s, 8 s
+[strata] done: 256 tokens in 8 s (50.4 tok/s) (length, cancel=False)
+decode cold 46.64 decode 50.25
+[strata] reading the prompt: 512 of 1,253 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,253 tokens, 7 s so far
+[strata] reading the prompt: 1,253 of 1,253 tokens, 10 s so far
+[strata] done: 1 tokens in 10 s (no speed) (length, cancel=False)
+{"repeats": 23, "prompt_tokens": 1253, "tok_s": 124.8, "ttft_s": 10.04, "layer_major": false, "free_mib_at_fallback": 21}
+[strata] reading the prompt: 512 of 2,862 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,862 tokens, 7 s so far
+[strata] reading the prompt: 1,536 of 2,862 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 2,862 tokens, 13 s so far
+[strata] reading the prompt: 2,560 of 2,862 tokens, 16 s so far
+[strata] reading the prompt: 2,862 of 2,862 tokens, 20 s so far
+[strata] done: 1 tokens in 20 s (no speed) (length, cancel=False)
+{"repeats": 54, "prompt_tokens": 2862, "tok_s": 144.6, "ttft_s": 19.79, "layer_major": false, "free_mib_at_fallback": 31}
+[strata] reading the prompt: 512 of 3,955 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 3,955 tokens, 7 s so far
+[strata] reading the prompt: 1,536 of 3,955 tokens, 10 s so far
+[strata] reading the prompt: 2,048 of 3,955 tokens, 13 s so far
+[strata] reading the prompt: 2,560 of 3,955 tokens, 16 s so far
+[strata] reading the prompt: 3,072 of 3,955 tokens, 20 s so far
+[strata] reading the prompt: 3,584 of 3,955 tokens, 23 s so far
+[strata] reading the prompt: 3,955 of 3,955 tokens, 26 s so far
+[strata] done: 1 tokens in 26 s (no speed) (length, cancel=False)
+{"repeats": 75, "prompt_tokens": 3955, "tok_s": 150.2, "ttft_s": 26.33, "layer_major": false, "free_mib_at_fallback": 31}
+[strata] reading the prompt: 512 of 2,031 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 2,031 tokens, 7 s so far
+[strata] reading the prompt: 1,536 of 2,031 tokens, 10 s so far
+[strata] reading the prompt: 2,031 of 2,031 tokens, 13 s so far
+[strata] done: 1 tokens in 13 s (no speed) (length, cancel=False)
+{"repeats": 38, "prompt_tokens": 2031, "tok_s": 154.2, "ttft_s": 13.17, "layer_major": false, "free_mib_at_fallback": 15}
+[strata] reading the prompt: 512 of 1,044 tokens, 3 s so far
+[strata] reading the prompt: 1,024 of 1,044 tokens, 7 s so far
+[strata] done: 1 tokens in 7 s (no speed) (length, cancel=False)
+{"repeats": 19, "prompt_tokens": 1044, "tok_s": 151.6, "ttft_s": 6.88, "layer_major": false, "free_mib_at_fallback": 21}
+[strata] reading the prompt: 575 of 575 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+{"repeats": 10, "prompt_tokens": 575, "tok_s": 169.3, "ttft_s": 3.4, "layer_major": true, "free_mib_at_fallback": null}
+[strata] reading the prompt: 512 of 839 tokens, 3 s so far
+[strata] reading the prompt: 839 of 839 tokens, 7 s so far
+[strata] done: 1 tokens in 7 s (no speed) (length, cancel=False)
+{"repeats": 15, "prompt_tokens": 839, "tok_s": 127.2, "ttft_s": 6.6, "layer_major": false, "free_mib_at_fallback": 15}
+[strata] reading the prompt: 733 of 733 tokens, 3 s so far
+[strata] done: 1 tokens in 3 s (no speed) (length, cancel=False)
+{"repeats": 13, "prompt_tokens": 733, "tok_s": 215.2, "ttft_s": 3.41, "layer_major": true, "free_mib_at_fallback": null}
+[strata] reading the prompt: 512 of 786 tokens, 3 s so far
+[strata] reading the prompt: 786 of 786 tokens, 7 s so far
+[strata] done: 1 tokens in 7 s (no speed) (length, cancel=False)
+{"repeats": 14, "prompt_tokens": 786, "tok_s": 119.3, "ttft_s": 6.59, "layer_major": false, "free_mib_at_fallback": 15}
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped
+exit 0
