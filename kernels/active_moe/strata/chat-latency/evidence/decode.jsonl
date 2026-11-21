@@ -1,0 +1,5 @@
+{"label": "A1", "pass": 1, "words": 45, "prompt_tokens": 73, "first_token_s": 1.144, "completion_md5": "04c9195f77c69e3f1a7d87b4f8c7c631", "decode_tok_s": 42.44}
+{"label": "B", "pass": 1, "words": 45, "prompt_tokens": 73, "first_token_s": 1.054, "completion_md5": "04c9195f77c69e3f1a7d87b4f8c7c631", "decode_tok_s": 43.93}
+{"label": "A2", "pass": 1, "words": 45, "prompt_tokens": 73, "first_token_s": 1.118, "completion_md5": "04c9195f77c69e3f1a7d87b4f8c7c631", "decode_tok_s": 42.23}
+{"label": "B2", "pass": 1, "words": 45, "prompt_tokens": 73, "first_token_s": 1.143, "completion_md5": "04c9195f77c69e3f1a7d87b4f8c7c631", "decode_tok_s": 42.35}
+{"label": "A3", "pass": 1, "words": 45, "prompt_tokens": 73, "first_token_s": 1.143, "completion_md5": "04c9195f77c69e3f1a7d87b4f8c7c631", "decode_tok_s": 42.16}

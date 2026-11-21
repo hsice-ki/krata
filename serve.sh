@@ -9,7 +9,7 @@
 #
 # What it runs (see kernels/active_moe/combined.md): Qwen3.6-35B-A3B-UD-Q4_K_XL on the RTX 3050 (GPU 0), one CPU socket
 # (NUMA node 0), --mtp 1 drafting, the freed decode copies (STRATA_Q36_FREE_PACKED=1) used for expert slots
-# (--expert-vram 3.0, 21 slots per layer), layer-major prompt prefill (STRATA_Q36_LAYER_MAJOR=1), 4096 tokens of context.
+# (--expert-vram 3.0, 21 slots per layer), prompt prefill that picks the chunked path up to 512 tokens and layer-major above (STRATA_Q36_LAYER_MAJOR=1), 4096 tokens of context.
 # API:  http://127.0.0.1:$PORT/v1/chat/completions (OpenAI), /v1/messages (Anthropic), /v1/models
 # Chat: http://127.0.0.1:$PORT/   (the web app the Strata front end serves)
 # The server listens on 127.0.0.1 only. Use `./serve.sh tunnel` to reach it from another machine.
@@ -20,8 +20,8 @@
 # Everything it starts runs under kernels/active_moe/bench/managed.py: stopping it leaves no process behind.
 #
 # Settings (environment): KRATA_PORT (8080), KRATA_EXPERT_VRAM (3.0), KRATA_MTP (1, 0 turns drafting off),
-# KRATA_LAYER_MAJOR (1; 0 uses the chunked prompt path: short messages answer in about 0.4 s instead of 3.4 s,
-# prompts over about 500 tokens take about 2x longer, see kernels/active_moe/serve_chat.md),
+# KRATA_LAYER_MAJOR (1: prompts up to 512 tokens take the chunked path, longer ones layer-major, so no switch is
+# needed; 0 uses the chunked path for every prompt; see kernels/active_moe/chat_latency.md),
 # KRATA_SERVE_DIR (~/krata-serve: logs, config, pid), COMBINED, KRATA_ENGINE, KRATA_PY, KRATA_LAUNCH_RECORD.
 set -eu
 

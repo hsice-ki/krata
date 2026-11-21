@@ -1,0 +1,14 @@
+--- a/engine/src/qwen35/q36_engine.cu	2026-11-20 20:42:57.942442691 -0500
++++ b/engine/src/qwen35/q36_engine.cu	2026-11-20 20:42:57.918088475 -0500
+@@ -2759,7 +2759,11 @@
+     // state lives in three [n][N] buffers (residual x, normed input h, final normed hidden for the MTP seeds); the chunk-sized
+     // buffers are reused per (layer, chunk) pass. Returns n, or -1 with nothing processed when the buffers do not fit.
+     bool lm_inner = false;   // inside a layer's chunk passes: its streamed copy is already waited for (see stream_take)
++    // Prompts up to one chunk take the chunked path: streaming every layer once costs about 3.2 s whatever the length,
++    // while the chunked path runs a short prompt on the CPU expert path (0.4 s at 13 to 128 tokens).
++    static constexpr int64_t lm_min_tokens = 512;
+     int64_t process_layer_major(const int32_t* toks, int64_t n) {
++        if (n <= lm_min_tokens) return -1;
+         const int N = (int) m->g.n_embd, NL = (int) m->layers.size();
+         const int64_t nch = (n + tmax - 1) / tmax;
+         auto rows = [&](int64_t j) { return (int) std::min<int64_t>(tmax, n - j * tmax); };
