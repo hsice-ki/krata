@@ -27,6 +27,9 @@ def load():
 
 def add(fields):
     row = {"date": str(date.today()), **fields}
+    label = (row["date"], row.get("series"), row.get("change"))
+    if any((r["date"], r.get("series"), r.get("change")) == label for r in load()):
+        raise SystemExit(f"a row with the same date, series and change exists: {label}; make the change text unique")
     for k in FLOATS:
         if k in row:
             row[k] = float(row[k])

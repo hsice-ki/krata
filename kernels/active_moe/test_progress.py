@@ -1,4 +1,5 @@
 """CPU-only checks for bench/progress.py: change against the previous row, and the regression flag."""
+import json
 import sys
 from pathlib import Path
 
@@ -22,3 +23,10 @@ def test_table_flags_regression_per_series():
     lines = text.splitlines()
     assert "REGRESSION" not in lines[2] and "REGRESSION" not in lines[3]  # first row of each series
     assert "(-10.0%)" in lines[4] and "REGRESSION" in lines[4]
+
+
+def test_history_labels_are_unique():
+    rows = progress.load()
+    labels = [(r["date"], r.get("series"), r.get("change")) for r in rows]
+    assert len(labels) == len(set(labels)), "repeated (date, series, change) rows in bench/history.jsonl"
+    assert len({json.dumps(r, sort_keys=True) for r in rows}) == len(rows), "exact duplicate rows"
