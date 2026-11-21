@@ -31,10 +31,25 @@ Chunked prompt path (`KRATA_LAYER_MAJOR=0`), fresh server:
 
 MTP drafting accepted 86 to 92% of the offered draft tokens on the 300-token replies (for example 139 of 160, 143 of 156, 142 of 157, 138 of 161).
 
+## Measured with the prompt rule (issue #105), 2026-11-20
+
+`serve.sh` now defaults to one mode: prompts up to 512 tokens take the chunked path, longer ones layer-major
+(`KRATA_LAYER_MAJOR=1`, the default). Measured with `strata/chat-latency/run/first_token.py` (paired A-B-A, node 0, details in
+[`chat_latency.md`](chat_latency.md)):
+
+| Prompt tokens | 22 | 71 | 125 | 383 | 723 | 1,093 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First token, rule | 0.56 s | 0.80 s | 0.71 s | 3.35 s | 3.42 s | 3.47 s |
+| First token, chunked only | 0.56 s | 0.78 s | 0.70 s | 3.35 s | 6.61 s | 6.97 s |
+
+The first-token time is 0.6 to 0.8 s for prompts up to about 120 tokens and about 3.4 s from 129 to about 1,100 tokens, with
+the same greedy text in both paths. Decode is unchanged. The six-turn `chat_probe.py` table below was measured before this rule
+and still shows layer-major on every turn.
+
 ## What to expect on simple chat
 
 - **Streaming speed: about 40 to 47 tok/s** for a normal reply (the first four 300-token replies: 41 to 47). It drops to about 39 tok/s when the history is about 1,000 tokens. Very short replies (10 to 18 tokens) show 32 to 58 tok/s, but a few tokens are a noisy measurement. A 300-token answer streams for about 7 s.
-- **First token: depends on the prompt path.** With layer-major on, every message waits about 3.4 s, even a 13-token "hi", because the prompt path streams all experts over PCIe once. With it off, short messages (up to about 128 prompt tokens) answer in about 0.4 s (the CPU expert path), a prompt of a few hundred tokens takes about 3.5 s (one streamed chunk), and 700 to 1,000 tokens take about 6.7 s (two chunks).
+- **First token: depends on the prompt length, not on a switch.** Up to about 120 prompt tokens it answers in about 0.4 to 0.8 s (the CPU expert path). From 129 tokens to about 1,100 it takes about 3.4 s (one streamed copy of the experts; the chunked path before #105 took 6.7 s above 512 tokens).
 - **Every turn re-reads the whole conversation.** The engine log says `0 reused + N read` on every turn, in both modes, so the first-token time grows with the history (it does not stay at the cost of the new message). Cause not found, see the issue for prefix reuse.
 - **Context is 4,096 tokens** (history plus reply). 8k context was refused for lack of VRAM on this card.
 - **One user at a time.** The slots, the pinned expert copy and the GPU are one shared resource, and the server holds the GPU lock while it runs.
@@ -43,7 +58,7 @@ MTP drafting accepted 86 to 92% of the offered draft tokens on the 300-token rep
 
 ## Which prompt path to use
 
-For chats that stay short (a few messages, under about 500 tokens of history) `KRATA_LAYER_MAJOR=0` feels much quicker (0.4 s first token for the first messages). For long histories or pasted documents (over about 500 tokens) layer-major is twice as fast (3.4 s against 6.7 s). The best of both (layer-major only above one chunk of 512 tokens) needs a small engine change, see the issue.
+No choice is needed any more: the default (`KRATA_LAYER_MAJOR=1`) runs the chunked path up to 512 prompt tokens and layer-major above, see the measured table above and [`chat_latency.md`](chat_latency.md). `KRATA_LAYER_MAJOR=0` still forces the chunked path for every prompt.
 
 ## Not measured
 
