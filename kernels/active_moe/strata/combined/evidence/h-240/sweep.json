@@ -1,0 +1,90 @@
+{
+ "decode": 50.22,
+ "fixed": [
+  {
+   "repeats": 23,
+   "prompt_tokens": 1251,
+   "tok_s": 343.2,
+   "ttft_s": 3.65,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  },
+  {
+   "repeats": 54,
+   "prompt_tokens": 2865,
+   "tok_s": 145.0,
+   "ttft_s": 19.76,
+   "layer_major": false,
+   "free_mib_at_fallback": 33
+  }
+ ],
+ "probes": [
+  {
+   "repeats": 75,
+   "prompt_tokens": 3960,
+   "tok_s": 150.6,
+   "ttft_s": 26.29,
+   "layer_major": false,
+   "free_mib_at_fallback": 17
+  },
+  {
+   "repeats": 38,
+   "prompt_tokens": 2033,
+   "tok_s": 565.3,
+   "ttft_s": 3.6,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  },
+  {
+   "repeats": 57,
+   "prompt_tokens": 3020,
+   "tok_s": 153.2,
+   "ttft_s": 19.71,
+   "layer_major": false,
+   "free_mib_at_fallback": 33
+  },
+  {
+   "repeats": 48,
+   "prompt_tokens": 2553,
+   "tok_s": 692.0,
+   "ttft_s": 3.69,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  },
+  {
+   "repeats": 53,
+   "prompt_tokens": 2810,
+   "tok_s": 742.9,
+   "ttft_s": 3.78,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  },
+  {
+   "repeats": 55,
+   "prompt_tokens": 2913,
+   "tok_s": 147.8,
+   "ttft_s": 19.71,
+   "layer_major": false,
+   "free_mib_at_fallback": 33
+  },
+  {
+   "repeats": 54,
+   "prompt_tokens": 2863,
+   "tok_s": 145.3,
+   "ttft_s": 19.71,
+   "layer_major": false,
+   "free_mib_at_fallback": 33
+  }
+ ],
+ "gpu_used_mib": 7757,
+ "gpu_total_mib": 8192,
+ "decode_cold": 44.9,
+ "largest": {
+  "repeats": 53,
+  "prompt_tokens": 2810,
+  "tok_s": 742.9,
+  "ttft_s": 3.78,
+  "layer_major": true,
+  "free_mib_at_fallback": null
+ }
+}

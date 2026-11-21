@@ -1,0 +1,25 @@
+{
+ "engine": "combined-max-slots-mtp0",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "runs": 1,
+ "protocol": "runs=1 warmup=off prefill-tokens=2397",
+ "decode_tokens": 256,
+ "decode_tok_s": 43.0,
+ "decode_tok_s_min": 43.0,
+ "decode_tok_s_max": 43.0,
+ "decode_runs_tok_s": [
+  43.0
+ ],
+ "decode_ttft_s": 3.378,
+ "decode_ttft_s_min": 3.378,
+ "decode_ttft_s_max": 3.378,
+ "prefill_prompt_tokens": 2864,
+ "prefill_tok_s": 824.6,
+ "prefill_tok_s_min": 824.6,
+ "prefill_tok_s_max": 824.6,
+ "prefill_runs_tok_s": [
+  824.6
+ ],
+ "greedy_md5": "3d53dc8e5544251386e2855c849e9c0e",
+ "greedy_chars": 1426
+}

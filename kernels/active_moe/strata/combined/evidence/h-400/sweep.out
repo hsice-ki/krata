@@ -1,0 +1,20 @@
+cfg S --native ~/.local/share/strata/Strata-data/models/qwen36-UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf --max-context 4096 --prefill auto --kv q4_0 --pool-workers 11 --mtp 1 --expert-vram 3.0
+loading the model (the first start takes a minute or two) ...
+[strata] starting the engine: reading the model's weights ...
+[strata] still starting (20 s) - please wait ...
+ready: http://127.0.0.1:8240/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 4096 tokens)
+       open http://127.0.0.1:8240/ in a browser to chat; close this window to stop the model
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import torch,time;x=torch.empty(400<<20,dtype=torch.uint8,device='cuda');print('held',flush=True);time.sleep(3600)
+                        ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 400.00 MiB. GPU 0 has a total capacity of 7.65 GiB of which 321.38 MiB is free. Process 14501 has 43.84 MiB memory in use. Process 19689 has 34.02 MiB memory in use. Process 543668 has 6.95 GiB memory in use. Including non-PyTorch memory, this process has 82.00 MiB memory in use. Of the allocated memory 0 bytes is allocated by PyTorch, and 0 bytes is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+Traceback (most recent call last):
+  File "~/krata-work/combined/repo/strata/combined/run/sweep.py", line 53, in <module>
+    assert held.stdout.readline().strip() == "held"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped
+exit 1
