@@ -1,0 +1,131 @@
+{
+ "name": "slots25 node 0 chat p14 prefetch off",
+ "mode": "chat",
+ "vram_free_mib": 156,
+ "chat": [
+  {
+   "round": 1,
+   "turn": "hi",
+   "prompt_tokens": 13,
+   "reply_tokens": 10,
+   "first_token_s": 0.49327261799771804,
+   "tok_s": 58.496144080088705
+  },
+  {
+   "round": 1,
+   "turn": "What is the difference b",
+   "prompt_tokens": 47,
+   "reply_tokens": 300,
+   "first_token_s": 0.3641688789939508,
+   "tok_s": 48.012668512826885
+  },
+  {
+   "round": 1,
+   "turn": "Can you give me a short ",
+   "prompt_tokens": 373,
+   "reply_tokens": 300,
+   "first_token_s": 0.3836590410064673,
+   "tok_s": 46.09093921000162
+  },
+  {
+   "round": 1,
+   "turn": "Explain that last exampl",
+   "prompt_tokens": 695,
+   "reply_tokens": 252,
+   "first_token_s": 0.3625910219998332,
+   "tok_s": 45.50835962553599
+  },
+  {
+   "round": 1,
+   "turn": "Write a haiku about GPUs",
+   "prompt_tokens": 967,
+   "reply_tokens": 19,
+   "first_token_s": 0.337753536994569,
+   "tok_s": 33.27752285994673
+  },
+  {
+   "round": 1,
+   "turn": "What should I cook tonig",
+   "prompt_tokens": 1011,
+   "reply_tokens": 300,
+   "first_token_s": 0.39410351299738977,
+   "tok_s": 45.48606395007041
+  },
+  {
+   "round": 2,
+   "turn": "hi",
+   "prompt_tokens": 13,
+   "reply_tokens": 10,
+   "first_token_s": 0.26921592000871897,
+   "tok_s": 54.24850480873726
+  },
+  {
+   "round": 2,
+   "turn": "What is the difference b",
+   "prompt_tokens": 47,
+   "reply_tokens": 300,
+   "first_token_s": 0.38029582299350295,
+   "tok_s": 47.184859790940514
+  },
+  {
+   "round": 2,
+   "turn": "Can you give me a short ",
+   "prompt_tokens": 373,
+   "reply_tokens": 300,
+   "first_token_s": 0.3727842810039874,
+   "tok_s": 45.45210627670149
+  },
+  {
+   "round": 2,
+   "turn": "Explain that last exampl",
+   "prompt_tokens": 696,
+   "reply_tokens": 60,
+   "first_token_s": 0.3670295810006792,
+   "tok_s": 46.21762880754134
+  },
+  {
+   "round": 2,
+   "turn": "Write a haiku about GPUs",
+   "prompt_tokens": 776,
+   "reply_tokens": 20,
+   "first_token_s": 0.3179123959998833,
+   "tok_s": 36.06386146763157
+  },
+  {
+   "round": 2,
+   "turn": "What should I cook tonig",
+   "prompt_tokens": 821,
+   "reply_tokens": 300,
+   "first_token_s": 0.35804869199637324,
+   "tok_s": 44.958417256941466
+  }
+ ],
+ "bench": {
+  "engine": "slots25 node 0 chat p14 prefetch off",
+  "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+  "runs": 1,
+  "protocol": "runs=1 warmup=off decode-only",
+  "decode_tokens": 256,
+  "decode_tok_s": 47.94,
+  "decode_tok_s_min": 47.94,
+  "decode_tok_s_max": 47.94,
+  "decode_runs_tok_s": [
+   47.94
+  ],
+  "decode_ttft_s": 0.756,
+  "decode_ttft_s_min": 0.756,
+  "decode_ttft_s_max": 0.756,
+  "prefill_prompt_tokens": null,
+  "prefill_tok_s": null,
+  "prefill_tok_s_min": null,
+  "prefill_tok_s_max": null,
+  "prefill_runs_tok_s": null
+ },
+ "decode_tok_s": 46.44,
+ "decode_tok_s_r2": 46.0,
+ "protocol": "chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1",
+ "gpu_entries": 426663,
+ "cpu_entries": 519665,
+ "hit_pct": 45.1,
+ "slot_replacements": 14315
+}

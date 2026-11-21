@@ -1,0 +1,151 @@
+{
+  "reliable": false,
+  "reasons": [
+    "decode_tok_s drift 6.83% is above 2%",
+    "host gate before A1 invalid: foreign GPU compute process: 750718 /app/llama-server",
+    "host gate after A2 invalid: foreign GPU compute process: 750718 /app/llama-server"
+  ],
+  "metrics": {
+    "decode_tok_s": {
+      "a1": 47.0,
+      "b": 49.41,
+      "a2": 43.79,
+      "mean_a": 45.394999999999996,
+      "drift": 0.06829787234042554,
+      "diff_pct": 8.844586408194736
+    },
+    "prefill_tok_s": null
+  },
+  "protocol": "chat_probe 6 turns x 2 rounds, round 1 aggregate over the 300-token replies; STRATA_PRESERVE_THINKING=1",
+  "label_a": "slots25 node 0 chat p13 prefetch off",
+  "label_b": "slots25 node 0 chat p13 prefetch on",
+  "runs": [
+    {
+      "name": "A1",
+      "label": "slots25 node 0 chat p13 prefetch off",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "B",
+      "label": "slots25 node 0 chat p13 prefetch on",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "name": "A2",
+      "label": "slots25 node 0 chat p13 prefetch off",
+      "exit": 0,
+      "ok": true
+    }
+  ],
+  "gate_before": {
+    "valid": false,
+    "reasons": [
+      "foreign GPU compute process: 750718 /app/llama-server"
+    ],
+    "foreign_total_cores": 1.155,
+    "foreign_busy": [
+      {
+        "pid": 750718,
+        "cores": 1.025,
+        "cmd": "/app/llama-server -m /models/gguf/Qwen3.5-2B-BF16.gguf --mmproj /models/gguf/mmproj-BF16.gguf -ngl 99 -c 16384 -np 8 -fa"
+      },
+      {
+        "pid": 391731,
+        "cores": 0.06,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=~/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": [
+        {
+          "pid": "750718",
+          "name": "/app/llama-server",
+          "mib": "5006"
+        }
+      ]
+    },
+    "uptime": "01:13:32 up 1 day,  6:41, 10 users,  load average: 11.20, 11.41, 11.13",
+    "loadavg": [
+      11.2,
+      11.41,
+      11.13
+    ],
+    "node0_free_mb": 21589,
+    "gpu_clocks": {
+      "sm_mhz": 210,
+      "mem_mhz": 405
+    }
+  },
+  "gate_after": {
+    "valid": false,
+    "reasons": [
+      "foreign GPU compute process: 750718 /app/llama-server"
+    ],
+    "foreign_total_cores": 1.13,
+    "foreign_busy": [
+      {
+        "pid": 763366,
+        "cores": 1.01,
+        "cmd": "python3 -m sglang.bench_serving --backend sglang-oai --host 127.0.0.1 --port 30000 --model /models/Qwen3.5-2B --tokenize"
+      },
+      {
+        "pid": 391731,
+        "cores": 0.06,
+        "cmd": "/usr/bin/qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 8192 -smp 48 -kernel /opt/docker-desktop/linuxkit/kerne"
+      }
+    ],
+    "ours_busy": [],
+    "sample_s": 2.0,
+    "gpu_apps": {
+      "ours": [],
+      "desktop": [
+        {
+          "pid": "14501",
+          "name": "/usr/bin/ptyxis",
+          "mib": "43"
+        },
+        {
+          "pid": "19689",
+          "name": "/opt/docker-desktop/Docker Desktop --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD128 --enable-crash-reporter=480c7677-b07a-48c7-bb81-a7d70fa77b0c?no_channel --user-data-dir=~/.config/Docker Desktop --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?5986260421593257318?1069027591508213805?262144 --enable-features=PdfUseShowSaveFilePicker --disable-features=DropInputEventsWhilePaintHolding?LocalNetworkAccessChecks?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation --variations-seed-version --pseudonymization-salt-handle=7?i?10545446507370132658?12968658862351821753?4 --trace-process-track-uuid=3190708988185955192",
+          "mib": "34"
+        }
+      ],
+      "foreign": [
+        {
+          "pid": "750718",
+          "name": "/app/llama-server",
+          "mib": "5014"
+        }
+      ]
+    },
+    "uptime": "01:18:01 up 1 day,  6:46, 10 users,  load average: 11.23, 11.59, 11.29",
+    "loadavg": [
+      11.23,
+      11.59,
+      11.29
+    ],
+    "node0_free_mb": 21953,
+    "gpu_clocks": {
+      "sm_mhz": 285,
+      "mem_mhz": 5001
+    }
+  },
+  "wall_s": 270.8
+}
