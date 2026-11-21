@@ -1,0 +1,2 @@
+ft25long.log:           pass 1 words  3500 prompt  3759 tok | first token  4.436 s | decode 1319245.09 tok/s | md5 d487dd0b55dfcacdd920ccbdaeafa351
+engine-ft25long.log:strata-q36: layer-major prompt: 3759 tokens in 8 chunks of 512

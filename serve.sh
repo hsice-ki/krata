@@ -9,7 +9,8 @@
 #
 # What it runs (see kernels/active_moe/combined.md): Qwen3.6-35B-A3B-UD-Q4_K_XL on the RTX 3050 (GPU 0), one CPU socket
 # (NUMA node 0), --mtp 1 drafting, the freed decode copies (STRATA_Q36_FREE_PACKED=1) used for expert slots
-# (--expert-vram 3.0, 21 slots per layer), prompt prefill that picks the chunked path up to 512 tokens and layer-major above (STRATA_Q36_LAYER_MAJOR=1), 4096 tokens of context.
+# (25 expert slots per layer, the most that loads; replaced up to 128 per 32 tokens, round robin over the layers: needs the
+# strata/slot-tuning engine patch, see kernels/active_moe/slot_tuning.md), prompt prefill that picks the chunked path up to 512 tokens and layer-major above (STRATA_Q36_LAYER_MAJOR=1), 4096 tokens of context.
 # API:  http://127.0.0.1:$PORT/v1/chat/completions (OpenAI), /v1/messages (Anthropic), /v1/models
 # Chat: http://127.0.0.1:$PORT/   (the web app the Strata front end serves)
 # The server listens on 127.0.0.1 only. Use `./serve.sh tunnel` to reach it from another machine.
@@ -19,7 +20,8 @@
 # The server holds the GPU 0 lock (/tmp/krata-gpu0.lock) while it runs, so benchmarks wait until you stop it.
 # Everything it starts runs under kernels/active_moe/bench/managed.py: stopping it leaves no process behind.
 #
-# Settings (environment): KRATA_PORT (8080), KRATA_EXPERT_VRAM (3.0), KRATA_MTP (1, 0 turns drafting off),
+# Settings (environment): KRATA_PORT (8080), KRATA_EXPERT_VRAM (4.0), KRATA_EXPERT_SLOTS (25; 0 = from KRATA_EXPERT_VRAM, 3.0 gives 21),
+# KRATA_REBAL_SWAPS (128; 8 is the stock cap), KRATA_REBAL_RR (1; 0 = stock order), KRATA_MTP (1, 0 turns drafting off),
 # KRATA_LAYER_MAJOR (1: prompts up to 512 tokens take the chunked path, longer ones layer-major, so no switch is
 # needed; 0 uses the chunked path for every prompt; see kernels/active_moe/chat_latency.md),
 # KRATA_PRESERVE_THINKING (1: past replies keep their think block so the next turn reuses the conversation state,
@@ -35,7 +37,10 @@ ENGINE=${KRATA_ENGINE:-$COMBINED/Strata/build/strata}
 FRONT=${KRATA_FRONT:-$COMBINED/Strata/terminal}
 PY=${KRATA_PY:-$HOME/krata-work/strata-prototype/venv-strata/bin/python}
 RECORD=${KRATA_LAUNCH_RECORD:-$HOME/.local/state/strata/launch/q36-3050.json}
-EXPERT_VRAM=${KRATA_EXPERT_VRAM:-3.0}
+EXPERT_VRAM=${KRATA_EXPERT_VRAM:-4.0}
+SLOTS=${KRATA_EXPERT_SLOTS:-25}
+SWAPS=${KRATA_REBAL_SWAPS:-128}
+RR=${KRATA_REBAL_RR:-1}
 MTP=${KRATA_MTP:-1}
 LAYER_MAJOR=${KRATA_LAYER_MAJOR:-1}
 PRESERVE=${KRATA_PRESERVE_THINKING:-1}
@@ -53,11 +58,13 @@ start() {
   done
   mkdir -p "$STATE"
   # engine configuration: the installed launch record's arguments plus the tuned ones
-  "$PY" - "$RECORD" "$ENGINE" "$PORT" "$STATE" "$EXPERT_VRAM" "$MTP" <<'PYCFG'
+  "$PY" - "$RECORD" "$ENGINE" "$PORT" "$STATE" "$EXPERT_VRAM" "$MTP" "$SLOTS" <<'PYCFG'
 import json, os, sys
-rec, exe, port, state, vram, mtp = sys.argv[1:7]
+rec, exe, port, state, vram, mtp, slots = sys.argv[1:8]
 c = json.load(open(rec))
 extra = ["--kv", "q4_0", "--pool-workers", "11", "--expert-vram", vram]
+if slots != "0":
+    extra += ["--expert-slots", slots]
 if mtp != "0":
     extra += ["--mtp", mtp]
 c.update(exe=exe, port=int(port), host="127.0.0.1", log=os.path.join(state, "engine.log"),
@@ -69,6 +76,7 @@ PYCFG
 cd "$FRONT" || exit 1
 exec numactl --cpunodebind=0 --membind=0 env CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 \\
   STRATA_NUMA_POOL=0 STRATA_Q36_FREE_PACKED=1 STRATA_Q36_LAYER_MAJOR=$LAYER_MAJOR STRATA_PRESERVE_THINKING=$PRESERVE \\
+  STRATA_Q36_REBAL_SWAPS=$SWAPS $( [ "$RR" = 1 ] && echo STRATA_Q36_REBAL_RR=1 ) \\
   "$PY" serve/server.py --engine strata --config "$STATE/cfg.json" --port $PORT
 EOF
   : > "$STATE/timeline.txt"
@@ -99,7 +107,7 @@ stop() {
 }
 
 status() {
-  if running; then echo "running (pid $(cat "$PIDFILE")), settings: expert-vram $EXPERT_VRAM, mtp $MTP, port $PORT"; else echo "not running"; fi
+  if running; then echo "running (pid $(cat "$PIDFILE")), settings: expert-vram $EXPERT_VRAM, slots $SLOTS, rebalance $SWAPS, mtp $MTP, port $PORT"; else echo "not running"; fi
   if answers; then echo "answering: $URL"; curl -s -m 3 "$URL/v1/models" | head -c 300; echo; else echo "not answering"; fi
   [ -f "$STATE/timeline.txt" ] && tail -4 "$STATE/timeline.txt" | awk '{printf "  %s %s\n", strftime("%T", $1), $2}'
   nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv,noheader -i 0 2>/dev/null || true

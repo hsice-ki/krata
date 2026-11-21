@@ -1,0 +1,63 @@
+diff --git a/engine/src/qwen35/q36_engine.cu b/engine/src/qwen35/q36_engine.cu
+index a12d896..b8fcb2c 100644
+--- a/engine/src/qwen35/q36_engine.cu
++++ b/engine/src/qwen35/q36_engine.cu
+@@ -1334,7 +1334,18 @@ struct Engine {
+     // decode / verify rows: their routing is counted once the rows are kept (commit), so a verify window's rejected
+     // drafts never move the slots; the slots follow the counts at every kRebalanceEvery-th position exactly (a
+     // window never steps over one), so plain and speculative decoding see the same slot tables at every position
+-    static constexpr int kRebalanceEvery = 32;
++    // slot-tuning (#99): STRATA_Q36_REBAL_EVERY (positions between rebalances, default 32), STRATA_Q36_REBAL_SWAPS
++    // (replacements per rebalance over all layers, default 8), STRATA_Q36_REBAL_RR=1 (start each decode rebalance at
++    // the layer after the last one served, so late layers are not starved)
++    static int env_int(const char* k, int d) {
++        const char* v = std::getenv(k);
++        const int x = v ? std::atoi(v) : d;
++        return x > 0 ? x : d;
++    }
++    const int kRebalanceEvery = env_int("STRATA_Q36_REBAL_EVERY", 32);
++    const int kRebalanceSwaps = env_int("STRATA_Q36_REBAL_SWAPS", 8);
++    const bool rebal_rr = std::getenv("STRATA_Q36_REBAL_RR") != nullptr;
++    size_t rebal_cursor = 0;
+     bool rows_deferred = false;          // set while a decode step or a verify window runs
+     std::vector<std::vector<int32_t>> row_ids;   // [main layer][row * top_k + k] of the last such call
+     void count_rows(int n) {
+@@ -1348,7 +1359,7 @@ struct Engine {
+         count_rows(n);
+         if (pos % kRebalanceEvery == 0) {
+             CK(cudaStreamSynchronize(st));
+-            rebalance(8);
++            rebalance(kRebalanceSwaps);
+         }
+     }
+ 
+@@ -2563,7 +2574,11 @@ struct Engine {
+         if (!m->hybrid || off || warming) return;
+         const int64_t ne = m->g.n_expert;
+         int left = max_swaps;
+-        for (size_t li = 0; li < hy.size() && left > 0; ++li) {
++        const bool rr = rebal_rr && max_swaps < 256;
++        size_t last = 0;
++        for (size_t k = 0; k < hy.size() && left > 0; ++k) {
++            const size_t li = rr ? (rebal_cursor + k) % hy.size() : k;
++            last = li;
+             Hy& H = hy[li];
+             const Layer& L = layer_at((int) li);
+             const int S = L.n_slots;
+@@ -2604,6 +2619,7 @@ struct Engine {
+                 CK(cudaMemcpyAsync(H.slot_of_d, H.slot_of.data(), (size_t) ne * 4, cudaMemcpyHostToDevice, st));
+             for (double& v : H.score) v *= 0.5;
+         }
++        if (rr) rebal_cursor = (last + 1) % hy.size();
+         CK(cudaStreamSynchronize(st));   // slot_of's host copy is pageable: the upload is done before it changes
+     }
+ 
+@@ -2913,7 +2929,7 @@ struct Engine {
+         rows_G_last = G;
+         if (m->hybrid) {
+             count_rows(T);
+-            if (++win_count % kRebalanceEvery == 0) rebalance(8);
++            if (++win_count % kRebalanceEvery == 0) rebalance(kRebalanceSwaps);
+         }
+     }
+     /// One window for the next token of each of the rows' sessions (no proposals): the greedy picks in rows_pick.
