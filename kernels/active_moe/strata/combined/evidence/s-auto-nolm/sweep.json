@@ -1,0 +1,23 @@
+{
+ "decode": 44.74,
+ "fixed": [
+  {
+   "repeats": 23,
+   "prompt_tokens": 1252,
+   "tok_s": 125.0,
+   "ttft_s": 10.02,
+   "layer_major": false,
+   "free_mib_at_fallback": null
+  },
+  {
+   "repeats": 54,
+   "prompt_tokens": 2864,
+   "tok_s": 145.0,
+   "ttft_s": 19.76,
+   "layer_major": false,
+   "free_mib_at_fallback": null
+  }
+ ],
+ "probes": [],
+ "largest": null
+}

@@ -1,0 +1,23 @@
+{
+ "engine": "layer-major",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "runs": 1,
+ "protocol": "runs=1 warmup=off prefill-only prefill-tokens=2397",
+ "prefill_prompt_tokens": 2864,
+ "prefill_tok_s": 757.1,
+ "prefill_tok_s_min": 757.1,
+ "prefill_tok_s_max": 757.1,
+ "prefill_runs_tok_s": [
+  757.1
+ ],
+ "decode_tokens": null,
+ "decode_tok_s": null,
+ "decode_tok_s_min": null,
+ "decode_tok_s_max": null,
+ "decode_runs_tok_s": null,
+ "decode_ttft_s": null,
+ "decode_ttft_s_min": null,
+ "decode_ttft_s_max": null,
+ "prefill_greedy_md5": "1d47f21534536accd9f876f2bd5f50f6",
+ "prefill_greedy_info": "md5 1d47f21534536accd9f876f2bd5f50f6 prompt_tokens 2847 completion_tokens 64"
+}

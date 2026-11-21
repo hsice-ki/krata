@@ -1,0 +1,39 @@
+{
+ "decode": 40.48,
+ "fixed": [
+  {
+   "repeats": 23,
+   "prompt_tokens": 1251,
+   "tok_s": 347.1,
+   "ttft_s": 3.6,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  },
+  {
+   "repeats": 54,
+   "prompt_tokens": 2864,
+   "tok_s": 751.0,
+   "ttft_s": 3.81,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  }
+ ],
+ "probes": [
+  {
+   "repeats": 75,
+   "prompt_tokens": 3952,
+   "tok_s": 868.1,
+   "ttft_s": 4.55,
+   "layer_major": true,
+   "free_mib_at_fallback": null
+  }
+ ],
+ "largest": {
+  "repeats": 75,
+  "prompt_tokens": 3952,
+  "tok_s": 868.1,
+  "ttft_s": 4.55,
+  "layer_major": true,
+  "free_mib_at_fallback": null
+ }
+}
