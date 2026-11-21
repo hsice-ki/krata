@@ -22,6 +22,8 @@
 # Settings (environment): KRATA_PORT (8080), KRATA_EXPERT_VRAM (3.0), KRATA_MTP (1, 0 turns drafting off),
 # KRATA_LAYER_MAJOR (1: prompts up to 512 tokens take the chunked path, longer ones layer-major, so no switch is
 # needed; 0 uses the chunked path for every prompt; see kernels/active_moe/chat_latency.md),
+# KRATA_PRESERVE_THINKING (1: past replies keep their think block so the next turn reuses the conversation state,
+# needs the strata/prefix-reuse/01 front-end patch; 0 re-reads the whole history every turn; see prefix_reuse.md),
 # KRATA_SERVE_DIR (~/krata-serve: logs, config, pid), COMBINED, KRATA_ENGINE, KRATA_PY, KRATA_LAUNCH_RECORD.
 set -eu
 
@@ -36,6 +38,7 @@ RECORD=${KRATA_LAUNCH_RECORD:-$HOME/.local/state/strata/launch/q36-3050.json}
 EXPERT_VRAM=${KRATA_EXPERT_VRAM:-3.0}
 MTP=${KRATA_MTP:-1}
 LAYER_MAJOR=${KRATA_LAYER_MAJOR:-1}
+PRESERVE=${KRATA_PRESERVE_THINKING:-1}
 MANAGED=$ROOT/kernels/active_moe/bench/managed.py
 PIDFILE=$STATE/managed.pid
 URL=http://127.0.0.1:$PORT
@@ -65,7 +68,7 @@ PYCFG
 #!/bin/sh
 cd "$FRONT" || exit 1
 exec numactl --cpunodebind=0 --membind=0 env CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 \\
-  STRATA_NUMA_POOL=0 STRATA_Q36_FREE_PACKED=1 STRATA_Q36_LAYER_MAJOR=$LAYER_MAJOR \\
+  STRATA_NUMA_POOL=0 STRATA_Q36_FREE_PACKED=1 STRATA_Q36_LAYER_MAJOR=$LAYER_MAJOR STRATA_PRESERVE_THINKING=$PRESERVE \\
   "$PY" serve/server.py --engine strata --config "$STATE/cfg.json" --port $PORT
 EOF
   : > "$STATE/timeline.txt"

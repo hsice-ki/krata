@@ -46,10 +46,30 @@ The first-token time is 0.6 to 0.8 s for prompts up to about 120 tokens and abou
 the same greedy text in both paths. Decode is unchanged. The six-turn `chat_probe.py` table below was measured before this rule
 and still shows layer-major on every turn.
 
+## Measured with the prompt rule and prefix reuse (issues #105 and #106), 2026-11-20
+
+`serve.sh` defaults: `KRATA_LAYER_MAJOR=1` (the rule) and `KRATA_PRESERVE_THINKING=1` (past replies keep their think block, so
+each turn reuses the held conversation state, see [`prefix_reuse.md`](prefix_reuse.md)). Engine: the combined build plus
+`strata/chat-latency/` and the front end plus `strata/prefix-reuse/01-keep-think-blocks.patch`. Same 6-turn `chat_probe.py`, one round, fresh server:
+
+| Turn | Prompt tokens | Reused (engine log) | Reply tokens | First token | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| hi | 13 | 0 | 10 | 0.46 s | 57.7 tok/s |
+| process vs thread | 47 | 23 | 300 | 0.36 s | 41.2 tok/s |
+| Python example (follow-up) | 373 | 347 | 300 | 0.40 s | 42.7 tok/s |
+| explain line by line | 695 | 672 | 95 | 0.38 s | 46.2 tok/s |
+| haiku | 810 | 789 | 20 | 0.33 s | 36.2 tok/s |
+| what to cook (new topic) | 855 | 829 | 300 | 0.34 s | 36.8 tok/s |
+
+Every turn reads only its new 21 to 26 tokens, so the first token stays at 0.33 to 0.46 s however long the history is
+(3.3 to 3.5 s per turn before). The replies differ from the earlier tables (shorter turn 4) because the prompt now carries
+the empty think blocks. Prefix reuse with expert slots off (`KRATA_EXPERT_VRAM=0`) did not happen, cause not found
+(`prefix_reuse.md`).
+
 ## What to expect on simple chat
 
 - **Streaming speed: about 40 to 47 tok/s** for a normal reply (the first four 300-token replies: 41 to 47). It drops to about 39 tok/s when the history is about 1,000 tokens. Very short replies (10 to 18 tokens) show 32 to 58 tok/s, but a few tokens are a noisy measurement. A 300-token answer streams for about 7 s.
-- **First token: depends on the prompt length, not on a switch.** Up to about 120 prompt tokens it answers in about 0.4 to 0.8 s (the CPU expert path). From 129 tokens to about 1,100 it takes about 3.4 s (one streamed copy of the experts; the chunked path before #105 took 6.7 s above 512 tokens).
+- **First token: about 0.4 s per chat turn.** With prefix reuse only the new message is read, so a normal chat turn answers in 0.33 to 0.46 s. A single new prompt (a pasted document, a first message) depends on its length: up to about 120 tokens 0.4 to 0.8 s (the CPU expert path), from 129 tokens to about 1,100 about 3.4 s (one streamed copy of the experts; the chunked path before #105 took 6.7 s above 512 tokens).
 - **Every turn re-reads the whole conversation (before the fix).** The engine log says `0 reused + N read` on every turn, in both modes, so the first-token time grows with the history. Cause: the chat template drops the empty think block of past assistant turns, so the history is not a prefix of the held state. With `STRATA_PRESERVE_THINKING=1` (patch in `strata/prefix-reuse/`) turn 3 reuses 347 of 373 tokens; see `prefix_reuse.md`.
 - **Context is 4,096 tokens** (history plus reply). 8k context was refused for lack of VRAM on this card.
 - **One user at a time.** The slots, the pinned expert copy and the GPU are one shared resource, and the server holds the GPU lock while it runs.
