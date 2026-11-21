@@ -1,0 +1,7 @@
+ft23.log:           pass 1 words   337 prompt   383 tok | first token  3.563 s | decode  37.19 tok/s | md5 edecfe824e590393b7433fe398c29413
+ft23.log:           pass 1 words  1009 prompt  1093 tok | first token  3.508 s | decode 1336902.78 tok/s | md5 d487dd0b55dfcacdd920ccbdaeafa351
+ft23.log:           pass 1 words  2000 prompt  2155 tok | first token  3.687 s | decode 1418417.20 tok/s | md5 7ddf32e17a6ac5ce04a8ecbf782ca509
+ft23.log:           pass 1 words  3000 prompt  3235 tok | first token  3.891 s | decode 1941721.81 tok/s | md5 97f014516561ef487ec368d6158eb3f4
+engine-ft23.log:strata-q36: layer-major prompt: 1093 tokens in 3 chunks of 512
+engine-ft23.log:strata-q36: layer-major prompt: 2155 tokens in 5 chunks of 512
+engine-ft23.log:strata-q36: layer-major prompt: 3235 tokens in 7 chunks of 512

@@ -1,0 +1,9 @@
+{"engine": "slot-tuning base", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 45.08, "decode_tok_s_min": 45.08, "decode_tok_s_max": 45.08, "decode_runs_tok_s": [45.08], "decode_ttft_s": 0.925, "decode_ttft_s_min": 0.925, "decode_ttft_s_max": 0.925, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "slot-tuning p1-128rr", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 45.99, "decode_tok_s_min": 45.99, "decode_tok_s_max": 45.99, "decode_runs_tok_s": [45.99], "decode_ttft_s": 0.936, "decode_ttft_s_min": 0.936, "decode_ttft_s_max": 0.936, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+{"engine": "slot-tuning base", "model": "qwen3.6-35b-a3b-ud-q4_k_xl", "runs": 1, "protocol": "runs=1 warmup=off decode-only", "decode_tokens": 256, "decode_tok_s": 44.95, "decode_tok_s_min": 44.95, "decode_tok_s_max": 44.95, "decode_runs_tok_s": [44.95], "decode_ttft_s": 0.945, "decode_ttft_s_min": 0.945, "decode_ttft_s_max": 0.945, "prefill_prompt_tokens": null, "prefill_tok_s": null, "prefill_tok_s_min": null, "prefill_tok_s_max": null, "prefill_runs_tok_s": null}
+protocol: runs=1 warmup=off decode-only
+A = slot-tuning base, B = slot-tuning p1-128rr, order A1 B A2
+metric                A1         B        A2    drift   B vs mean(A)
+decode_tok_s       45.08     45.99     44.95   0.29%         +2.17%
+verdict: RELIABLE
+wall: 110.8 s, report: /home/runner/krata-work/slot-tuning/out/p1-128rr/report.json
