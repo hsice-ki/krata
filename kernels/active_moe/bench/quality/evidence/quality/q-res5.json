@@ -1,0 +1,255 @@
+{
+ "prompts": [
+  {
+   "id": 0,
+   "kind": "code",
+   "text": "```python\ndef fibonacci(n: int) -> int:\n    \"\"\"\n    Calculate the n-th Fibonacci number using iteration.\n\n    The Fibonacci sequence is defined as:\n    F(0) = 0\n    F(1) = 1\n    F(n) = F(n-1) + F(n-2) for n > 1\n\n    Args:\n        n: A non-negative integer representing the position in the Fibonacci sequence.\n\n    Returns:\n        The n-th Fibonacci number.\n\n    Raises:\n        ValueError: If n is negative.\n\n    Examples:\n        >>> fibonacci(0)\n        0\n        >>> fibonacci(1)\n        1\n        >>> fibonacci(10)\n        55\n    \"\"\"\n    if n < 0:\n        raise ValueError(\"n must be a non-negative integer\")\n    if n == 0:\n        return 0\n    if n == 1:\n        return 1\n\n    prev, curr = 0, 1\n    for _ in range(2, n + 1):\n        prev, curr = curr, prev + curr\n    return curr\n\n\n# Example calls\nprint(f",
+   "completion_tokens": 256
+  },
+  {
+   "id": 1,
+   "kind": "prose",
+   "text": "The sky bruised purple and charcoal as the first heavy drops began to slap against the salt-crusted glass of the lantern room. Elias stood motionless, his calloused hands resting on the cold iron railing, watching the horizon dissolve into a churning wall of gray. The wind, no longer a whisper but a howling beast, rattled the panes with violent urgency, carrying the sharp, metallic scent of ozone and impending rain. Below, the sea transformed from a restless expanse into a frothing cauldron, its whitecaps snapping like teeth against the jagged rocks. With a deep, steadying breath, Elias turned away from the chaos outside and lit the wick, the sudden flare of golden light cutting through the encroaching gloom like a defiant heartbeat in the dark.",
+   "completion_tokens": 162
+  },
+  {
+   "id": 2,
+   "kind": "list",
+   "text": "1. Choose a location that receives at least six to eight hours of direct sunlight daily to ensure robust plant growth.\n2. Prepare your soil by mixing in organic compost to improve drainage and provide essential nutrients.\n3. Water your plants deeply and consistently at the base to prevent fungal diseases and encourage strong root systems.\n4. Mulch around your vegetables with straw or wood chips to retain moisture and suppress weed growth.\n5. Rotate your crop locations each season to prevent soil-borne diseases and nutrient depletion.\n6. Inspect your plants regularly for pests and remove them by hand or with organic sprays before infestations spread.\n7. Provide adequate spacing between plants to allow for proper air circulation and reduce humidity-related issues.\n8. Use trellises or stakes for climbing vegetables like beans and cucumbers to save space and keep fruit clean.\n9. Harvest your vegetables frequently to encourage continuous production and prevent over-ripening.\n10. Keep a garden journal to track planting dates, varieties, and challenges for better planning in future seasons.",
+   "completion_tokens": 220
+  },
+  {
+   "id": 3,
+   "kind": "math",
+   "text": "Here is the step-by-step solution to determine the arrival time of the train.\n\n### Step 1: Calculate the duration of the first leg of the journey\nThe train travels 180 km at a speed of 72 km/h.\n$$ \\text{Time}_1 = \\frac{\\text{Distance}_1}{\\text{Speed}_1} $$\n$$ \\text{Time}_1 = \\frac{180 \\text{ km}}{72 \\text{ km/h}} $$\n\nTo simplify the fraction:\n$$ \\frac{180}{72} = \\frac{180 \\div 36}{72 \\div 36} = \\frac{5}{2} \\text{ hours} $$\n$$ \\frac{5}{2} \\text{ hours} = 2.5 \\text{ hours} = 2 \\text{ hours and } 30 \\text{ minutes} $$\n\n### Step 2: Account for the stop\nThe train stops for **25 minutes**.\n\n### Step 3: Calculate the duration of the second leg of the journey\nThe train travels 90 km at a speed of 60 km/h.",
+   "completion_tokens": 256
+  },
+  {
+   "id": 4,
+   "kind": "qa",
+   "text": "The seasons on Earth are primarily caused by the tilt of the planet's rotational axis relative to its orbit around the Sun. This axial tilt means that different hemispheres receive varying amounts of direct sunlight and experience different day lengths throughout the year. As Earth orbits the Sun, these changes in solar intensity and duration create the cyclical patterns of spring, summer, autumn, and winter.",
+   "completion_tokens": 77
+  },
+  {
+   "id": 5,
+   "kind": "summary",
+   "text": "The city council approved a $52 million plan to replace the aging downtown bus fleet with 40 electric buses over the next three years, with $30 million funded by a federal grant. While supporters anticipate reduced fuel costs and noise, critics are concerned about the loss of park space for charging depots and the risk of losing future funding if the project schedule is delayed.",
+   "completion_tokens": 77
+  },
+  {
+   "id": 6,
+   "kind": "translation",
+   "text": "**French:** La biblioth\u00e8que ouvre \u00e0 huit heures du matin et elle est ferm\u00e9e le dimanche.\n\n**German:** Die Bibliothek \u00f6ffnet um acht Uhr morgens und ist sonntags geschlossen.",
+   "completion_tokens": 39
+  },
+  {
+   "id": 7,
+   "kind": "chat",
+   "text": "Moving to a new city is a huge life change, and it is completely normal to feel lonely during the transition. You are essentially starting from scratch socially, which can feel daunting, but it\u2019s also an exciting opportunity to build a community that truly fits who you are now.\n\nHere is a practical, step-by-step approach to meeting people, ranging from low-pressure activities to more direct socializing:\n\n### 1. Leverage Shared Interests (The Easiest Way)\nThe best way to make friends is through **repeated, low-stakes interactions** around something you already enjoy. This removes the pressure of \"making conversation\" because you have a shared focus.\n\n*   **Join Clubs or Classes:** Look for local hiking groups, book clubs, pottery classes, language exchange meetups, or board game nights. Apps like **Meetup.com** or **Bumble BFF** are great for this.\n*   **Volunteer:** Volunteering at an animal shelter, food bank, or community garden puts you in contact with kind, like-minded people. It\u2019s also a great way to feel grounded in your new community.\n*   **Take a Course:** Whether it\u2019s cooking, photography, or a professional certification, classes create a",
+   "completion_tokens": 256
+  }
+ ],
+ "questions": [
+  {
+   "id": 0,
+   "answer": "391",
+   "ok": true
+  },
+  {
+   "id": 1,
+   "answer": "12",
+   "ok": true
+  },
+  {
+   "id": 2,
+   "answer": "613",
+   "ok": true
+  },
+  {
+   "id": 3,
+   "answer": "625",
+   "ok": true
+  },
+  {
+   "id": 4,
+   "answer": "36",
+   "ok": true
+  },
+  {
+   "id": 5,
+   "answer": "210",
+   "ok": true
+  },
+  {
+   "id": 6,
+   "answer": "65",
+   "ok": true
+  },
+  {
+   "id": 7,
+   "answer": "13",
+   "ok": true
+  },
+  {
+   "id": 8,
+   "answer": "1024",
+   "ok": true
+  },
+  {
+   "id": 9,
+   "answer": "2000",
+   "ok": true
+  },
+  {
+   "id": 10,
+   "answer": "3500",
+   "ok": true
+  },
+  {
+   "id": 11,
+   "answer": "250",
+   "ok": true
+  },
+  {
+   "id": 12,
+   "answer": "180",
+   "ok": true
+  },
+  {
+   "id": 13,
+   "answer": "900",
+   "ok": true
+  },
+  {
+   "id": 14,
+   "answer": "4200",
+   "ok": true
+  },
+  {
+   "id": 15,
+   "answer": "36",
+   "ok": true
+  },
+  {
+   "id": 16,
+   "answer": "212",
+   "ok": true
+  },
+  {
+   "id": 17,
+   "answer": "168",
+   "ok": true
+  },
+  {
+   "id": 18,
+   "answer": "Canberra",
+   "ok": true
+  },
+  {
+   "id": 19,
+   "answer": "Ottawa",
+   "ok": true
+  },
+  {
+   "id": 20,
+   "answer": "Tokyo",
+   "ok": true
+  },
+  {
+   "id": 21,
+   "answer": "Bras\u00edlia",
+   "ok": true
+  },
+  {
+   "id": 22,
+   "answer": "Cairo",
+   "ok": true
+  },
+  {
+   "id": 23,
+   "answer": "Nairobi",
+   "ok": true
+  },
+  {
+   "id": 24,
+   "answer": "Oslo",
+   "ok": true
+  },
+  {
+   "id": 25,
+   "answer": "Ankara",
+   "ok": true
+  },
+  {
+   "id": 26,
+   "answer": "11",
+   "ok": true
+  },
+  {
+   "id": 27,
+   "answer": "10",
+   "ok": true
+  },
+  {
+   "id": 28,
+   "answer": "ABC",
+   "ok": true
+  },
+  {
+   "id": 29,
+   "answer": "3",
+   "ok": true
+  },
+  {
+   "id": 30,
+   "answer": "3",
+   "ok": true
+  },
+  {
+   "id": 31,
+   "answer": "32",
+   "ok": true
+  },
+  {
+   "id": 32,
+   "answer": "b",
+   "ok": true
+  },
+  {
+   "id": 33,
+   "answer": "1969",
+   "ok": true
+  },
+  {
+   "id": 34,
+   "answer": "1945",
+   "ok": true
+  },
+  {
+   "id": 35,
+   "answer": "1989",
+   "ok": true
+  },
+  {
+   "id": 36,
+   "answer": "Friday",
+   "ok": true
+  },
+  {
+   "id": 37,
+   "answer": "366",
+   "ok": true
+  },
+  {
+   "id": 38,
+   "answer": "September",
+   "ok": true
+  },
+  {
+   "id": 39,
+   "answer": "28",
+   "ok": true
+  }
+ ],
+ "correct": 40
+}

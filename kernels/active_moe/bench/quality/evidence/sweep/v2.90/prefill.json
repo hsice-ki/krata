@@ -1,0 +1,22 @@
+{
+ "engine": "F",
+ "model": "qwen3.6-35b-a3b-ud-q4_k_xl",
+ "runs": 1,
+ "protocol": "runs=1 warmup=off prefill-only",
+ "prefill_prompt_tokens": 2398,
+ "prefill_tok_s": 143.4,
+ "prefill_tok_s_min": 143.4,
+ "prefill_tok_s_max": 143.4,
+ "prefill_runs_tok_s": [
+  143.4
+ ],
+ "decode_tokens": null,
+ "decode_tok_s": null,
+ "decode_tok_s_min": null,
+ "decode_tok_s_max": null,
+ "decode_runs_tok_s": null,
+ "decode_ttft_s": null,
+ "decode_ttft_s_min": null,
+ "decode_ttft_s_max": null,
+ "vram_free_mib": 241
+}
