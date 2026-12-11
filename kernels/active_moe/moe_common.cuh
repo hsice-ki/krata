@@ -1,5 +1,5 @@
 // Fused active-expert MoE decode step (batch 1), one cooperative kernel for every row format.
-// Slots 0..K-1 are routed experts (ids[s] into the banks); slot K is the shared expert.
+// Slots 0..K-1 are routed experts (ids[s] into the banks); slot K is the shared expert, if one is given.
 // y[j] = sum_s wts[s] * (down_s @ (silu(gate_s @ x) * (up_s @ x)))[j]
 //
 // Row formats: bf16 (ggml type 30) and GGUF blocks (Q8_0 = 8, Q4_K = 12, Q5_K = 13, Q6_K = 14).
@@ -29,6 +29,7 @@ __device__ unsigned int g_moe_err = 0;
 
 #define THREADS 256
 #define WARPS (THREADS / 32)
+#define MAX_SLOTS 12  // phase C runs 3 steps of 4 slots
 
 enum : int { T_BF16 = 30, T_Q8_0 = 8, T_Q4_K = 12, T_Q5_K = 13, T_Q6_K = 14 };  // ggml type ids
 
@@ -323,6 +324,7 @@ struct Params {
     float* act;              // [(K+1)*I] scratch
     float* y;                // [H]
     int K, H, I, E;
+    int S;                   // slots: K routed, plus 1 if there is a shared expert
     int nf;                  // activation slots: max(H, (K+1)*I)
     int f32;                 // 1 if a bf16 bank needs the fp32 activations in shared memory
     int route;               // 1: phase 0 computes ids and weights from the router (ids and wts unused)
@@ -398,7 +400,7 @@ moe_fused(const Params p) {
     const int warp = threadIdx.x >> 5;
     const int gw = blockIdx.x * WARPS + warp;
     const int nw = gridDim.x * WARPS;
-    const int S = p.K + 1;
+    const int S = p.S;
 
     if (p.f32) for (int k = threadIdx.x; k < p.H; k += THREADS) xs[k] = p.x[k];
     quantize_values(p.x, xq, xr, xd, xd2, p.H);
@@ -423,7 +425,7 @@ moe_fused(const Params p) {
                 p.out_wts[t] = swts[t];
             }
     } else {
-        for (int k = threadIdx.x; k <= p.K; k += THREADS) {
+        for (int k = threadIdx.x; k < S; k += THREADS) {
             swts[k] = p.wts[k];
             if (k < p.K) sids[k] = p.ids[k];
         }
@@ -570,11 +572,12 @@ inline bool moe_error(bool clear) {
 
 // Checks shared by both entry points, then one launch. ids/wts (ids path) or router/shgate (route path, K routed).
 inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
-        torch::Tensor x, const std::array<Bank, 3>& routed, const std::array<Bank, 3>& shared,
+        torch::Tensor x, const std::array<Bank, 3>& routed, const std::array<Bank, 3>* shared,  // nullptr: routed only
         const torch::Tensor* ids, const torch::Tensor* wts, const torch::Tensor* router, const torch::Tensor* shgate,
         int64_t K) {
     const Bank &gate = routed[0], &up = routed[1], &down = routed[2];
-    const Bank &sgate = shared[0], &sup = shared[1], &sdown = shared[2];
+    const std::array<Bank, 3>& sh = shared ? *shared : routed;  // routed-only runs never read these
+    const Bank &sgate = sh[0], &sup = sh[1], &sdown = sh[2];
     TORCH_CHECK(x.is_cuda() && x.is_contiguous() && x.scalar_type() == torch::kFloat32 && x.dim() == 1,
                 "x must be a 1-D contiguous fp32 CUDA tensor");
     const int64_t H = gate.cols, I = gate.rows, E = gate.experts;
@@ -583,12 +586,17 @@ inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
                 "up must match gate: [E, I, H] = [", E, ", ", I, ", ", H, "]");
     TORCH_CHECK(down.rows == H && down.cols == I && down.experts == E,
                 "down must be [E, H, I] = [", E, ", ", H, ", ", I, "]");
-    TORCH_CHECK(sgate.experts == 1 && sgate.rows == I && sgate.cols == H,
-                "shared gate must be [I, H] = [", I, ", ", H, "]");
-    TORCH_CHECK(sup.experts == 1 && sup.rows == I && sup.cols == H,
-                "shared up must be [I, H] = [", I, ", ", H, "]");
-    TORCH_CHECK(sdown.experts == 1 && sdown.rows == H && sdown.cols == I,
-                "shared down must be [H, I] = [", H, ", ", I, "]");
+    if (shared) {
+        TORCH_CHECK(sgate.experts == 1 && sgate.rows == I && sgate.cols == H,
+                    "shared gate must be [I, H] = [", I, ", ", H, "]");
+        TORCH_CHECK(sup.experts == 1 && sup.rows == I && sup.cols == H,
+                    "shared up must be [I, H] = [", I, ", ", H, "]");
+        TORCH_CHECK(sdown.experts == 1 && sdown.rows == H && sdown.cols == I,
+                    "shared down must be [H, I] = [", H, ", ", I, "]");
+    }
+    const int64_t S = K + (shared ? 1 : 0);
+    TORCH_CHECK(S <= MAX_SLOTS, "K = ", K, " routed experts", shared ? " plus the shared expert" : "",
+                " exceeds the kernel's ", MAX_SLOTS, " slots");
     for (const Bank* b : {&gate, &up, &down, &sgate, &sup, &sdown}) {
         TORCH_CHECK(b->bytes.get_device() == x.get_device(), "all weights must be on the device of x");
     }
@@ -609,7 +617,7 @@ inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
     // Per activation slot: fp32 value (bf16 rows only), two int8 terms, and two fp32 scales per 32 values.
     const bool f32 = gate.type == T_BF16 || up.type == T_BF16 || down.type == T_BF16 ||
                      sgate.type == T_BF16 || sup.type == T_BF16 || sdown.type == T_BF16;
-    const int64_t nf = std::max(H, (K + 1) * I);
+    const int64_t nf = std::max(H, S * I);
     const int64_t route_bytes = ((4 * (E + 2 * K + 17)) + 15) / 16 * 16;  // see moe_fused for the layout
     const int64_t smem64 = route_bytes + nf * (f32 ? 4 : 0) + nf * 2 + (nf / 32) * 8;
     int dev;
@@ -621,7 +629,7 @@ inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
     const int grid = iq ? cooperative_grid<true>(dev, smem, smem64, K, I) : cooperative_grid<false>(dev, smem, smem64, K, I);
     void* kernel = iq ? (void*)moe_fused<true> : (void*)moe_fused<false>;
 
-    auto act = torch::empty({(K + 1) * I}, x.options());
+    auto act = torch::empty({S * I}, x.options());
     auto y = torch::empty({H}, x.options());
     Params p{};
     p.gate = as_mat(gate); p.up = as_mat(up); p.down = as_mat(down);
@@ -630,7 +638,7 @@ inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_run(
     p.x = x.data_ptr<float>();
     p.act = act.data_ptr<float>();
     p.y = y.data_ptr<float>();
-    p.K = (int)K; p.H = (int)H; p.I = (int)I; p.E = Ei; p.nf = (int)nf; p.f32 = f32;
+    p.K = (int)K; p.S = (int)S; p.H = (int)H; p.I = (int)I; p.E = Ei; p.nf = (int)nf; p.f32 = f32;
     p.route = route; p.route_bytes = (int)route_bytes;
     torch::Tensor lg, out_ids, out_wts;
     if (route) {
@@ -664,7 +672,18 @@ inline torch::Tensor moe_forward(torch::Tensor x, std::array<Bank, 3> routed, st
     TORCH_CHECK(wts.is_cuda() && wts.is_contiguous() && wts.scalar_type() == torch::kFloat32 && wts.dim() == 1 &&
                 wts.size(0) == K + 1, "wts must be a 1-D contiguous fp32 CUDA tensor with K+1 = ", K + 1,
                 " entries (the last one is the shared expert)");
-    return std::get<0>(moe_run(x, routed, shared, &ids, &wts, nullptr, nullptr, K));
+    return std::get<0>(moe_run(x, routed, &shared, &ids, &wts, nullptr, nullptr, K));
+}
+
+// Routed experts only, for callers that run the shared expert themselves. wts has K entries.
+inline torch::Tensor moe_forward_routed(torch::Tensor x, std::array<Bank, 3> routed,
+                                        torch::Tensor ids, torch::Tensor wts) {
+    TORCH_CHECK(ids.is_cuda() && ids.is_contiguous() && ids.scalar_type() == torch::kInt32 && ids.dim() == 1 &&
+                ids.size(0) >= 1, "ids must be a 1-D contiguous int32 CUDA tensor with K >= 1 expert indices");
+    const int64_t K = ids.size(0);
+    TORCH_CHECK(wts.is_cuda() && wts.is_contiguous() && wts.scalar_type() == torch::kFloat32 && wts.dim() == 1 &&
+                wts.size(0) == K, "wts must be a 1-D contiguous fp32 CUDA tensor with K = ", K, " entries");
+    return std::get<0>(moe_run(x, routed, nullptr, &ids, &wts, nullptr, nullptr, K));
 }
 
 // Route path: the router runs inside the kernel. Returns (y, ids int32 [K], wts fp32 [K+1]); ids and wts are the
@@ -673,5 +692,5 @@ inline std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> moe_forward_route
         torch::Tensor x, std::array<Bank, 3> routed, std::array<Bank, 3> shared,
         torch::Tensor router, torch::Tensor shared_gate, int64_t K) {
     TORCH_CHECK(K >= 1, "K must be at least 1 routed expert, got K = ", K);
-    return moe_run(x, routed, shared, nullptr, nullptr, &router, &shared_gate, K);
+    return moe_run(x, routed, &shared, nullptr, nullptr, &router, &shared_gate, K);
 }
