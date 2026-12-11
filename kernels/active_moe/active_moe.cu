@@ -21,6 +21,8 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
           py::arg("ids"), py::arg("wts"),
           "fused active-expert MoE decode step. x: fp32 [H]; routed, shared: (gate, up, down) Banks; "
           "ids: int32 [K]; wts: fp32 [K+1]. Returns fp32 [H].");
+    m.def("forward_routed", &moe_forward_routed, py::arg("x"), py::arg("routed"), py::arg("ids"), py::arg("wts"),
+          "forward without a shared expert. ids: int32 [K]; wts: fp32 [K]; K <= 12. Returns fp32 [H].");
     m.def("forward_router", &moe_forward_router, py::arg("x"), py::arg("routed"), py::arg("shared"),
           py::arg("router"), py::arg("shared_gate"), py::arg("K"),
           "fused active-expert MoE decode step with the router inside the kernel. x: fp32 [H]; routed, shared: "

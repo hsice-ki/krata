@@ -26,3 +26,11 @@ def load_ext():
 
 def load_prefill_ext():
     return _build("active_moe_prefill", "prefill_mma.cu")
+
+
+def load_qwen35_ext():
+    return _build("qwen35", "qwen35.cu")
+
+
+def load_qwen35_prefill_ext():
+    return _build("qwen35_prefill", "qwen35_prefill.cu")
