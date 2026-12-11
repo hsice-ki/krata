@@ -1,73 +1,110 @@
 # krata
 
-Hand-written CUDA kernels for mixture-of-experts (MoE) language models, measured on consumer NVIDIA cards.
+Running a 35B mixture-of-experts model fast on one 8 GB graphics card.
 
-## Qwen3.5-2B-MoE-A1.3B: speed against stock SGLang
+The model is `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` (22.9 GB, 256 experts per layer, 8 routed experts plus a shared expert per token).
+The card is an RTX 3050 with 8 GB. Most of the model does not fit in VRAM, so the experts live in pinned host memory and each token
+is split between the GPU and the CPU. krata is a patched [Strata](https://github.com/Niko1221/Strata) engine plus our own CUDA kernels
+that make that split fast. Everything below was measured on one machine, one CPU socket, one card.
 
-Model: [bayliner1980/Qwen3.5-2B-MoE-A1.3B](https://huggingface.co/bayliner1980/Qwen3.5-2B-MoE-A1.3B), bf16,
-32 experts, 12 active per token, one 12 GB GPU. Hardware: RTX 3060 at 170 W. Stock baseline: SGLang 0.5.23
-(`lmsysorg/sglang`), run on the same card in the same session. Median of 5 runs.
+## Results on the RTX 3050
 
-**Decode (one token at a time):** the standalone runner is 1.8% faster than stock.
+Decode is tokens per second while the model writes. Prefill is prompt tokens per second while it reads.
+Stock is the unmodified Strata 0.1.62 source build on the same host.
 
-| | Stock SGLang | krata standalone | Change |
-|---|---|---|---|
-| Decode, ms per token | 9.01 | 8.85 | 1.8% faster |
-| Decode, tokens per second | 110.1 | 113.0 | +2.6% |
+| | Stock Strata | krata | Change |
+| --- | ---: | ---: | ---: |
+| Decode (bench, `--mtp 1`) | 32.44 tok/s | 50.31 tok/s | +55.1% |
+| Prefill (2,397-token prompt) | 145.3 tok/s | 719.9 tok/s | 4.95x |
+| Engine start (cold file cache) | 53.3 s | 25.6 s | 2.1x |
 
-**Prefill (time to first token):** the standalone runner still takes longer than stock, but it is 2 to 4 times
-faster than the first version of this work.
+The first two rows are 3 paired A-B-A runs of the combined build against stock (PR #102), same session, greedy sampling, thinking off.
+Every benchmark is logged with its commit and run count in the [progress table](kernels/active_moe/results.md#progress).
 
-| Prompt tokens | Stock SGLang | krata standalone | krata first version | Standalone time vs stock | Standalone vs first version |
-|---|---|---|---|---|---|
-| 512 | 65.7 ms | 73.3 ms | 296.1 ms | 12% longer | 4.0x faster |
-| 2048 | 205.6 ms | 259.7 ms | 550.6 ms | 26% longer | 2.1x faster |
-| 8192 | 852.7 ms | 1088.4 ms | 2296.7 ms | 28% longer | 2.1x faster |
+Chat, measured with the scripted 6-turn `chat_probe.py` against the live server (krata before and after the chat changes, not stock):
 
-**SGLang with the krata MoE kernel:** decode is 2.7% slower than stock (107.3 vs 110.3 tokens per second). The
-kernel handles only the routed experts, one token at a time, and the stock path was already close to the memory
-bandwidth limit. An exact bf16 kernel cannot go much faster on this card: a token reads about 2.7 GB of weights,
-which takes at least 7.4 ms at 360 GB/s, against 8.85 ms measured.
+| | Before | After |
+| --- | ---: | ---: |
+| First token of each turn (13 to 855 prompt tokens) | 3.3 to 3.5 s | 0.33 to 0.46 s |
+| Decode, 300-token replies | 39.5 tok/s | 45.4 tok/s with slot tuning, 49.2 tok/s with prefetch on |
 
-The standalone numbers contain no HTTP, tokenizer or scheduler time, so they favour the standalone runner. The
-real prefill gap to stock is therefore somewhat larger than shown.
+The decode gain is 3 reliable paired runs per change; the 49.2 figure is a separate pair measured against its own 45.8 baseline.
 
-### What is in the kernels
+llama.cpp on the same card and file (`--n-cpu-moe 30`, tuned to the most offload that fits 8 GB) reached 24.7 to 27.4 tok/s decode and
+164 to 218 tok/s prefill. It was not rerun on the final build.
 
-- `kernels/active_moe/qwen35.cu`: one cooperative kernel runs a whole decode step (all 24 layers, output head,
-  argmax). Activations are fp32.
-- `kernels/active_moe/qwen35_prefill.cu`: bf16 tensor-core expert matrix products (tokens grouped by expert),
-  RMSNorm, and the Gated DeltaNet conv, delta rule and gated norm. Dense matrix products and attention stay in
-  cuBLAS and torch.
-- `kernels/active_moe/sglang_models/`: an SGLang external model package that sends single-token MoE decode to
-  the kernel. Used for the SGLang row above only.
+### Where the gain came from
 
-### Correctness
+Each row is a measured change, in the order it was made. Rows 2 to 6 are paired A-B-A runs in a single session; later rows use a chat or
+bench protocol that starts cold, so read each row against its own baseline, not against the row above.
 
-- Decode logits match `transformers` in fp32 with cosine similarity above 0.999 on a 34-token prompt.
-- Prefill logits stay above 0.98 cosine. For reference, `transformers` itself in bf16 scores 0.984 at its worst
-  prefix on the same prompt.
-- 43 GPU tests pass on the RTX 3060 (`test_qwen35_runner.py`, `test_qwen35_prefill.py`, and the routed and reject
-  tests). Lint is clean.
-- Not checked: outputs against a reference beyond 340 tokens, and decode speed at long context.
+| Step | Decode | Prefill | What it does |
+| --- | ---: | ---: | --- |
+| Stock Strata, MTP off | 24 to 27 tok/s | 149 | the unmodified engine (session drift is about 5%) |
+| NUMA first touch of the host experts | +59% | same | experts sat on one memory node; now each CPU thread reads its own (24.1 to 38.4 tok/s on both sockets, the single-socket numbers below start from the next row) |
+| MTP drafting, depth 1 | +21% | same | the model drafts one token ahead and checks it; greedy text identical |
+| Freed decode copies as expert slots | 32.4 to 49.2 | same | frees 1.93 GiB of VRAM and keeps the hottest experts on the GPU |
+| Layer-major prefill | same | 145 to 753 | streams each layer's experts over PCIe once per prompt instead of once per 512-token chunk |
+| Fast engine load (12-thread fill) | same | same | engine start 41.6 / 53.3 s to 20.4 / 25.6 s |
+| Chat: chunked path up to 512 tokens, layer-major above | same | short prompts 0.4 s | removes the 3.3 s wait on a short message |
+| Chat: prefix reuse | same | next turn 0.38 s | keeps the thinking block so the engine reuses the conversation (1,677 of 1,700 tokens) |
+| Slot policy: rebalance cap 128, round robin, 25 slots | chat 39.5 to 45.4 | same | late layers were never refreshed; now every layer is |
+| Expert prefetch during GPU attention | 46.4 to 49.9 bench, 45.8 to 49.2 chat | same | pulls the predicted missed experts into the CPU cache while the GPU runs attention; opt in with `STRATA_Q36_PREFETCH=1` |
 
-### How to run
+### Our kernels, alone
 
-Prepare the checkpoint once, then time the standalone runner (one command, from the repo root):
+The fused MoE kernel (`kernels/active_moe`) computes one MoE block (router, 8 routed experts, shared expert) for all 40 layers in one
+persistent kernel with INT8 `dp4a`, and a batched INT8 tensor-core version for prefill. These rows are the MoE block only, not a
+whole-model speed, with every layer's experts assumed to be on the GPU.
+
+| | Result | Share of the card's limit |
+| --- | ---: | ---: |
+| MoE block, decode | 157.7 tok/s (6.34 ms per token) | 58.3% of memory bandwidth peak |
+| MoE block, prefill (2,397 tokens) | 2,061 tok/s | 25.2% of bandwidth peak, 11.3% of INT8 tensor peak |
+
+Bandwidth peak is 224 GB/s (memory clock times bus width); a device-to-device copy reaches 207.5 GB/s (92.6%).
+
+### What limits it now
+
+- **Decode** is bound by the CPU expert phase: experts that miss the GPU slots are computed on the CPU from pinned host memory.
+- **Prefill** is bound by PCIe 3.0 x8 (6.14 GB/s). A 2,397-token prompt streams about 19.6 GB of experts per pass.
+- Prefill gains depend on prompt length: 2,397 tokens 4.95x, 1,024 tokens 2.8x, 256 tokens none (one chunk, same work).
+
+### Limits of these numbers
+
+- One host (2 x Xeon E5-2650 v4, 60 GB RAM, one socket used), one card, one model file. Dual socket is parked (#78).
+- The expert slots change the greedy text. Output is coherent and scores 40 of 40 on our question set, which is at its ceiling.
+  Perplexity and log-probabilities are not measured yet (#101), so quality is not proven equal to stock.
+- Prefix reuse does not happen with expert slots off, cause not found.
+- Prefetch is measured at +7.6% decode but the L3 hit counters could not be read on the host, so the cache effect is inferred.
+- Chat is one user at a time, 4,096 tokens of context.
+- Prompts of about 130 to 512 tokens still wait about 3.4 s for the first token.
+
+## How to run
+
+On the GPU host, with the combined build in place (see [`strata/combined/BUILD.md`](kernels/active_moe/strata/combined/BUILD.md)):
 
 ```sh
-python3 kernels/active_moe/bench/prepare_qwen35_text.py ~/models/Qwen3.5-2B-MoE-A1.3B ~/models/q35moe-sglang
-python3 kernels/active_moe/bench/qwen35_standalone.py ~/models/q35moe-sglang standalone.json
+./serve.sh start      # OpenAI-compatible API and web chat on http://127.0.0.1:8080
+./serve.sh stop
 ```
 
-Full details, the SGLang comparison, and the raw results are in
-[`kernels/active_moe/qwen35_2b_moe.md`](kernels/active_moe/qwen35_2b_moe.md) and
-[`kernels/active_moe/bench/qwen35_evidence/`](kernels/active_moe/bench/qwen35_evidence/).
+To reproduce a number, `bench/paired.py` starts both engine settings itself under the GPU lock and the run owner, so nothing is left behind
+(usage and the reliability rules are at the top of the file):
 
-## Earlier kernels
+```sh
+python3 kernels/active_moe/bench/paired.py --baseline "<server cmd A>" --variant "<server cmd B>" \
+    --ready-url http://127.0.0.1:8150/v1/models --label-a stock --label-b krata --decode-only --log
+```
 
-- [`kernels/active_moe`](kernels/active_moe/writeup.md): one fused CUDA kernel for the Qwen3.6-35B-A3B
-  MoE decode step (8 routed experts plus the shared expert), in bf16 and on GGUF quantized experts. Matches the
-  reference math on real model weights. [Results](kernels/active_moe/results.md): prefill and decode on an RTX 3050,
-  bandwidth as a percentage of peak, compared with Strata and llama.cpp. [GPU utilization](kernels/active_moe/gpu_utilization.md): measured tensor-core and CUDA-core peaks, how much of each the kernel uses, and where the unused units could help.
-  [Benchmark timing](kernels/active_moe/test_timing.md): one benchmark takes 257 s; where the time goes and the fast protocol (80 s, same numbers).
+Full tables, raw output, the setup and every benchmark row: [`kernels/active_moe/results.md`](kernels/active_moe/results.md).
+
+## Read more
+
+- [`results.md`](kernels/active_moe/results.md): every benchmark, with the progress log.
+- [`writeup.md`](kernels/active_moe/writeup.md): the fused kernel and how it works.
+- [`combined.md`](kernels/active_moe/combined.md): the patch series and the combined build.
+- [`slot_tuning.md`](kernels/active_moe/slot_tuning.md), [`expert_prediction.md`](kernels/active_moe/expert_prediction.md), [`layer_major.md`](kernels/active_moe/layer_major.md), [`prefix_reuse.md`](kernels/active_moe/prefix_reuse.md), [`chat_latency.md`](kernels/active_moe/chat_latency.md): one write-up per change.
+- [`profile.md`](kernels/active_moe/profile.md), [`prefill_profile.md`](kernels/active_moe/prefill_profile.md), [`gpu_utilization.md`](kernels/active_moe/gpu_utilization.md): where the time goes.
+- [`serve_chat.md`](kernels/active_moe/serve_chat.md): what to expect in chat.
+- Other model: a fused decode kernel and tensor-core prefill for Qwen3.5-2B-MoE on an RTX 3060, in [`qwen35_2b_moe.md`](kernels/active_moe/qwen35_2b_moe.md).
