@@ -1,13 +1,13 @@
-# Combined build: cpu-path + fast-load + gpu-weights + layer-major (issue #95)
+# Combined build: cpu-path + fast-load + gpu-weights + layer-major
 
 One patch series on Strata 0.1.62 (commit `58ee322`). Results and the slots-with-layer-major sweep: [`../../combined.md`](../../combined.md).
 
 | Order | Patch | What it adds |
 | --- | --- | --- |
-| 1 | `strata-cpu-path.patch` | NUMA first touch of the expert arena (PR #66) |
-| 2 | `strata-fast-load.patch` | 12-thread expert fill (PR #91) |
-| 3 | `strata-gpu-weights.patch` | `STRATA_Q36_FREE_PACKED` and the resolved split code (PR #93) |
-| 4 | `strata-layer-major.patch` | `STRATA_Q36_LAYER_MAJOR` (PR #96), rebased onto 3 |
+| 1 | `strata-cpu-path.patch` | NUMA first touch of the expert arena |
+| 2 | `strata-fast-load.patch` | 12-thread expert fill |
+| 3 | `strata-gpu-weights.patch` | `STRATA_Q36_FREE_PACKED` and the resolved split code |
+| 4 | `strata-layer-major.patch` | `STRATA_Q36_LAYER_MAJOR`, rebased onto 3 |
 
 `series` lists the patches in order. Patch 4 is not the one from PR #96: that one was made on top of patches 1 and 2 only and conflicts with
 patch 3 at `stream_done` (`git apply` fails at `q36_engine.cu:2382`). The conflict had two parts, both resolved here:

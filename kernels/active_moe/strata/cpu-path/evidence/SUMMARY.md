@@ -1,4 +1,4 @@
-# Evidence index (issue #59)
+# Evidence index
 
 `runs/` holds one directory of logs per server start (`bench-*.json` is `bench_server.py` output: 7 runs of 256
 decode tokens; `greedy-*.txt` and `greedy2-*.txt` are the two greedy runs of the same server; `engine-*.log` and

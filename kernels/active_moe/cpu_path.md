@@ -1,6 +1,6 @@
-# CPU expert path on the RTX 3050 (issue #59)
+# CPU expert path on the RTX 3050
 
-Scope: the CPU half of a decode token, Qwen3.6-35B-A3B-UD-Q4_K_XL, Strata 0.1.62 source build (`58ee322`). Starting point is [`profile.md`](profile.md) (PR #58): 0.68 ms of GPU idle per CPU layer. Patch, run scripts and logs: [`strata/cpu-path/`](strata/cpu-path/NOTES.md).
+Scope: the CPU half of a decode token, Qwen3.6-35B-A3B-UD-Q4_K_XL, Strata 0.1.62 source build (`58ee322`). Starting point is [`profile.md`](profile.md): 0.68 ms of GPU idle per CPU layer. Patch, run scripts and logs: [`strata/cpu-path/`](strata/cpu-path/NOTES.md).
 
 ## Where the time goes (step 1: instrumented)
 

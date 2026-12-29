@@ -1,4 +1,4 @@
-# Chat first token: cut-point rule (issue #105)
+# Chat first token: cut-point rule
 
 Results and the reasoning: [`../../chat_latency.md`](../../chat_latency.md).
 

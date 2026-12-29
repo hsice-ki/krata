@@ -1,4 +1,4 @@
-# Prefix reuse in multi-turn chat (issue #106)
+# Prefix reuse in multi-turn chat
 
 Measured on the GPU host (RTX 3050, node 0), our combined build, Qwen3.6-35B-A3B-UD-Q4_K_XL, `--mtp 1`, 21 expert slots,
 scripted 6-turn chat (`bench/serve/chat_probe.py`, greedy, thinking off, 300 tokens max per reply).

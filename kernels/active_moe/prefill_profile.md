@@ -1,7 +1,7 @@
-# Where a whole-model prefill goes on the RTX 3050 (issue #63)
+# Where a whole-model prefill goes on the RTX 3050
 
 Question: whole-model prefill of `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` runs at about 149 tok/s for a 2,397-token prompt
-(Strata), while the fused MoE block alone runs at 2,061 tok/s (PR #62). Where does the rest of the time go, and which
+(Strata), while the fused MoE block alone runs at 2,061 tok/s. Where does the rest of the time go, and which
 change would help most? This page answers with measurements of our own patched Strata build on one host (RTX 3050 on
 PCIe 3.0 x8, one CPU socket). Method and scripts follow [`profile.md`](profile.md). Raw data is in
 [`bench/profile/raw/prefill/`](bench/profile/raw/prefill/).
@@ -135,7 +135,7 @@ them is a result. Each assumes copy and compute overlap as they do now, unless t
 
 Ranking: 1 first. It removes most of the bytes with no VRAM change, and it reuses the staging path that exists. 2 is a
 smaller change to the loop but needs VRAM this build does not have. 3 and 4 are small. 5 does nothing while the copy
-bounds the run, so the INT8 kernel work (PR #56, #62) only helps after 1 or 2. The 8,000-token prompt is not in the
+bounds the run, so the INT8 kernel work only helps after 1 or 2. The 8,000-token prompt is not in the
 estimate, because it cannot start.
 
 ## 7. Method and files

@@ -1,4 +1,4 @@
-# Faster engine start: multi-threaded expert placement (issue #90)
+# Faster engine start: multi-threaded expert placement
 
 Scope: the hybrid-mode placement of the routed experts in `engine/src/qwen35/q36_engine.cu` (`place_experts`). The
 patch is [`strata-fast-load.patch`](strata-fast-load.patch). It applies on top of the cpu-path NUMA patch

@@ -98,10 +98,10 @@ in the same session does.
 | Shorter prefill probe: 1 chunk (about 512 tokens, 3.2 s of PCIe) for changes that do not touch the chunk loop | about 13 s | PCIe-bound, scales with chunks (profile) |
 | Fill the expert arena with several threads instead of one | 20 to 25 s per start | the host was 97% idle during placement; copy speed of one thread is about 1 GB/s; the gain is a guess until measured |
 | Keep node 0 free of other memory use, or lock the model file's cache, so loads stop re-reading the disk | 6 s per start | the 33.6 s against 27.1 s placement |
-| Keep the arena in shared memory across restarts (#79) | up to about 25 s per start | removes the copy; unmeasured |
+| Keep the arena in shared memory across restarts | up to about 25 s per start | removes the copy; unmeasured |
 | Change cheap settings without a restart (MTP depth and similar) | a whole start (36 to 43 s) per variant | needs engine changes |
 | Run the benchmark in one persistent engine for several variants of the same placement | the same | same |
-| Larger prefill speedups: layer-major order (#84) | prefill request 16.4 s becomes about 4 to 5 s (estimate in the profile) | profile |
+| Larger prefill speedups: layer-major order | prefill request 16.4 s becomes about 4 to 5 s (estimate in the profile) | profile |
 
 Combined (estimates, built from the measured phases): the fast protocol with a multi-threaded arena fill would take about
 55 to 60 s instead of 257 s, and about 40 s for a decode-only screening run.
@@ -115,7 +115,7 @@ Combined (estimates, built from the measured phases): the fast protocol with a m
   (`vram-audit/out/probe-*.txt` on the host, not copied into the repo).
 - The `--pool-workers 11` setting was passed, but the engine log says "12 CPU threads". Not investigated.
 
-## Faster engine start: the placement on several threads (issue #90)
+## Faster engine start: the placement on several threads
 
 Measured, not estimated. Full write-up, patch and raw data: [`strata/fast-load/`](strata/fast-load/NOTES.md).
 
@@ -142,7 +142,7 @@ Warm starts still read 7.6 to 9.9 GB from disk: the 18.75 GiB arena and the file
 the kernel evicts the first layers. Transparent huge pages and `MADV_WILLNEED` read-ahead were tried and did not help
 (fill 12.1 s and 11.5 s against 11.5 s). The warm re-read is not fixed.
 
-## The paired comparison and the idle-host gate (issue #89)
+## The paired comparison and the idle-host gate
 
 Tools: `bench/paired.py` runs A, B, A in one GPU lock, each engine start through `bench/managed.py`. `bench/hostgate.py`
 checks the host before A1 and after A2 (foreign CPU and foreign GPU compute only; our own processes are excluded, and the

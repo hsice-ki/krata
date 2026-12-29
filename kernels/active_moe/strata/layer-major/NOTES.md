@@ -1,4 +1,4 @@
-# Layer-major prompt (issue #84): build and run notes
+# Layer-major prompt: build and run notes
 
 Patch: [`strata-layer-major.patch`](strata-layer-major.patch). It changes only `engine/src/qwen35/q36_engine.cu`
 and applies on top of the cpu-path NUMA patch and the fast-load patch, in that order, to a Strata 0.1.62 tree at

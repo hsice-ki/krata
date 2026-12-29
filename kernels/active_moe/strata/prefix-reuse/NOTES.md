@@ -1,4 +1,4 @@
-# Prefix reuse for multi-turn chat (issue #106)
+# Prefix reuse for multi-turn chat
 
 Findings and measurements: [`../../prefix_reuse.md`](../../prefix_reuse.md).
 

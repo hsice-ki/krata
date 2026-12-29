@@ -1,4 +1,4 @@
-# VRAM budget audit on the RTX 3050 (issue #61)
+# VRAM budget audit on the RTX 3050
 
 Scope: where the 8 GB of the 3050 go in the Strata engine, which freeing options work, and what one GB of spare VRAM is worth
 spent on resident expert layers. Host: `gpu-host`, GPU 0 (3050), single CPU socket only (NUMA node 0, 11 pool workers,
@@ -120,7 +120,7 @@ report. No hot-expert set was started; the issue asks for it only after a measur
   Failed lock attempts before a run started: sc-n0 twice, sc-n2 four times, f-n0-base twice (each 120 s wait). Listed in
   `bench/vram/evidence/runs/queue2.log`.
 
-## 6. What is in the 5,000 MiB of weights (issue #82)
+## 6. What is in the 5,000 MiB of weights
 
 Measured with the allocation trace (`strata/vram/strata-vram-trace.patch`, `STRATA_VRAM_TRACE=1`): every `cudaMalloc` in `load()` is logged
 with its size, the device memory it added (`cudaMemGetInfo` before and after), its call site and its tensor name. One start, MTP 1, 11 workers.
@@ -131,7 +131,7 @@ Table from `bench/vram/alloc_table.py` on [`evidence/load-alloc-trace.txt`](stra
 | A. GGUF-layout copy of a Q8_0 matrix that has a packed twin (attn_qkv, attn_gate, ssm_out, attn_q, attn_output, eh_proj, output.weight) | 114 | 1,824.3 | 1,974 | no (decode uses the twin) | yes (dequantized) | prefill-only |
 | B. Packed decode copy of the same matrices (`STRATA_Q8_PACKED`, on by default) | 114 | 1,824.3 | 1,974 | yes (MMVQ, MTP verify) | no | decode-only, duplicate of A |
 | C. GGUF-layout Q8_0 without a twin (shared expert, attn_k, attn_v) | 145 | 154.1 | 288 | yes | yes | needed |
-| E. token_embd.weight (Q8_0) | 1 | 515.3 | 516 | yes | yes | needed (issue #81) |
+| E. token_embd.weight (Q8_0) | 1 | 515.3 | 516 | yes | yes | needed |
 | F. router, f32 | 41 | 82.0 | 82 | no (fused gate uses router_ext) | yes | needed; first 256 rows of router_ext (see below) |
 | F'. router_ext: router plus shared-gate row, f32 | 41 | 82.3 | 164 | yes | no | needed for decode |
 | G. norms, SSM f32, biases | 329 | 19.8 | 2 | yes | yes | needed |

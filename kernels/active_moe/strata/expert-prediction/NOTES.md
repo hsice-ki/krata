@@ -1,4 +1,4 @@
-# Expert prediction prefetch (issue #69)
+# Expert prediction prefetch
 
 Results and reasoning: [`../../expert_prediction.md`](../../expert_prediction.md).
 

@@ -1,4 +1,4 @@
-# What is in the 5,000 MiB of weights, and freeing the packed decode copies (issue #82)
+# What is in the 5,000 MiB of weights, and freeing the packed decode copies
 
 Scope: the device memory `load()` allocates for the GGUF tensors on the RTX 3050 (GPU 0), single socket (node 0), Qwen3.6-35B-A3B-UD-Q4_K_XL,
 `--mtp 1`, `--pool-workers 11`, `--max-context 4096`. Summary and the table in context: [`../../vram.md`](../../vram.md), section 7.
@@ -77,4 +77,4 @@ Not reliable, not used: the first attempts of pair 2 and pair 3 (drift 3.77% and
   should give the same numbers and free the copy (not tested). Not done (small).
 - Allocation granularity, 498 MiB: one cudaMalloc per tensor rounds each to 2 MiB. One slab with exact offsets would return about 480 MiB with no change
   in arithmetic. Not done; the largest remaining item.
-- `token_embd` stays on the GPU (issue #81).
+- `token_embd` stays on the GPU.

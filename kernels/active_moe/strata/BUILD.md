@@ -1,4 +1,4 @@
-# Strata prototype: build and run (issues #10, #13)
+# Strata prototype: build and run
 
 Work copy on `gpu-host`: `~/krata-work/strata-prototype/Strata`, a copy of `~/megakernels/Strata` at commit
 `58ee322` (Strata 0.1.62 source). The shared Strata tree and the installed Strata (0.1.59, under
@@ -68,7 +68,7 @@ Scripts (copies in `run/`): `serve_one.sh` (one serve, greedy and bench run, und
 `kernels/active_moe/bench/bench_server.py`, copied to the host unchanged. The source front end needs a venv:
 `python3 -m venv venv-strata && venv-strata/bin/pip install -r Strata/terminal/requirements.txt`.
 
-## Split mode (#11): one layer's experts in VRAM
+## Split mode: one layer's experts in VRAM
 
     flock /tmp/krata-gpu0.lock ./run/run_split.sh <binary> <label> <ACTIVE_MOE flag 0|1> <N>
 

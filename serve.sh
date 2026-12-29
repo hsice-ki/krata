@@ -1,5 +1,5 @@
 #!/bin/sh
-# krata server: the tuned Strata build (combined patches, PR #102) serving an OpenAI-compatible API and a web chat page.
+# krata server: the tuned Strata build (combined patches) serving an OpenAI-compatible API and a web chat page.
 #
 #   ./serve.sh start      start (waits until it answers), prints the address
 #   ./serve.sh stop       stop the server and the engine, release the GPU lock

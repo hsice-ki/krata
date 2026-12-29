@@ -1,4 +1,4 @@
-# Combined build: all four patches, and expert slots together with layer-major prefill (issues #95 and #94)
+# Combined build: all four patches, and expert slots together with layer-major prefill
 
 Build recipe and patch series: [`strata/combined/BUILD.md`](strata/combined/BUILD.md). Evidence: [`strata/combined/evidence/`](strata/combined/evidence/).
 All numbers: RTX 3050 (GPU 0), single socket (node 0), Qwen3.6-35B-A3B-UD-Q4_K_XL, `--max-context 4096`, `--mtp 1` unless stated, fast protocol

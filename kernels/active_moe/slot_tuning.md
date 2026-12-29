@@ -1,4 +1,4 @@
-# Expert slot tuning: rebalance cap and slot count (issues #99 and #94)
+# Expert slot tuning: rebalance cap and slot count
 
 Refs #94 #99. Patch: [`strata/slot-tuning/`](strata/slot-tuning/) (one file, `q36_engine.cu`). Raw data: `strata/slot-tuning/evidence/`.
 Engine: Strata 0.1.62 (58ee322) plus the combined series, `strata/chat-latency` and the front-end patch `strata/prefix-reuse/01`, plus this patch.
@@ -18,7 +18,7 @@ Best setting: `STRATA_Q36_REBAL_SWAPS=128 STRATA_Q36_REBAL_RR=1 --expert-vram 4.
 warm bench barely moves (+0.8% and +4.5%): that bench measures slots that already adapted to its own prompt, which is why it showed 50.3 while a real chat showed 34 to 41.
 The gain is the speed at which slots follow a new topic. Output stays coherent (below). `serve.sh` now uses these as defaults.
 
-## 1. What the policy did (#99)
+## 1. What the policy did
 
 Read from the code (`rebalance`, `after_rows`, `q36_engine.cu`): at every 32nd decode position `rebalance(8)` replaces at most 8 slot contents over **all layers**, walking the layers
 from layer 0 upward and stopping when the 8 are used. Two consequences, the second not in the issue:
@@ -82,7 +82,7 @@ Prompt A: essay on Rome. Prompt B: Python program (scraper, SQLite, tests). Orde
   The new topic is re-adapted inside the first 100 or so tokens of B with cap 128 (the windows of B are 37 to 42 tok/s throughout, no ramp).
 - Not done: 4,096-token generations (the context is 4,096 and a 3,000-token reply would end the probe); the predictor-driven scores of #99 item 4 (needs the #69 router-on-input predictor inside the engine).
 
-## 2. Slot count and VRAM (#94)
+## 2. Slot count and VRAM
 
 `--expert-vram X` is the budget including the 1.10 GiB staging buffers. The engine clamps it to the free VRAM (21 slots, 410 MiB free). `--expert-slots N` bypasses the clamp and the engine only checks
 that the allocations fit. **25 slots per layer (1.83 GiB) is the maximum that loads**: 28 and 31 are refused with "not enough VRAM left ... 3484 MiB needed, 3277 MiB free". Chat probe, cap 128 + round robin:
@@ -105,7 +105,7 @@ single sessions as session offset. The paired A-B-A runs below are the evidence.
   (`strata/slot-tuning/evidence/ft25.txt`, `ft23.txt`, `ft25long.txt`). The chat probe's turns 5 and 6 (prompt 800 to 860 tokens) ran with it. I did not test concurrent sessions or images with 25 slots.
 - Resident layers (`STRATA_Q36_GPU_EXPERT_LAYERS`) are not worth combining: a resident layer costs 0.46 GiB (6 slots on every layer) and earlier measurements gave 2 ms per GiB for resident layers against about 8 for
   slots; the one staging buffer it would allow (saves 0.55 GiB) slows the prompt stream. Not measured here.
-- Group A (GGUF-layout Q8_0 copies) conflicts with layer-major (#84) and the 498 MiB rounding and 82 MiB router copy were not touched (#94 items 3 and 4 stay open).
+- Group A (GGUF-layout Q8_0 copies) conflicts with layer-major and the 498 MiB rounding and 82 MiB router copy were not touched (#94 items 3 and 4 stay open).
 
 ## 3. Paired A-B-A (chat metric, repeatability)
 

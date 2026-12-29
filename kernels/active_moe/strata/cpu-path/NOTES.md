@@ -1,4 +1,4 @@
-# CPU expert path: patch notes, build and evidence (issue #59)
+# CPU expert path: patch notes, build and evidence
 
 Base: Strata 0.1.62 source at `58ee322` (`~/megakernels/Strata`, copied to `~/krata-work/cpu-expert-path/Strata` on
 `gpu-host`). The patch is `strata-cpu-path.patch` (one file: `engine/src/qwen35/q36_engine.cu`). Apply with

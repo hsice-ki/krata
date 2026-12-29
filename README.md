@@ -18,7 +18,7 @@ Stock is the unmodified Strata 0.1.62 source build on the same host.
 | Prefill (2,397-token prompt) | 145.3 tok/s | 719.9 tok/s | 4.95x |
 | Engine start (cold file cache) | 53.3 s | 25.6 s | 2.1x |
 
-The first two rows are 3 paired A-B-A runs of the combined build against stock (PR #102), same session, greedy sampling, thinking off.
+The first two rows are 3 paired A-B-A runs of the combined build against stock, same session, greedy sampling, thinking off.
 Every benchmark is logged with its commit and run count in the [progress table](kernels/active_moe/results.md#progress).
 
 Chat, measured with the scripted 6-turn `chat_probe.py` against the live server (krata before and after the chat changes, not stock):
@@ -72,9 +72,9 @@ Bandwidth peak is 224 GB/s (memory clock times bus width); a device-to-device co
 
 ### Limits of these numbers
 
-- One host (2 x Xeon E5-2650 v4, 60 GB RAM, one socket used), one card, one model file. Dual socket is parked (#78).
+- One host (2 x Xeon E5-2650 v4, 60 GB RAM, one socket used), one card, one model file. Dual socket is parked.
 - The expert slots change the greedy text. Output is coherent and scores 40 of 40 on our question set, which is at its ceiling.
-  Perplexity and log-probabilities are not measured yet (#101), so quality is not proven equal to stock.
+  Perplexity and log-probabilities are not measured yet, so quality is not proven equal to stock.
 - Prefix reuse does not happen with expert slots off, cause not found.
 - Prefetch is measured at +7.6% decode but the L3 hit counters could not be read on the host, so the cache effect is inferred.
 - Chat is one user at a time, 4,096 tokens of context.
@@ -108,3 +108,7 @@ Full tables, raw output, the setup and every benchmark row: [`kernels/active_moe
 - [`profile.md`](kernels/active_moe/profile.md), [`prefill_profile.md`](kernels/active_moe/prefill_profile.md), [`gpu_utilization.md`](kernels/active_moe/gpu_utilization.md): where the time goes.
 - [`serve_chat.md`](kernels/active_moe/serve_chat.md): what to expect in chat.
 - Other model: a fused decode kernel and tensor-core prefill for Qwen3.5-2B-MoE on an RTX 3060, in [`qwen35_2b_moe.md`](kernels/active_moe/qwen35_2b_moe.md).
+
+## License
+
+[MIT](LICENSE). The Strata patches and the ggml tables come from other MIT projects: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

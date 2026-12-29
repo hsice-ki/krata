@@ -30,17 +30,17 @@ directly comparable; see the note on each.
 | 2026-11-20 | Added prefill, rerun (3 runs) | 6d5d254 | llama.cpp b12375, --n-cpu-moe 30 | 25.37 (+2.7%) | 164.1 |  |
 | 2026-11-20 | PR #49: unmodified source build (7 runs) | 3cbeeb1 | Strata 0.1.62 source build | 26.65 | 148.8 | different Strata version from the installed rows |
 | 2026-11-20 | PR #51: fused step on 1 layer (7 runs) | 0302090 | Strata 0.1.62 + fused step, N=1 | 24.8 | 143.2 | unmodified build in the same session: 24.93 tok/s; no measurable gain |
-| 2026-11-20 | MTP off, 7 runs, same session as MTP rows (session 1) | 80510e1 | Strata 0.1.62 source build, MTP off (#60) | 24.21 |  | bench prompt; prompts code/prose/list: 24.16/24.17/24.34; 4k context; MTP block loaded anyway (1.27 GiB VRAM free), no drafts |
-| 2026-11-20 | MTP on, --mtp 4 (GGUF draft block), 7 runs, bench prompt; acceptance 39% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 4 (#60) | 24.13 |  | code 33.16, prose 21.55, list 25.61 tok/s; acceptance code 68%, prose 31%, list 42%; 4k context, same VRAM as off |
-| 2026-11-20 | MTP on, --mtp 2 (GGUF draft block), 7 runs, bench prompt; acceptance 55% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 2 (#60) | 28.49 |  | code 34.79, prose 28.90, list 31.54 tok/s; acceptance code 80%, prose 54%, list 65%; 4k context, same VRAM as off |
-| 2026-11-20 | MTP off, 7 runs, repeat in a later session (session 2) | 80510e1 | Strata 0.1.62 source build, MTP off (#60) | 24.64 (+1.8%) |  | code 24.41, prose 24.63, list 24.50 tok/s; host load 19 to 23 during the run |
-| 2026-11-20 | MTP off, session 3 (follow-up) | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), off | 24.25 | 149.5 | bench prompt, 7 runs. code 24.19; prefill 2,393 to 2,397 prompt tokens, 7 runs; greedy text is the reference for the byte compares |
-| 2026-11-20 | MTP --mtp 1, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 1 | 29.26 |  | bench prompt, 7 runs. code 31.35 tok/s; acceptance bench 71.8%, code 86.9%; greedy text identical to off on 4 prompts |
-| 2026-11-20 | MTP --mtp 2, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 2 | 27.44 | 145 | bench prompt, 7 runs. code 33.62 tok/s; acceptance bench 55.4%, code 80.1%; prefill 145.0 is 3% under off; greedy identical on 4 prompts |
-| 2026-11-20 | MTP --mtp 3, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 3 | 26.39 |  | bench prompt, 7 runs. code 35.05 tok/s; acceptance bench 45.0%, code 74.7%; greedy identical on 4 prompts |
-| 2026-11-20 | MTP --mtp 4, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), depth 4 | 25.3 | 145.1 | bench prompt, 7 runs. code 35.8 tok/s; acceptance bench 39.2%, code 68.1%; prefill 145.1; greedy identical on 4 prompts |
-| 2026-11-20 | MTP off, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), long 1024, off | 23.54 |  | story prompt (new long prompt, the bench prompt stops at 560 tokens); 1,024 tokens every run |
-| 2026-11-20 | MTP --mtp 2, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up (#60), long 1024, depth 2 | 27.14 |  | acceptance over the 7 runs 56.8%; 1,024 tokens every run; +15% against off in the same session |
+| 2026-11-20 | MTP off, 7 runs, same session as MTP rows (session 1) | 80510e1 | Strata 0.1.62 source build, MTP off | 24.21 |  | bench prompt; prompts code/prose/list: 24.16/24.17/24.34; 4k context; MTP block loaded anyway (1.27 GiB VRAM free), no drafts |
+| 2026-11-20 | MTP on, --mtp 4 (GGUF draft block), 7 runs, bench prompt; acceptance 39% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 4 | 24.13 |  | code 33.16, prose 21.55, list 25.61 tok/s; acceptance code 68%, prose 31%, list 42%; 4k context, same VRAM as off |
+| 2026-11-20 | MTP on, --mtp 2 (GGUF draft block), 7 runs, bench prompt; acceptance 55% | 80510e1 | Strata 0.1.62 source build, MTP --mtp 2 | 28.49 |  | code 34.79, prose 28.90, list 31.54 tok/s; acceptance code 80%, prose 54%, list 65%; 4k context, same VRAM as off |
+| 2026-11-20 | MTP off, 7 runs, repeat in a later session (session 2) | 80510e1 | Strata 0.1.62 source build, MTP off | 24.64 (+1.8%) |  | code 24.41, prose 24.63, list 24.50 tok/s; host load 19 to 23 during the run |
+| 2026-11-20 | MTP off, session 3 (follow-up) | 4121f1f | Strata 0.1.62 source build, MTP follow-up, off | 24.25 | 149.5 | bench prompt, 7 runs. code 24.19; prefill 2,393 to 2,397 prompt tokens, 7 runs; greedy text is the reference for the byte compares |
+| 2026-11-20 | MTP --mtp 1, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up, depth 1 | 29.26 |  | bench prompt, 7 runs. code 31.35 tok/s; acceptance bench 71.8%, code 86.9%; greedy text identical to off on 4 prompts |
+| 2026-11-20 | MTP --mtp 2, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up, depth 2 | 27.44 | 145 | bench prompt, 7 runs. code 33.62 tok/s; acceptance bench 55.4%, code 80.1%; prefill 145.0 is 3% under off; greedy identical on 4 prompts |
+| 2026-11-20 | MTP --mtp 3, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up, depth 3 | 26.39 |  | bench prompt, 7 runs. code 35.05 tok/s; acceptance bench 45.0%, code 74.7%; greedy identical on 4 prompts |
+| 2026-11-20 | MTP --mtp 4, session 3 | 4121f1f | Strata 0.1.62 source build, MTP follow-up, depth 4 | 25.3 | 145.1 | bench prompt, 7 runs. code 35.8 tok/s; acceptance bench 39.2%, code 68.1%; prefill 145.1; greedy identical on 4 prompts |
+| 2026-11-20 | MTP off, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up, long 1024, off | 23.54 |  | story prompt (new long prompt, the bench prompt stops at 560 tokens); 1,024 tokens every run |
+| 2026-11-20 | MTP --mtp 2, 1,024-token story, 7 runs | 4121f1f | Strata 0.1.62 source build, MTP follow-up, long 1024, depth 2 | 27.14 |  | acceptance over the 7 runs 56.8%; 1,024 tokens every run; +15% against off in the same session |
 | 2026-11-20 | cpu-path: unmodified build, session 1 (baseline) | 8ed0d24 | Strata 0.1.62 source build | 26.74 (+0.3%) | 148.5 (-0.2%) | 7 runs (26.35 to 27.01); host load 7.5 at start; greedy md5 ff3e53e2 (other starts 23bd6edb); strata/cpu-path/evidence/runs/bench-base1 |
 | 2026-11-20 | cpu-path: phase timers on (STRATA_CPU_PHASE=1), old placement | 8ed0d24 | Strata 0.1.62 + cpu-path phase timers | 26.45 |  | 7 runs (26.31 to 26.52); measurement only; per-call split in cpu_path.md; greedy md5 3ccdf0e0 (outlier) |
 | 2026-11-20 | cpu-path: NUMA first touch of the host experts, timers on | 8ed0d24 | Strata 0.1.62 + cpu-path NUMA placement | 37.87 |  | 7 runs (37.66 to 37.88); pool 0.62 to 0.33 ms per CPU layer; pages 50/50 on nodes 0 and 1; greedy md5 23bd6edb |
@@ -94,15 +94,15 @@ directly comparable; see the note on each.
 | 2026-11-20 | #82 paired, placement pinned, B | 690afa1 | freed-0slots (node 0) | 33.24 | 145.7 | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
 | 2026-11-20 | #82 paired, placement pinned, A2 | 690afa1 | current (node 0) | 32.51 (-0.1%) | 145.8 (+0.0%) | protocol: runs=1 warmup=off; paired A-B-A, reliable; greedy md5 23bd6edb |
 | 2026-11-20 | paired A 2,397 prompt tokens (issue #84 baseline) | 58ee322+cpu-path+fast-load+layer-major | chunked 2397 prompt (node 0) |  | 145.25 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 145.30, A2 145.20, drift 0.07% |
-| 2026-11-20 | paired B 2,397 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 2397 prompt (node 0) |  | 753.2 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; drift of A 0.07%; greedy md5 identical |
+| 2026-11-20 | paired B 2,397 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 | 58ee322+cpu-path+fast-load+layer-major | layer-major 2397 prompt (node 0) |  | 753.2 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; drift of A 0.07%; greedy md5 identical |
 | 2026-11-20 | paired A 1,024 prompt tokens (issue #84 baseline) | 58ee322+cpu-path+fast-load+layer-major | chunked 1024 prompt (node 0) |  | 126.9 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 127.10, A2 126.70, drift 0.31% |
-| 2026-11-20 | paired B 1,024 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 1024 prompt (node 0) |  | 357.3 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; drift of A 0.31% |
+| 2026-11-20 | paired B 1,024 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 | 58ee322+cpu-path+fast-load+layer-major | layer-major 1024 prompt (node 0) |  | 357.3 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; drift of A 0.31% |
 | 2026-11-20 | paired A 256 prompt tokens (issue #84 baseline) | 58ee322+cpu-path+fast-load+layer-major | chunked 256 prompt (node 0) |  | 112.05 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 112.40, A2 111.70, drift 0.62% |
-| 2026-11-20 | paired B 256 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 256 prompt (node 0) |  | 111.5 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; one chunk, same work as A; -0.49% inside drift |
+| 2026-11-20 | paired B 256 prompt tokens, STRATA_Q36_LAYER_MAJOR=1 | 58ee322+cpu-path+fast-load+layer-major | layer-major 256 prompt (node 0) |  | 111.5 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; one chunk, same work as A; -0.49% inside drift |
 | 2026-11-20 | paired A decode 256 tokens (issue #84 check) | 58ee322+cpu-path+fast-load+layer-major | chunked decode 256 (node 0) | 32.36 |  | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; A1 32.38, A2 32.33, drift 0.15% |
 | 2026-11-20 | paired B decode 256 tokens, STRATA_Q36_LAYER_MAJOR=1 (issue #84 check) | 58ee322+cpu-path+fast-load+layer-major | layer-major decode 256 (node 0) | 32.49 |  | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1, 4096 context; decode path unchanged, +0.42% inside drift |
 | 2026-11-20 | paired A 3,750 prompt tokens, context 4096 (issue #84 near-limit check) | 58ee322+cpu-path+fast-load+layer-major | chunked 3750 prompt (node 0) |  | 142.8 | protocol: fast (1 run, no warm-up), paired A1-B-A2, single socket node 0, RTX 3050, --mtp 1; A1 142.80, A2 142.60, drift 0.14%; B ran the chunked path (layer-major buffers did not fit) |
-| 2026-11-20 | paired B 3,750 prompt tokens: layer-major requested, FELL BACK to chunked (buffers did not fit, 28 MiB free) (issue #84) | 58ee322+cpu-path+fast-load+layer-major | layer-major 3750 prompt (node 0) |  | 142.6 | fallback, not a layer-major result: chunked vs chunked; drift of A 0.14% |
+| 2026-11-20 | paired B 3,750 prompt tokens: layer-major requested, FELL BACK to chunked (buffers did not fit, 28 MiB free) | 58ee322+cpu-path+fast-load+layer-major | layer-major 3750 prompt (node 0) |  | 142.6 | fallback, not a layer-major result: chunked vs chunked; drift of A 0.14% |
 | 2026-11-20 | paired A1 (run 1 of 4) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.25 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired B | gpu-weights+slots | slots v1.70 (node 0) | 38.96 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-20 | paired A2 (run 1 of 7) | gpu-weights+slots | slots ref (expert-vram 0) (node 0) | 33.13 (-0.4%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
@@ -145,7 +145,7 @@ directly comparable; see the note on each.
 | 2026-11-20 | paired A1 | 58ee322+combined | alloff-mtp0 (node 0) | 28.33 | 148.9 | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
 | 2026-11-20 | paired B | 58ee322+combined | combined-max-slots-mtp0 (node 0) | 43 | 824.6 | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
 | 2026-11-20 | paired A2 | 58ee322+combined | alloff-mtp0 (node 0) | 28.23 (-0.4%) | 148.9 (+0.0%) | protocol: runs=1 warmup=off prefill-tokens=2397; paired A-B-A, reliable |
-| 2026-11-20 | paired B: STRATA_Q36_FREE_PACKED=1 --expert-vram 0, combined build (issue #95) | 58ee322+combined | freepacked0 (node 0) | 33.12 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A vs all-off, reliable, drift 0.15%; greedy md5 23bd6edb same as all-off |
+| 2026-11-20 | paired B: STRATA_Q36_FREE_PACKED=1 --expert-vram 0, combined build | 58ee322+combined | freepacked0 (node 0) | 33.12 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A vs all-off, reliable, drift 0.15%; greedy md5 23bd6edb same as all-off |
 | 2026-11-20 | FREE_PACKED + LAYER_MAJOR, 0 slots per layer (0.00 GiB), --mtp 1 (issue #94/#95) | 58ee322+combined | slots+layer-major (node 0) | 33.25 | 757.7 | single session sweep (bench/../strata/combined/run/sweep.py), not paired: decode is the second request (cold first request 33.24), prefill 2865 tokens on the layer-major path=True; layer-major took the 3,95x token prompt too |
 | 2026-11-20 | FREE_PACKED + LAYER_MAJOR, 4 slots per layer (0.29 GiB), --mtp 1 (issue #94/#95) | 58ee322+combined | slots+layer-major (node 0) | 38.33 (+15.3%) | 752.9 (-0.6%) | single session sweep (bench/../strata/combined/run/sweep.py), not paired: decode is the second request (cold first request 38.0), prefill 2864 tokens on the layer-major path=True; layer-major took the 3,95x token prompt too |
 | 2026-11-20 | FREE_PACKED + LAYER_MAJOR, 8 slots per layer (0.59 GiB), --mtp 1 (issue #94/#95) | 58ee322+combined | slots+layer-major (node 0) | 41.91 (+9.3%) | 751.1 (-0.2%) | single session sweep (bench/../strata/combined/run/sweep.py), not paired: decode is the second request (cold first request 39.22), prefill 2864 tokens on the layer-major path=True; layer-major took the 3,95x token prompt too |
@@ -154,8 +154,8 @@ directly comparable; see the note on each.
 | 2026-11-20 | FREE_PACKED + LAYER_MAJOR, 18 slots per layer (1.32 (auto) GiB), --mtp 1 (issue #94/#95) | 58ee322+combined | slots+layer-major (node 0) | 49.34 (+2.3%) | 747 (-0.3%) | single session sweep (bench/../strata/combined/run/sweep.py), not paired: decode is the second request (cold first request 43.3), prefill 2862 tokens on the layer-major path=True; layer-major took the 3,95x token prompt too |
 | 2026-11-20 | FREE_PACKED + LAYER_MAJOR, 20 slots per layer (1.46 GiB), --mtp 1 (issue #94/#95) | 58ee322+combined | slots+layer-major (node 0) | 50.22 (+1.8%) | 747.2 (+0.0%) | single session sweep (bench/../strata/combined/run/sweep.py), not paired: decode is the second request (cold first request 43.39), prefill 2864 tokens on the layer-major path=True; layer-major took the 3,95x token prompt too |
 | 2026-11-20 | FREE_PACKED + LAYER_MAJOR, 21 slots per layer (1.54 (engine maximum) GiB), --mtp 1 (issue #94/#95) | 58ee322+combined | slots+layer-major (node 0) | 51.82 (+3.2%) | 746.7 (-0.1%) | single session sweep (bench/../strata/combined/run/sweep.py), not paired: decode is the second request (cold first request 45.04), prefill 2865 tokens on the layer-major path=True; layer-major took the 3,95x token prompt too |
-| 2026-11-20 | cap 128 + round robin, 25 slots, bench_greedy protocol (issue #99) | 58ee322+combined+slot-tuning | slot-tuning bench decode warm (node 0) | 51.4 |  | paired A-B-A with bench_greedy.py, 21 slots stock policy as A (50.2 to 50.4): B 50.72 (+0.8%) and 52.13 (+4.5%) reliable; first pair unreliable (A drift 3.4%). The warm same-prompt bench has little left to gain |
-| 2026-11-20 | cap 128 + round robin, 21 slots, bench_server cold request (issue #99) | 58ee322+combined+slot-tuning | slot-tuning bench decode cold (node 0) | 45.99 |  | paired A-B-A, 1 run no warm-up: A 45.08/44.95, B 45.99 (+2.17%), reliable (drift 0.29%) |
+| 2026-11-20 | cap 128 + round robin, 25 slots, bench_greedy protocol | 58ee322+combined+slot-tuning | slot-tuning bench decode warm (node 0) | 51.4 |  | paired A-B-A with bench_greedy.py, 21 slots stock policy as A (50.2 to 50.4): B 50.72 (+0.8%) and 52.13 (+4.5%) reliable; first pair unreliable (A drift 3.4%). The warm same-prompt bench has little left to gain |
+| 2026-11-20 | cap 128 + round robin, 21 slots, bench_server cold request | 58ee322+combined+slot-tuning | slot-tuning bench decode cold (node 0) | 45.99 |  | paired A-B-A, 1 run no warm-up: A 45.08/44.95, B 45.99 (+2.17%), reliable (drift 0.29%) |
 | 2026-11-21 | paired A1 | ce0d6ba | slots25 node 0 fast p3 prefetch off (node 0) | 46.22 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-21 | paired B | ce0d6ba | slots25 node 0 fast p3 prefetch on (node 0) | 49.96 |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
 | 2026-11-21 | paired A2 | ce0d6ba | slots25 node 0 fast p3 prefetch off (node 0) | 46.54 (+0.7%) |  | protocol: runs=1 warmup=off decode-only; paired A-B-A, reliable |
@@ -187,8 +187,8 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | PR #37: int8 activations, dp4a, no host syncs | 3cbeeb1 | kernel-moe | 10.335 | 96.75 (+32.0%) | 96.83 | 5.629 | 59.3 | 7 runs; max rel err 1.2e-4 |
 | 2026-11-20 | PR #50: router inside the kernel | 0d055ac | kernel-moe | 6.34 | 157.7 (+63.0%) |  | 5.72 | 58.3 | 7 runs; % computed from 747 MB per token / 5.72 ms |
 | 2026-11-20 | Per-token kernel, prefill, same session as the batched rows (baseline for #8) | 1244260 | kernel-moe |  |  | 157.2 |  |  | router in the kernel, one call per token, 2,397 tokens, 40 layers, 7 runs; 15,247 ms per pass |
-| 2026-11-20 | Batched prefill (#8), first version: synchronous loads | a03870e | kernel-moe |  |  | 752.7 (+378.8%) |  |  | counting sort + INT8 mma, 2,397 tokens, 40 layers, 7 runs (751.9 to 753.8); 3,184 ms per pass |
-| 2026-11-20 | Batched prefill (#8): cp.async staging, paired 32-value epilogue | 1244260 | kernel-moe |  |  | 1411.4 (+87.5%) |  |  | 2,397 tokens, 40 layers, 7 runs (1,408 to 1,413); 1,698 ms per pass; 9.0x the per-token kernel; 7.7% of INT8 tensor peak, 17.2% of bandwidth peak for the weights; not merged |
+| 2026-11-20 | Batched prefill, first version: synchronous loads | a03870e | kernel-moe |  |  | 752.7 (+378.8%) |  |  | counting sort + INT8 mma, 2,397 tokens, 40 layers, 7 runs (751.9 to 753.8); 3,184 ms per pass |
+| 2026-11-20 | Batched prefill: cp.async staging, paired 32-value epilogue | 1244260 | kernel-moe |  |  | 1411.4 (+87.5%) |  |  | 2,397 tokens, 40 layers, 7 runs (1,408 to 1,413); 1,698 ms per pass; 9.0x the per-token kernel; 7.7% of INT8 tensor peak, 17.2% of bandwidth peak for the weights; not merged |
 | 2026-11-20 | #57 fixed-ratio second term, float2 scales, aligned smem loads | 4fdbfb2 | kernel-moe |  |  | 1570.9 (+11.3%) |  |  | batched MoE only, 2,397 tokens, 40 layers, 7 runs; 1,526 ms per pass; fixed-ratio alone measured 1,580.6 tok/s before the aligned loads (no gain from them) |
 | 2026-11-20 | #57 unroll group loops by 2 | 839bced | kernel-moe |  |  | 1601 (+1.9%) |  |  | 1,497 ms per pass, 7 runs; measured before the smem change below; double buffering skipped: no-load timing build 1,594 vs 1,683 ms, so loads cost at most 5% |
 | 2026-11-20 | #57 weight smem sized per launch (3 blocks per SM), shared expert own launch | 839bced | kernel-moe |  |  | 1792.8 (+12.0%) |  |  | 1,337 ms per pass, 7 runs; 1 block per SM measured 2,296 ms vs 1,504 ms at 2, so occupancy is the lever |
@@ -198,7 +198,7 @@ Not a whole-model speed: attention and the output head are not included.
 | 2026-11-20 | #57 final full run (real states, both paths) | 01d40ba | kernel-moe |  |  | 2061.5 (+12.3%) |  |  | 1,163 ms per pass, 7 runs (2,058 to 2,066); per-token same session 157.0 tok/s; 11.3% of INT8 peak, 25.2% of bandwidth peak for weights; err vs gguf 3.2e-4, vs per-token 6.5e-5; routes 12,080/12,080 |
 <!-- progress:end -->
 
-## Whole-model prefill profile (#63)
+## Whole-model prefill profile
 
 Prefill of the patched Strata build on the 3050 (node 0 only): 80.0 tok/s at 256 tokens, 158.8 at 1,024, 149.4 at 2,397. Each 512-token chunk streams all routed experts over PCIe (19.6 GB at 6.14 GB/s), so prefill time is ceil(n / 512) x 3.2 s. 8,000 tokens does not start on this card (context refused, VRAM). Details, split and ranked candidates: [`prefill_profile.md`](prefill_profile.md).
 
@@ -263,7 +263,7 @@ The copy result is the practical ceiling for a kernel that only streams memory.
   the kernel's 0.14 ms. Decode is wall-clock, so it moves with host load: the same code gave 10.3 ms here and 13.5 ms in
   the real-states run. Compare kernel-alone rows, not decode, across those two runs.
 
-## Router in the kernel (#6) and the CUDA graph (#7)
+## Router in the kernel and the CUDA graph
 
 The router now runs inside the kernel. Phase 0 computes the 256 router logits and the shared-expert gate from the fp32
 router weights, one warp per row. A grid barrier follows, and then every block computes the softmax, the top-8, the
@@ -327,7 +327,7 @@ The three quantized-kernel changes, measured on the RTX 3050 with the same GGUF 
 | Kernel | Decode, router included | Kernel alone | % of peak | Max rel err |
 | --- | ---: | ---: | ---: | ---: |
 | `origin/main` | 74.8 tok/s (13.38 ms) | 110.4 tok/s (9.06 ms) | 36.8% | 8.3e-07 |
-| This change (#7, #5, #9) | 96.8 tok/s (10.34 ms) | 177.7 tok/s (5.63 ms) | 59.3% | 1.19e-04 |
+| This change | 96.8 tok/s (10.34 ms) | 177.7 tok/s (5.63 ms) | 59.3% | 1.19e-04 |
 
 **Per layer, kernel alone, one session** (a local timing script, not in the repo: 256 calls per pass, median of 5
 with CUDA events; a timing build without phase C gives the phase A share):
@@ -365,16 +365,16 @@ with CUDA events; a timing build without phase C gives the phase A share):
 | Strata, whole model | **149 tok/s** | 149.2 to 149.4 (3 runs) | 2,397 tokens | batched prompt processing |
 | llama.cpp, whole model | **164 tok/s** | 164.1 to 165.0 (3 runs) | 2,396 tokens | batched prompt processing |
 | Kernel, MoE block only, router included | 96.8 tok/s (10.33 ms per token) | 96.8 to 96.9 (7 runs) | 2,397 tokens | one token per call, 35.9% of peak |
-| Kernel, MoE block only, router included, batched (#8) | **1,411 tok/s** (1,698 ms per pass) | 1,408 to 1,413 (7 runs) | 2,397 tokens | INT8 tensor cores, 7.7% of the INT8 peak; see [Batched prefill](#batched-prefill-8) |
+| Kernel, MoE block only, router included, batched | **1,411 tok/s** (1,698 ms per pass) | 1,408 to 1,413 (7 runs) | 2,397 tokens | INT8 tensor cores, 7.7% of the INT8 peak; see [Batched prefill](#batched-prefill-8) |
 
 - llama.cpp prefills about 10% faster than Strata on this card.
 - **The per-token kernel has no batched path.** It takes one token per call, so prefill reads every active expert again
   for each prompt token and runs at its decode speed. The engines process the prompt in batches: each expert's weights
   are read once and used for every token in the batch that was routed to it. That reuse is why their prefill is
   6× their decode, and why bandwidth is not the right measure for batched prefill.
-- The batched kernel (#8) is the batch path. It is a new op in `prefill_mma.cu`; decode still uses the per-token kernel.
+- The batched kernel is the batch path. It is a new op in `prefill_mma.cu`; decode still uses the per-token kernel.
 
-## Batched prefill (#8)
+## Batched prefill
 
 The batched path groups the prompt's (token, slot) pairs by expert with a stable counting sort, then runs an INT8
 tensor-core GEMM per expert (`mma.sync.m16n8k16.s8`, two int8 activation terms as in the per-token kernel). The
@@ -406,7 +406,7 @@ scale epilogue and the sum over slots run as separate passes. Two blocks fit per
 latency is hidden poorly. The next steps are a double-buffered weight and activation pipeline and a 64-token tile;
 both need more shared memory per block, so they change the occupancy trade-off and are not done here.
 
-**Ceiling (#46).** [`bench/cutlass_int8_gemm.cu`](bench/cutlass_int8_gemm.cu) with [`bench/cutlass_int8_gemm.txt`](bench/cutlass_int8_gemm.txt)
+**Ceiling.** [`bench/cutlass_int8_gemm.cu`](bench/cutlass_int8_gemm.cu) with [`bench/cutlass_int8_gemm.txt`](bench/cutlass_int8_gemm.txt)
 runs CUTLASS 3.x `GemmBatched` (int8 × int8 to int32, 128×128×64 tile, `mma` 16×8×32, 3 stages) on the same card.
 At the MoE shapes (M = 75 or 150 tokens per expert, N = 512 or 2048, K = 2048 or 512) with 256 experts per launch it
 reaches 19 to 36 TOPS with one int8 term per value. A single 8192³ GEMM reaches 38 TOPS, so the library is not at the
@@ -421,7 +421,7 @@ reaches 19 to 36 TOPS with one int8 term per value. A single 8192³ GEMM reaches
   shared expert), 64 tokens each: max rel err 5e-6 against the per-token kernel. One token and five tokens pass
   too. A bf16 bank takes the per-token fallback and matches the fp32 reference.
 
-## Batched prefill tuning (#57)
+## Batched prefill tuning
 
 Same benchmark as above (2,397 tokens, 40 layers, MoE block with router, 7 runs), one change per row, all in the
 Progress log. Final full run: [`bench/prefill_tuning_final.json`](bench/prefill_tuning_final.json), log
@@ -465,7 +465,7 @@ Earlier steps of the same path, quick timing (batched only, 40 layers, 7 runs), 
 2,315 ms per pass (1,035 tok/s); the paired 32-value epilogue on top, 1,683 ms per pass (1,424 tok/s). The final row
 is the full bench run after both.
 
-## Whole model with the fused step (#13)
+## Whole model with the fused step
 
 The same whole-model protocol as the Strata rows above (`bench/bench_server.py`, 7 timed runs after a warm-up,
 greedy, 256 output tokens, prefill of about 2,400 tokens), on the RTX 3050 under `flock /tmp/krata-gpu0.lock`, with
@@ -488,7 +488,7 @@ Raw: [strata/evidence/](strata/evidence/).
 - Not comparable with the installed-engine row in the Decode table (25.9 tok/s): that is Strata 0.1.59 from the
   installed package, and these rows are the 0.1.62 source build. The engine also ignores `--kv q4_0` for this family.
 
-### Split mode: one layer's experts in VRAM (#11)
+### Split mode: one layer's experts in VRAM
 
 `STRATA_Q36_GPU_EXPERT_LAYERS=N` keeps the routed experts of the first N main layers in VRAM. Those layers have no CPU
 share and can run the fused step. The rest stay hybrid with no slots. On the 3050 at 4k only N=1 fits. N=2 needs about 2.1 GB
@@ -643,7 +643,7 @@ earlier run):
 Strata did not start at 32k context (out of GPU memory) or at 8k (88 MiB short for the buffers of the experts it
 computes on the CPU). It started at 4k context with the `q4_0` KV cache, keeping 4.4 GiB of weights on the GPU.
 
-## MTP drafting on the 3050 (#60)
+## MTP drafting on the 3050
 
 Strata 0.1.62 source build, unmodified, 4k context, greedy, 256 tokens, 7 runs after a warm-up, GPU 0 lock per
 server run. Method and all raw data: [mtp.md](mtp.md), [bench/mtp/raw/](bench/mtp/raw/). The MTP-off baseline is run
@@ -689,7 +689,7 @@ from the engine log.
   captured inputs of one 302-token prompt, and gives the same timing.
 - One card, one host, one model file.
 
-## Layer-major prompt prefill (#84)
+## Layer-major prompt prefill
 
 Behind `STRATA_Q36_LAYER_MAJOR=1` (default off). Each hybrid layer's experts are streamed once per prompt instead of once
 per 512-token chunk. Node 0, RTX 3050, paired A-B-A (`bench/paired.py`, fast protocol), drift and gate reported in the
@@ -731,7 +731,7 @@ llama serve -m /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf -ngl 99 --n-cpu-moe 30 -
 python3 bench/bench_server.py http://127.0.0.1:8091 llama.cpp
 ```
 
-## IQ2_XS, IQ3_XXS and IQ3_S (#12)
+## IQ2_XS, IQ3_XXS and IQ3_S
 
 Correctness on the RTX 3050 (GPU 0): `python test_iq_formats.py`, the same MoE block with H = 2048, I = 512, E = 8,
 K = 4 and 8 tokens. Max over tokens of max|y_kernel - y_ref| / max|y_ref|. Weights are random bytes with finite

@@ -1,4 +1,4 @@
-# MTP drafting on the RTX 3050 (issue #60)
+# MTP drafting on the RTX 3050
 
 Question: does the GGUF's own multi-token-prediction (MTP) block speed up whole-model decode of
 `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` on this card, at 4k context, and what does it cost in VRAM?

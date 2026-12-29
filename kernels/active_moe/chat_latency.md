@@ -1,4 +1,4 @@
-# Chat first token: chunked path up to one chunk, layer-major above (issue #105)
+# Chat first token: chunked path up to one chunk, layer-major above
 
 Problem: with `STRATA_Q36_LAYER_MAJOR=1` every chat message waited about 3.3 to 3.5 s for its first token, even a
 13-token "hi", because the layer-major prompt path streams every routed expert over PCIe once (about 3.2 s) whatever

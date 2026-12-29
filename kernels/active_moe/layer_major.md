@@ -1,4 +1,4 @@
-# Layer-major prompt: stream each layer's experts once per prompt (issue #84)
+# Layer-major prompt: stream each layer's experts once per prompt
 
 Question: the prefill profile ([`prefill_profile.md`](prefill_profile.md)) says a 2,397-token prompt streams all routed
 experts once per 512-token chunk: 5 chunks, 98 GB over PCIe, 16 s, with the copy engine busy 99.8% of it. Does a

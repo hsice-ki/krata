@@ -203,7 +203,7 @@ and a realistic case.
 | 4 | Free VRAM for more fully resident layers (KV format, buffers, output head) | one resident layer saves 8 activations, 0.88 ms, for 0.49 GB | about 1.8 ms per GB | 0.8 ms per 0.5 GB freed | the KV and buffer sizes were not measured here |
 | 5 | LRU cache with PCIe copies on miss | 75% hit at 3 GB; a miss costs 0.31 ms of PCIe | 7.8 ms at 3 GB, serialized copies | negative at 1 GB and below | PCIe is the limit; needs the 3 GB spare VRAM as well |
 | 6 | Overlap CPU experts with GPU work | GPU busy 0.31 ms per CPU layer, but the next layer depends on the expert output | at most about 1 ms (only the shared expert and independent work) | about 0.5 ms | the dependency chain allows little overlap |
-| 7 | Fused kernel on the GPU-resident experts (#10, #11) | resident layers already take 0.39 ms each; fused kernel measured no gain at one layer | about 1 ms | about 0 | GPU time is not on the critical path |
+| 7 | Fused kernel on the GPU-resident experts | resident layers already take 0.39 ms each; fused kernel measured no gain at one layer | about 1 ms | about 0 | GPU time is not on the critical path |
 
 Ranking: 1 first, because it removes the largest and best-measured cost (26 ms of CPU phase per token) and needs no
 new model behavior. 2 next: the reuse is measured, but the acceptance rate is not, and it can make the whole token

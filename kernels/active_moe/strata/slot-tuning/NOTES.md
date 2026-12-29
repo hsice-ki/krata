@@ -1,4 +1,4 @@
-# Slot policy tuning (issues #94 and #99)
+# Slot policy tuning
 
 Results: [`../../slot_tuning.md`](../../slot_tuning.md).
 

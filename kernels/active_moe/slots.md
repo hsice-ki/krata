@@ -110,15 +110,15 @@ Findings:
 2. `rebalance(max_swaps)` ranks the layer's experts by score. Any expert in the top S that has no slot takes the slot of the lowest-scored resident expert, if that resident scores lower (frequency, not recency: it is a decayed count, not LRU). The new blob is copied from the pinned host copy over PCIe.
 3. After a prompt it runs with up to 2,048 replacements over all layers (enough to refill every slot once). During decode it runs at every position that is a multiple of 32 (`kRebalanceEvery`), with at most 8 replacements over all layers in that call.
 4. Layers are visited from 0 upward until the 8 are used, and the scores of a layer are halved only when it is visited, so late layers are served only when early ones need no change and keep unhalved counts. After 32 positions only up to 8 of the 41 layers' slots can change.
-5. `STRATA_Q36_FIXED_SLOTS=1` turns it off. There is no use of a routing predictor: the policy reacts to past counts only, so a predictor (#69) could feed the scores, and the cap of 8 per 32 positions is the first limit to relax (it binds at all points above).
+5. `STRATA_Q36_FIXED_SLOTS=1` turns it off. There is no use of a routing predictor: the policy reacts to past counts only, so a predictor could feed the scores, and the cap of 8 per 32 positions is the first limit to relax (it binds at all points above).
 
 ## 3. Recommendation
 
 - Setting: keep the automatic `--expert-vram` (18 slots, 659 MiB free, +30% cold, up to +54% when requests repeat) as the default. The best measured fixed point is `--expert-vram 2.8` (23 slots, +37.4%, 323 MiB free), but 18 to 23 slots is only +5% more decode and
-  costs 336 MiB of margin. 24 slots (X = 2.9) leaves 241 MiB and buys nothing over 23. The VRAM margin matters for longer contexts and for the layer-major prefill buffers (#84), which I did not test with slots here.
+  costs 336 MiB of margin. 24 slots (X = 2.9) leaves 241 MiB and buys nothing over 23. The VRAM margin matters for longer contexts and for the layer-major prefill buffers, which I did not test with slots here.
 - Quality: the results support slots on by default for decode. Eight different prompts stay coherent and correct, the control run is deterministic, and the 40 questions are 40/40 with identical answers in all variants. The caveats are real: the text is not identical to the plain baseline (first difference
   at word 7 to 8 in three of eight prompts), the question set is at its ceiling and cannot resolve small losses, and there is no log-probability or perplexity measurement because the engine does not return logprobs. If the owner needs a bit-exact default, `--expert-vram 0` with `STRATA_Q36_FREE_PACKED=1` gives the baseline text (+2.2% decode).
-- Next, by expected gain: raise the decode rebalance cap (8 per 32 positions saturates at every point) and drive the scores from a predictor (#69); items 3 and 4 of #94 (free group A, allocation rounding) for more slots, each 75 MiB being worth about 1.2 points of hit rate.
+- Next, by expected gain: raise the decode rebalance cap (8 per 32 positions saturates at every point) and drive the scores from a predictor; items 3 and 4 of #94 (free group A, allocation rounding) for more slots, each 75 MiB being worth about 1.2 points of hit rate.
 
 ## Files
 

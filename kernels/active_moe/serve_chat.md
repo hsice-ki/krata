@@ -1,6 +1,6 @@
 # Chat against the tuned server: what to expect
 
-`./serve.sh start` (repo root) runs the combined Strata build (PR #102) as an OpenAI-compatible server with the Strata web chat page on one port.
+`./serve.sh start` (repo root) runs the combined Strata build as an OpenAI-compatible server with the Strata web chat page on one port.
 Qwen3.6-35B-A3B-UD-Q4_K_XL, RTX 3050 (8 GB), one CPU socket, `--mtp 1`, 21 expert slots per layer, 4,096 tokens of context.
 From another machine: `ssh -N -L 8080:127.0.0.1:8080 <host>` and open `http://localhost:8080/`. The API is `http://localhost:8080/v1` (OpenAI), the model name comes from `/v1/models`.
 
@@ -31,7 +31,7 @@ Chunked prompt path (`KRATA_LAYER_MAJOR=0`), fresh server:
 
 MTP drafting accepted 86 to 92% of the offered draft tokens on the 300-token replies (for example 139 of 160, 143 of 156, 142 of 157, 138 of 161).
 
-## Measured with the prompt rule (issue #105), 2026-11-20
+## Measured with the prompt rule, 2026-11-20
 
 `serve.sh` now defaults to one mode: prompts up to 512 tokens take the chunked path, longer ones layer-major
 (`KRATA_LAYER_MAJOR=1`, the default). Measured with `strata/chat-latency/run/first_token.py` (paired A-B-A, node 0, details in
@@ -46,7 +46,7 @@ The first-token time is 0.6 to 0.8 s for prompts up to about 120 tokens and abou
 the same greedy text in both paths. Decode is unchanged. The six-turn `chat_probe.py` table below was measured before this rule
 and still shows layer-major on every turn.
 
-## Measured with the prompt rule and prefix reuse (issues #105 and #106), 2026-11-20
+## Measured with the prompt rule and prefix reuse, 2026-11-20
 
 `serve.sh` defaults: `KRATA_LAYER_MAJOR=1` (the rule) and `KRATA_PRESERVE_THINKING=1` (past replies keep their think block, so
 each turn reuses the held conversation state, see [`prefix_reuse.md`](prefix_reuse.md)). Engine: the combined build plus
@@ -73,8 +73,8 @@ the empty think blocks. Prefix reuse with expert slots off (`KRATA_EXPERT_VRAM=0
 - **Every turn re-reads the whole conversation (before the fix).** The engine log says `0 reused + N read` on every turn, in both modes, so the first-token time grows with the history. Cause: the chat template drops the empty think block of past assistant turns, so the history is not a prefix of the held state. With `STRATA_PRESERVE_THINKING=1` (patch in `strata/prefix-reuse/`) turn 3 reuses 347 of 373 tokens; see `prefix_reuse.md`.
 - **Context is 4,096 tokens** (history plus reply). 8k context was refused for lack of VRAM on this card.
 - **One user at a time.** The slots, the pinned expert copy and the GPU are one shared resource, and the server holds the GPU lock while it runs.
-- **The text differs a little from the plain engine.** Expert slots compute some experts on the GPU with another numeric path, so the same prompt can give a different (coherent, so far correct) answer than the CPU-only path (#94, #100). Perplexity is not measured yet (#101).
-- **Warm-up is small in chat.** Round 2 was 2 to 12% faster on the first turns than round 1 (slots had adapted); the replacement cap keeps them adapting slowly (#99).
+- **The text differs a little from the plain engine.** Expert slots compute some experts on the GPU with another numeric path, so the same prompt can give a different (coherent, so far correct) answer than the CPU-only path. Perplexity is not measured yet.
+- **Warm-up is small in chat.** Round 2 was 2 to 12% faster on the first turns than round 1 (slots had adapted); the replacement cap keeps them adapting slowly.
 
 ## Which prompt path to use
 

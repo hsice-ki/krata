@@ -63,8 +63,8 @@ Operations are counted as 2 per multiply-add over the weights each token reads:
 | Kernel decode, kernel alone | 5.63 ms | 0.40 TOPS | 1.95% | 0.49% | |
 | Kernel decode, router included | 10.34 ms | 0.22 TOPS | 1.08% | 0.27% | |
 | Kernel prefill, router included | 10.33 ms | 0.22 TOPS | 1.08% | 0.27% | |
-| Batched prefill (#8), router included, useful operations, 2,397-token pass | 0.485 ms | 4.67 TOPS | 22.7% | 5.7% | |
-| Batched prefill (#8), executed INT8 operations (two int8 terms per value) | 0.485 ms | 9.34 TOPS | 45.3% | 11.3% | |
+| Batched prefill, router included, useful operations, 2,397-token pass | 0.485 ms | 4.67 TOPS | 22.7% | 5.7% | |
+| Batched prefill, executed INT8 operations (two int8 terms per value) | 0.485 ms | 9.34 TOPS | 45.3% | 11.3% | |
 | Strata decode, whole model | 38.7 ms | 0.16 TOPS | | 0.19% | 0.82% |
 | Strata prefill, whole model | 6.7 ms | 0.90 TOPS | | 1.09% | 4.76% |
 | llama.cpp decode, whole model | 39.4 ms | 0.15 TOPS | | 0.19% | 0.81% |
@@ -102,7 +102,7 @@ in PR #56). The per-token kernel still runs prefill at decode speed. The pass ta
 | Cooperative grid barrier | yes | between phase A and phase C |
 | Atomics | yes | device-side expert id error flag |
 | Router | not in the kernel | torch, cuBLAS FP32 matrix-vector on CUDA cores (issue #6 moves it in) |
-| Tensor cores, INT8 / INT4 (`mma` IMMA) | prefill only | `mma.sync.m16n8k16.s8` in `prefill_mma.cu` (#8); decode has none |
+| Tensor cores, INT8 / INT4 (`mma` IMMA) | prefill only | `mma.sync.m16n8k16.s8` in `prefill_mma.cu`; decode has none |
 | Tensor cores, FP16 / BF16 / TF32 (`mma` HMMA) | **no** | |
 | 2:4 structured sparsity (`mma.sp`) | **no** | |
 | Asynchronous copies (`cp.async`) | prefill only | 16-byte copies of the weight rows and activation tiles in `prefill_mma.cu` |
@@ -147,7 +147,7 @@ Ordered by expected gain on this card.
 8. **Turn decode into small batches.** Speculative decoding (Strata's MTP drafter, several tokens per check) and
    parallel requests give the kernel several tokens per expert, so each weight byte serves more than one token. At
    8 tokens per expert, the INT8 `mma` path from item 1 applies, using the tensor-core minimum tile width of 8.
-9. **CUDA graphs and the in-kernel router (issues #6, #7).** These remove launch and router gaps between layers: today
+9. **CUDA graphs and the in-kernel router.** These remove launch and router gaps between layers: today
    that gap is 4.7 ms of the 10.3 ms per token.
 
 ### Not worth pursuing on this card
