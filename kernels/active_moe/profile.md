@@ -3,7 +3,7 @@
 Question: whole-model decode of `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` takes about 37.5 ms per token on this card, and the
 fused MoE block alone (all experts on the GPU) takes 6.3 ms. Where do the other ~31 ms go, and which step-2 candidate
 gains the most? This page answers with measurements from one host (RTX 3050 on PCIe 3.0 x8, 2 x Xeon E5-2650 v4,
-48 threads, 2 NUMA nodes). Raw data is in [`bench/profile/raw/`](bench/profile/raw/). Scripts are in
+48 threads, 2 NUMA nodes). Raw data is in [`bench/profile/raw/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/profile/raw). Scripts are in
 [`bench/profile/`](bench/profile/).
 
 ## Summary
@@ -79,7 +79,7 @@ because this page measures and does not change the code path. The llama.cpp pref
 `nvidia-smi -q` on GPU 0 (before the test): link generation 1 and width x8 at idle, maximum generation 3 and width x16.
 During the copies the link reported generation 3, width x8, so the card runs at PCIe 3.0 x8 (about 7.9 GB/s theoretical).
 Copies with `torch` and CUDA events, 5 warm-up and 50 timed copies per case ([`pcie_bw.py`](bench/profile/pcie_bw.py),
-raw: [`raw/pcie_bw.json`](bench/profile/raw/pcie_bw.json)):
+raw: [`raw/pcie_bw.json`](https://github.com/hsice-ki/krata/blob/evidence/kernels/active_moe/bench/profile/raw/pcie_bw.json)):
 
 | Size | Host memory | Direction | Median GB/s (min to max) | Median ms per copy |
 | ---: | --- | --- | ---: | ---: |
@@ -102,7 +102,7 @@ Test: [`cpu_matvec.cpp`](bench/profile/cpu_matvec.cpp), ggml's own AVX2 Q4_K ker
 `ggml_get_type_traits_cpu`), activation in Q8_K as in llama.cpp. Each expert is three 512 x 2048 or 2048 x 512 Q4_K
 matrices, 1.77 MB in total. The real down projection is Q5_K or Q6_K and about 20% larger, so the real per-layer
 figure is about 15.2 MB for 8 experts (the Q4_K estimate here is 14.2 MB; the layer estimates use 15.2 MB).
-Pool memory is first-touched by threads pinned to the node. Raw: [`raw/cpu_matvec.jsonl`](bench/profile/raw/cpu_matvec.jsonl).
+Pool memory is first-touched by threads pinned to the node. Raw: [`raw/cpu_matvec.jsonl`](https://github.com/hsice-ki/krata/blob/evidence/kernels/active_moe/bench/profile/raw/cpu_matvec.jsonl).
 
 | Test | Threads | NUMA nodes | GB/s (median; min to max) | Notes |
 | --- | ---: | --- | ---: | --- |
@@ -141,7 +141,7 @@ Routes: 1,439 greedy decode tokens (256 tokens for five prompts, 159 for one), 4
 llama.cpp 9d25e0014 on the CPU (`llama-eval-callback`, extended in [`route_capture.cpp`](bench/profile/route_capture.cpp);
 driver [`run_routes.sh`](bench/profile/run_routes.sh); prompts [`prompts/`](bench/profile/prompts/)). The capture is
 CPU only, so it does not touch the GPU, and the routes come from the Q4_K model itself. The prompts use the ChatML
-template with thinking off, as the benchmark does. Raw routes: [`raw/routes/`](bench/profile/raw/routes/).
+template with thinking off, as the benchmark does. Raw routes: [`raw/routes/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/profile/raw/routes).
 
 Hot-set design: the budget is G GB at 1.9 MB per expert (G = 0.5, 1, 2, 3 gives 263, 526, 1,052 and 1,578 slots).
 Split A is prompts p1 to p3 (tune) and test p4 to p6; split B is the reverse. "Static" keeps the most-used
@@ -248,7 +248,7 @@ because the GPU is not the bottleneck.
   - Build of `cpu_matvec`: `g++ -O3 -march=native -std=c++20 -pthread cpu_matvec.cpp` with the ggml headers and
     libraries of a llama.cpp 9d25e0014 CPU build (the top of the file has the flags). Use the system g++; the conda
     linker failed on `sqrtf@GLIBC_2.43`.
-- Raw data (in [`bench/profile/raw/`](bench/profile/raw/)): `pcie_bw.json`, `cpu_matvec.jsonl`,
+- Raw data (in [`bench/profile/raw/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/profile/raw)): `pcie_bw.json`, `cpu_matvec.jsonl`,
   `routes/` (six route files and capture logs), `routes_analysis_cpu30.*`, `routes_analysis_cpu40.*`,
   `reuse_routes_cpu30.txt`, `reuse_routes_cpu40.txt`, `llama/` (untraced bench, traced decode, split and layer JSON,
   server log), `strata/` (untraced bench, decode, split and layer JSON, engine logs, configs).

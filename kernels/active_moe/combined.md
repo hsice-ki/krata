@@ -1,6 +1,6 @@
 # Combined build: all four patches, and expert slots together with layer-major prefill
 
-Build recipe and patch series: [`strata/combined/BUILD.md`](strata/combined/BUILD.md). Evidence: [`strata/combined/evidence/`](strata/combined/evidence/).
+Build recipe and patch series: [`strata/combined/BUILD.md`](strata/combined/BUILD.md). Evidence: [`strata/combined/evidence/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/strata/combined/evidence).
 All numbers: RTX 3050 (GPU 0), single socket (node 0), Qwen3.6-35B-A3B-UD-Q4_K_XL, `--max-context 4096`, `--mtp 1` unless stated, fast protocol
 (1 run, no warm-up), `bench/paired.py` A, B, A with the all-switches-off build of the same binary as A. Prompt sizes are the server's token counts:
 `--prefill-tokens 2397` gives 2,862 to 2,864 tokens (the scaling is about 19% low, so the "2,400" of the layer-major notes was about 2,860 real tokens).

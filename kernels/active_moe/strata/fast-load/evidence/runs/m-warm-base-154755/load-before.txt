@@ -1,2 +1,0 @@
-== x warm before 15:47:55
- 15:47:55 up 21:16,  6 users,  load average: 5.98, 5.07, 4.00

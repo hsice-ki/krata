@@ -49,7 +49,7 @@ on all 40 layers is 75 MiB); `X = 0` is no slots; with no `--expert-vram` the en
 - Paired runs: `python bench/paired.py --baseline "env sh run/serve.sh ..." --variant "env STRATA_... sh run/serve.sh ..." --ready-url ...`
   with `--bench-script bench/bench_greedy.py` for the decode text md5.
 
-Evidence of every run (paired reports and run JSON, sweep JSON, engine placement lines): [`evidence/`](evidence/).
+Evidence of every run (paired reports and run JSON, sweep JSON, engine placement lines): [`evidence/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/strata/combined/evidence).
 
 ## Start a server with the best setting
 

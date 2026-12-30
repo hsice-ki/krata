@@ -107,6 +107,7 @@ Full tables, raw output, the setup and every benchmark row: [`kernels/active_moe
 - [`slot_tuning.md`](kernels/active_moe/slot_tuning.md), [`expert_prediction.md`](kernels/active_moe/expert_prediction.md), [`layer_major.md`](kernels/active_moe/layer_major.md), [`prefix_reuse.md`](kernels/active_moe/prefix_reuse.md), [`chat_latency.md`](kernels/active_moe/chat_latency.md): one write-up per change.
 - [`profile.md`](kernels/active_moe/profile.md), [`prefill_profile.md`](kernels/active_moe/prefill_profile.md), [`gpu_utilization.md`](kernels/active_moe/gpu_utilization.md): where the time goes.
 - [`serve_chat.md`](kernels/active_moe/serve_chat.md): what to expect in chat.
+- Raw logs and run data: the [`evidence` branch](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe). A path with `evidence/` or `raw/` in the write-ups that is not in `main` is there.
 - Other model: a fused decode kernel and tensor-core prefill for Qwen3.5-2B-MoE on an RTX 3060, in [`qwen35_2b_moe.md`](kernels/active_moe/qwen35_2b_moe.md).
 
 ## License

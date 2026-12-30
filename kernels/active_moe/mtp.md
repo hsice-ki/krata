@@ -7,7 +7,7 @@ Setup: Strata 0.1.62 source build (unmodified, `strata/BUILD.md` recipe, own cop
 `~/krata-work/mtp-measure/Strata`), front end `serve/server.py` with the installed preset's arguments
 (`--native <gguf> --max-context 4096 --prefill auto --kv q4_0`), greedy, 256 tokens, 7 runs after one warm-up.
 Every server run held the GPU 0 lock. Host clocks and load were logged before and after each run.
-Raw data: [`bench/mtp/raw/`](bench/mtp/raw/). Scripts: [`bench/mtp/`](bench/mtp/).
+Raw data: [`bench/mtp/raw/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/mtp/raw). Scripts: [`bench/mtp/`](bench/mtp/).
 
 ## Result
 
@@ -85,7 +85,7 @@ default.
 
 ## Follow-up (issue #60 part 2)
 
-Session 3 on the same build, 7 runs per number, GPU 0 lock per server run. Raw: [`bench/mtp/raw/followup/`](bench/mtp/raw/followup/).
+Session 3 on the same build, 7 runs per number, GPU 0 lock per server run. Raw: [`bench/mtp/raw/followup/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/mtp/raw/followup).
 Scripts: `bench/mtp/mtp_full.py` (greedy texts, decode, prefill, long output) and `bench/mtp/mtp_session.sh`.
 
 - **Greedy text.** The non-streamed greedy completion of each of the four prompts (256 tokens) is byte-identical

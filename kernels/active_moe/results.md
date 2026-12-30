@@ -471,7 +471,7 @@ The same whole-model protocol as the Strata rows above (`bench/bench_server.py`,
 greedy, 256 output tokens, prefill of about 2,400 tokens), on the RTX 3050 under `flock /tmp/krata-gpu0.lock`, with
 the preset `q36-3050` settings (4k context, drafting and MTP off, vision off, one slot). The three rows ran one after
 another in one session. Build and run steps: [strata/BUILD.md](strata/BUILD.md). Patch: [strata/strata-active-moe.patch](strata/strata-active-moe.patch).
-Raw: [strata/evidence/](strata/evidence/).
+Raw: [strata/evidence/](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/strata/evidence).
 
 | Build | `STRATA_Q36_ACTIVE_MOE` | Layers eligible | Fused step ran | Decode | Min to max | Prefill |
 | --- | --- | ---: | --- | ---: | ---: | ---: |
@@ -516,7 +516,7 @@ the hybrid decode a lot (see the spread). Within a session the rows are interlea
 - **Greedy text:** N=0 is byte-identical to the unmodified build. N=1 changes the text: with the fused step off it
   first differs at byte 327, with the fused step on at byte 163 (both sessions, same positions). The resident layer
   computes experts with Strata's q8_1 path on the GPU instead of the CPU pool, and the fused step uses the kernel's
-  two-term int8 input. Both outputs stay coherent. Raw: [strata/evidence/split/](strata/evidence/split/).
+  two-term int8 input. Both outputs stay coherent. Raw: [strata/evidence/split/](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/strata/evidence/split).
 
 ## RTX 3060
 
@@ -646,7 +646,7 @@ computes on the CPU). It started at 4k context with the `q4_0` KV cache, keeping
 ## MTP drafting on the 3050
 
 Strata 0.1.62 source build, unmodified, 4k context, greedy, 256 tokens, 7 runs after a warm-up, GPU 0 lock per
-server run. Method and all raw data: [mtp.md](mtp.md), [bench/mtp/raw/](bench/mtp/raw/). The MTP-off baseline is run
+server run. Method and all raw data: [mtp.md](mtp.md), [bench/mtp/raw/](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/mtp/raw). The MTP-off baseline is run
 in the same session as the MTP rows.
 
 | Session | Setting | Bench prompt | Code | Prose | List | Draft acceptance (bench) |

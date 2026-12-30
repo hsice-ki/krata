@@ -1,2 +1,0 @@
-MemFree:        50980768 kB
-Cached:          8650840 kB
