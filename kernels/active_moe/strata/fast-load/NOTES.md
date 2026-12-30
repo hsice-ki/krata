@@ -27,8 +27,8 @@ Greedy output of the benchmark prompt (256 tokens, `greedy.py`, first request of
 (`23bd6edb1e7e`, first 12 hex digits) in all 12 measured starts and in the check start of the final binary. The
 baseline and the patched build give byte-identical output.
 
-Raw data: [`evidence/summary.txt`](evidence/summary.txt) (one line per start), per-start folders in
-[`evidence/runs/`](evidence/runs/) (timeline, engine log, vmstat, per-thread CPU sampler, greedy output, decode result).
+Raw data: [`evidence/summary.txt`](https://github.com/hsice-ki/krata/blob/evidence/kernels/active_moe/strata/fast-load/evidence/summary.txt) (one line per start), per-start folders in
+[`evidence/runs/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/strata/fast-load/evidence/runs) (timeline, engine log, vmstat, per-thread CPU sampler, greedy output, decode result).
 
 **Load caveat.** The protocol says to discard a run when the 1-minute load average before it is above 2. The host is
 shared with other workers, and every measured start had a load between 2.2 and 7.4 (see `load1` in the summary), so by
@@ -63,7 +63,7 @@ source in a separate pass, so its numbers split the disk reads from the copy):
 | `cudaHostRegister` | 2.29 | 18.7 GiB, pinned |
 | Total placement | 29.3 (engine log: "29.3 s") | |
 
-Thread use during that placement, from [`evidence/runs/step1-timed-cold/cpu.txt`](evidence/runs/step1-timed-cold/cpu.txt)
+Thread use during that placement, from [`evidence/runs/step1-timed-cold/cpu.txt`](https://github.com/hsice-ki/krata/blob/evidence/kernels/active_moe/strata/fast-load/evidence/runs/step1-timed-cold/cpu.txt)
 (per-thread `utime + stime` from `/proc/<pid>/task/*/stat`, every 0.5 s): one thread busy at 0.8 to 1.0 core for the
 whole placement, the rest of the process idle. The host (`vmstat`) was idle for most of the placement (`id` 89% to 98%).
 So the placement ran on one thread. Its time is that thread's page faults, copies and GGUF reads; the copy alone ran at

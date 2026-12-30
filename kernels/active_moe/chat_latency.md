@@ -12,7 +12,7 @@ Decode is unchanged.
 
 Patch: [`strata/chat-latency/strata-chat-latency.patch`](strata/chat-latency/strata-chat-latency.patch) (one hunk of 4
 lines in `q36_engine.cu`, applied after the combined series). Probe: [`strata/chat-latency/run/first_token.py`](strata/chat-latency/run/first_token.py).
-Evidence: [`strata/chat-latency/evidence/`](strata/chat-latency/evidence/).
+Evidence: [`strata/chat-latency/evidence/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/strata/chat-latency/evidence).
 
 ## 1. Build and setup
 

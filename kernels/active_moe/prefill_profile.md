@@ -4,7 +4,7 @@ Question: whole-model prefill of `Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf` runs at about
 (Strata), while the fused MoE block alone runs at 2,061 tok/s. Where does the rest of the time go, and which
 change would help most? This page answers with measurements of our own patched Strata build on one host (RTX 3050 on
 PCIe 3.0 x8, one CPU socket). Method and scripts follow [`profile.md`](profile.md). Raw data is in
-[`bench/profile/raw/prefill/`](bench/profile/raw/prefill/).
+[`bench/profile/raw/prefill/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/profile/raw/prefill).
 
 llama.cpp is not measured here (owner decision, 2026-11-20: profile our own build only).
 
@@ -58,7 +58,7 @@ host and the lock; the traced runs and the sweep used the same single-socket set
 Each trace holds one request: `nsys start` and `nsys stop` bracket it, and the request ran after one warm-up. The
 calibration requests the client sends to pick the prompt length are outside the window
 (`prefill_lengths.py --fixed-plan`). Split by `prefill_split.py`
-([`raw/prefill/nsys-node0-4096/split_*.json`](bench/profile/raw/prefill/nsys-node0-4096/)).
+([`raw/prefill/nsys-node0-4096/split_*.json`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/profile/raw/prefill/nsys-node0-4096)).
 
 | Per prefill request | 261 tokens (1 chunk) | 2,404 tokens (5 chunks) |
 | --- | ---: | ---: |

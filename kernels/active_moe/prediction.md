@@ -41,7 +41,7 @@ Total: **6,986 decode tokens over 14 prompts** (code, prose, chat, lists, reason
 ten prompts of the first pass gave 4,682 tokens: chat and list answers end early. Four longer prompts (c3, r3, l3, q3)
 were added to pass 5,000. Split is by prompt. Traces are not in git: about 2.1 GB at
 `~/krata-work/expert-prediction/traces/main/` on the GPU host. Text of every generation and the capture logs are in
-[`bench/predict/raw/`](bench/predict/raw/).
+[`bench/predict/raw/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/predict/raw).
 
 Checks: the captured top-8 ids equal the top-8 of the captured logits in 2,179,626 of 2,179,632 rows (the other six are
 ties). Layer 0 is not recorded (its input is the embedding, which the eval callback did not expose), so all predictor
@@ -49,7 +49,7 @@ numbers cover layers 1 to 39.
 
 ## 2. Recall and precision (step 2)
 
-Analysis: [`bench/predict/recall.py`](bench/predict/recall.py). Output: [`bench/predict/raw/recall_summary.json`](bench/predict/raw/recall_summary.json)
+Analysis: [`bench/predict/recall.py`](bench/predict/recall.py). Output: [`bench/predict/raw/recall_summary.json`](https://github.com/hsice-ki/krata/blob/evidence/kernels/active_moe/bench/predict/raw/recall_summary.json)
 (per layer and per K).
 
 Predictors for layer L, token t (predicting the 8 experts that layer L will select):
@@ -94,7 +94,7 @@ is the better choice.
 
 ## 3. L3 prefetch microbenchmark (step 3)
 
-Code: [`bench/predict/l3_prefetch.cpp`](bench/predict/l3_prefetch.cpp). Raw: [`bench/predict/raw/l3/`](bench/predict/raw/l3/).
+Code: [`bench/predict/l3_prefetch.cpp`](bench/predict/l3_prefetch.cpp). Raw: [`bench/predict/raw/l3/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/predict/raw/l3).
 
 Setup, deviating from the issue text where the single-socket rule requires it:
 

@@ -18,4 +18,4 @@ Results and the reasoning: [`../../chat_latency.md`](../../chat_latency.md).
 `--sizes` are word counts (about 25 tokens less than the prompt). `--gen N` adds the completion md5 and decode tok/s.
 `COMBINED` must point at the folder that holds `Strata/` (`serve.sh` reads `COMBINED/Strata/terminal`).
 
-Evidence: [`evidence/`](evidence/) (`cut.jsonl` cut sweep, `verify.jsonl` A-B-A, `decode.jsonl` decode check, two timelines).
+Evidence: [`evidence/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/strata/chat-latency/evidence) (`cut.jsonl` cut sweep, `verify.jsonl` A-B-A, `decode.jsonl` decode check, two timelines).

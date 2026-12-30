@@ -3,7 +3,7 @@
 Scope: where the 8 GB of the 3050 go in the Strata engine, which freeing options work, and what one GB of spare VRAM is worth
 spent on resident expert layers. Host: `gpu-host`, GPU 0 (3050), single CPU socket only (NUMA node 0, 11 pool workers,
 single-socket rule). Model Qwen3.6-35B-A3B-UD-Q4_K_XL, 4096 context, `--kv q4_0` (ignored by this engine), `--mtp 1`.
-Evidence: [`bench/vram/evidence/`](bench/vram/evidence/), scripts: [`bench/vram/run/`](bench/vram/run/).
+Evidence: [`bench/vram/evidence/`](https://github.com/hsice-ki/krata/tree/evidence/kernels/active_moe/bench/vram/evidence), scripts: [`bench/vram/run/`](bench/vram/run/).
 
 ## Build
 
@@ -124,7 +124,7 @@ report. No hot-expert set was started; the issue asks for it only after a measur
 
 Measured with the allocation trace (`strata/vram/strata-vram-trace.patch`, `STRATA_VRAM_TRACE=1`): every `cudaMalloc` in `load()` is logged
 with its size, the device memory it added (`cudaMemGetInfo` before and after), its call site and its tensor name. One start, MTP 1, 11 workers.
-Table from `bench/vram/alloc_table.py` on [`evidence/load-alloc-trace.txt`](strata/gpu-weights/evidence/load-alloc-trace.txt).
+Table from `bench/vram/alloc_table.py` on [`evidence/load-alloc-trace.txt`](https://github.com/hsice-ki/krata/blob/evidence/kernels/active_moe/strata/gpu-weights/evidence/load-alloc-trace.txt).
 
 | Role | Tensors | Requested MiB | Device MiB | Read in decode | Read in prefill | Class |
 | --- | ---: | ---: | ---: | --- | --- | --- |
